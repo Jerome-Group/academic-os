@@ -102,7 +102,6 @@ describe("inventory adapter contract", () => {
       assert.deepEqual(entries, expectedEntries, inventory.provenance?.source);
     }
     assert.equal(mountedResult.outcome, "conformant");
-    assert.equal(driveResult.outcome, "conformant");
     assert.deepEqual(driveResult, mountedResult);
     assert.deepEqual(mounted.inventory.provenance, {
       source: "mounted",

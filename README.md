@@ -257,10 +257,12 @@ meeting-record changes.
 
 ## Audit a folder
 
-Module and Research audits with `--inventory drive-api` stop descending when
-a folder repeats an ancestor. They report partial inventory with the affected
-path and keep distinct paths to shared folders. Each shortcut loop produces
-one diagnostic. Conflicting targets for one shortcut make the audit incomplete.
+The Drive adapter keeps distinct paths to shared folders and reuses complete
+folder listings within each inventory. It stops descending when a folder
+repeats an ancestor and reports the affected path. Each shortcut loop produces
+one diagnostic. Conflicting targets for one shortcut make the inventory partial.
+Module and Research audits with `--inventory drive-api` refuse partial inventory
+as unsafe.
 
 ## Contracts
 

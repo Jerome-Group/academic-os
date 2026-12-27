@@ -30,6 +30,12 @@ class SyntheticDriveClient implements DriveFilesClient {
   }
 }
 
+const folder = (id: string, name: string): DriveFile => ({
+  id,
+  name,
+  mimeType: "application/vnd.google-apps.folder",
+});
+
 const shortcut = (id: string, name: string, targetId: string): DriveFile => ({
   id,
   name,
@@ -345,11 +351,6 @@ describe("Drive API inventory", () => {
   });
 
   it("stops a repeated ancestor while retaining both valid paths and trash evidence", async () => {
-    const folder = (id: string, name: string): DriveFile => ({
-      id,
-      name,
-      mimeType: "application/vnd.google-apps.folder",
-    });
     const pages = new Map<string, DriveFilePage>([
       [
         "module-root",
@@ -379,20 +380,15 @@ describe("Drive API inventory", () => {
       {
         async listFiles({ parentId }) {
           requests.push(parentId);
-          // Bound the deliberate malformed fixture even if the walker regresses.
-          return requests.length <= 5 ? (pages.get(parentId) ?? {}) : {};
+          return requests.length <= pages.size + 1
+            ? (pages.get(parentId) ?? {})
+            : {};
         },
       },
     );
 
     assert.equal(inventory.provenance.completeness, "partial");
-    assert.deepEqual(requests, [
-      "module-root",
-      "left",
-      "right",
-      "shared",
-      "shared",
-    ]);
+    assert.deepEqual(requests, ["module-root", "left", "right", "shared"]);
     assert.deepEqual(
       inventory.provenance.diagnostics,
       ["Left", "Right"].map((side) => ({
@@ -434,6 +430,99 @@ describe("Drive API inventory", () => {
         }),
       ),
       true,
+    );
+  });
+
+  it("refetches partial pagination and reuses complete listings only within one inventory", async () => {
+    const target = { moduleCode: "MH2100", moduleFolderId: "module-root" };
+    const requests: DriveListRequest[] = [];
+    const waits: number[] = [];
+    let remainingFailures = 2;
+    let secondPageName = "Notes.pdf";
+    const client: DriveFilesClient = {
+      async listFiles(request) {
+        requests.push(request);
+        if (request.parentId === target.moduleFolderId) {
+          return {
+            files: ["First", "Second", "Third"].map((name) =>
+              folder("shared", name),
+            ),
+          };
+        }
+        if (request.pageToken === undefined) {
+          return {
+            files: [{ id: "intro", name: "Intro.pdf" }],
+            nextPageToken: "next",
+          };
+        }
+        if (remainingFailures > 0) {
+          remainingFailures -= 1;
+          throw Object.assign(new Error("Busy"), { status: 429 });
+        }
+        return { files: [{ id: "notes", name: secondPageName }] };
+      },
+    };
+    const firstPage = { parentId: "shared" };
+    const nextPage = { parentId: "shared", pageToken: "next" };
+    const options = {
+      maximumAttempts: 2,
+      async wait(milliseconds: number) {
+        waits.push(milliseconds);
+      },
+    };
+
+    const firstInventory = await inventoryDriveModule(target, client, options);
+    assert.deepEqual(requests, [
+      { parentId: "module-root" },
+      firstPage,
+      nextPage,
+      nextPage,
+      firstPage,
+      nextPage,
+    ]);
+    assert.deepEqual(waits, [100]);
+    assert.equal(firstInventory.provenance.completeness, "partial");
+    assert.deepEqual(
+      firstInventory.provenance.diagnostics.map(({ kind }) => kind),
+      ["rate-limit"],
+    );
+    assert.deepEqual(
+      firstInventory.entries.map(({ path }) => path),
+      [
+        "First",
+        "First/Intro.pdf",
+        "Second",
+        "Second/Intro.pdf",
+        "Second/Notes.pdf",
+        "Third",
+        "Third/Intro.pdf",
+        "Third/Notes.pdf",
+      ],
+    );
+
+    requests.length = 0;
+    secondPageName = "Updated.pdf";
+    const newInventory = await inventoryDriveModule(target, client, options);
+    assert.deepEqual(requests, [
+      { parentId: "module-root" },
+      firstPage,
+      nextPage,
+    ]);
+    assert.equal(newInventory.provenance.completeness, "complete");
+    assert.deepEqual(newInventory.provenance.diagnostics, []);
+    assert.deepEqual(
+      newInventory.entries.map(({ path }) => path),
+      [
+        "First",
+        "First/Intro.pdf",
+        "First/Updated.pdf",
+        "Second",
+        "Second/Intro.pdf",
+        "Second/Updated.pdf",
+        "Third",
+        "Third/Intro.pdf",
+        "Third/Updated.pdf",
+      ],
     );
   });
 

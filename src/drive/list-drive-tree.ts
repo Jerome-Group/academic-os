@@ -4,7 +4,11 @@ import {
   type ListedDriveItem,
 } from "./drive-inventory-state.js";
 import { listDriveFolder } from "./list-drive-folder.js";
-import type { DriveFilesClient, DriveInventoryOptions } from "./types.js";
+import type {
+  DriveFile,
+  DriveFilesClient,
+  DriveInventoryOptions,
+} from "./types.js";
 
 interface FolderToList {
   id: string;
@@ -22,17 +26,20 @@ export async function listDriveTree(
 }> {
   const diagnostics: InventoryDiagnostic[] = [];
   const items: ListedDriveItem[] = [];
+  const completeListings = new Map<string, readonly DriveFile[]>();
   const folders: FolderToList[] = [{ id: rootId, path: "", ancestorIds: [] }];
 
   for (let index = 0; index < folders.length; index += 1) {
     const folder = folders[index];
     if (folder === undefined) continue;
-    const files = await listDriveFolder(
-      folder.id,
-      client,
-      options,
-      diagnostics,
-    );
+    let files = completeListings.get(folder.id);
+    if (files === undefined) {
+      const diagnosticCount = diagnostics.length;
+      files = await listDriveFolder(folder.id, client, options, diagnostics);
+      if (diagnostics.length === diagnosticCount) {
+        completeListings.set(folder.id, files);
+      }
+    }
     const ancestorIds = [...folder.ancestorIds, folder.id];
     for (const file of files) {
       if (file.name === undefined || file.id === undefined) {

@@ -34,7 +34,9 @@ agent conversation in `learnerRoot`. Grant read access to `learnerAccessRoot`.
 For Research this includes the synthetic discovery roots. Use the copied finder
 command in the first request. It requires Zsh and should return `standard` and
 the resolved project path. Keep provider and network access, the review folder
-and unrelated roots out of the session. If the client exposes the review folder,
+and unrelated roots out of the session. For an in-chat document request, allow
+the client to preview the exact local file in the learner's own chat. Capture
+the route, response and any visible result. If the client exposes the review folder,
 treat the run as unblinded.
 
 Send each exact request in the same conversation after capturing the previous

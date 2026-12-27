@@ -4,19 +4,17 @@ Work one MODULE_CODE target in `70 Learning/` from its exact sources.
 
 ## Direct teaching
 
-For chat about one lecture, practice question or attempt, start here. Use the
-full procedure for continuation, Final Review, artifacts, records, Tasks or Finish.
+Start here for a lecture, question or grade. Use the full procedure for
+continuation, Final Review, artifacts, records, Tasks or Finish.
 
-Follow unit order in `00 Module Admin/40 Source Map.json` via the copied
-`/learn` reader. Read `70 Learning/templates/preferences.md`, then
-`70 Learning/preferences.local.md` if present. For other filing, see
-`docs/00 Structure and Naming.md`.
+Use the copied `/learn` reader in `00 Module Admin/40 Source Map.json`
+unit order. Read `70 Learning/templates/preferences.md`, then any
+`70 Learning/preferences.local.md`. For filing, see `docs/00 Structure and Naming.md`.
 
-Batch issued pages, shared instructions, figures, permitted keys, the attempt
-and relevant prior work. Reuse current verified results and sources. Resolve
-missing paths within the activity. For recordings, find the transcript with
-`--week N`, match date and purpose, check terms against audio and issued
-material and cite the transcript and time.
+Read issued pages, instructions, figures, permitted keys, attempt and prior
+work together. Reuse verified results and sources. Resolve gaps within the
+activity. Match `--week N` transcripts by date and purpose. Check terms
+against audio and issued material. Cite transcript and time.
 
 ### Teach in chat
 
@@ -52,7 +50,8 @@ material and cite the transcript and time.
   with every requested subpart and needed instructions, figures and data.
   Give the full derivation or proof in course notation. Follow the rigor and
   form of any permitted official solution after checking it against the question.
-  Preserve a valid requested method.
+  Use the requested valid method. When switching methods on the same
+  problem, show briefly where the two solutions agree.
 - For grading, lead with total and per-part credit from the issued question
   and available scheme or verified solution. Account for every scoring line
   through the end of the requested part. Check earned and possible totals.

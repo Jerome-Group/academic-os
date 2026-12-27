@@ -33,8 +33,8 @@ pointers. Reuse checked controls while current.
 - Batch mapped issued pages, shared instructions and figures, permitted scheme,
   selected attempt, and matching prior work. Use current, ordinary contained files.
   Check the latest allowed scope before reading keys or attempts. For an original
-  document request, open the exact file in chat and distinguish queued from visible.
-  Teach from checked bytes while the tab is pending.
+  document request, open the exact file in the current chat with `open_in_codex`
+  when available. Distinguish queued from visible. Continue from checked bytes.
 - Read the full physical pages mapped to the requested part together with
   `pdftotext -f FIRST -l LAST -layout FILE -`. Translate printed numbers first.
   Render figures and unclear notation. A restriction on a different page
@@ -89,7 +89,8 @@ preserve course notation and vocabulary, and label reconstructed or unverified s
   with every requested subpart and needed instructions, figures and data.
   Give the full derivation or proof in course notation. Follow the rigor and
   form of any permitted official solution after checking it against the question.
-  Preserve a valid requested method.
+  Use the requested valid method. When switching methods on the same
+  problem, show briefly where the two solutions agree.
 - For grading, lead with total and per-part credit from the issued question
   and available scheme or verified solution. Account for every scoring line
   through the end of the requested part. Check earned and possible totals.

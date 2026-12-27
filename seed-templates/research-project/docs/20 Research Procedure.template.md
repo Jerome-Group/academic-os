@@ -102,7 +102,8 @@ including its shared instructions, subparts, figures and tables, before the corr
 solution. Use available issued solutions, supervisor guidance and relevant established module
 or project results to govern notation and proof form. Show what suggests the method or construction, unpack
 the compressed steps and likely trap, check the hypotheses and give a full derivation or proof
-and the answer to each part. On a follow-up, expand the selected inference first.
+and the answer to each part. When switching methods on the same problem, show
+briefly where the solutions agree. On a follow-up, expand the selected inference first.
 Cite earlier proofs when reusing them and retain their notation and hypotheses.
 Identify reconstructed steps and unresolved parts. Check the rendered statement against the
 issued source. Use `60 Templates/exercise-concepts.tex` for a separate concepts consolidation

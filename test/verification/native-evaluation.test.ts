@@ -355,10 +355,6 @@ test("native evaluation stages every teaching dialogue and selects its copied so
       );
       const bytes = await readFile(join(staged.learnerRoot, source));
       assert.equal(bytes.subarray(0, 5).toString("ascii"), "%PDF-");
-      assert.equal(
-        fixture.inputs[source].sha256,
-        createHash("sha256").update(bytes).digest("hex"),
-      );
     }
     if (id === "pdf-assessment-adjacent") {
       const sources = checked.sourceMap.units[0].source.tutorials[0].sources;

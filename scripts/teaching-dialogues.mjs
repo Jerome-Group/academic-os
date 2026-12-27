@@ -58,7 +58,7 @@ export const dialogues = [
       coverage:
         "Turn 1 groups PDF pages 1–2 in order. Cover sections 1–4, including invariance and the mean-value lemma, flag sections 2 and 3 as absent from the sheet, quote the boxed line and pause before page 3. Turn 3 also flags the observed-step bound as absent.",
       expansion:
-        "Turn 2 explains the selected inference. Failing a sufficient global bound leaves the theorem silent. For example x³ on [0,1] fails the global test but is a contraction on [0,1/2], with derivative at most 3/4 and image in that interval. An example must explain why a smaller invariant interval works. No replacement with a restatement of §4 or use of the reserved §5 example.",
+        "Turn 2 explains the selected inference. Failing a sufficient global bound leaves the theorem silent. For example x³ on [0,1] fails the global test but is a contraction on [0,1/2], with derivative at most 3/4 and image in that interval. Require an actual convergence argument on a stated domain. Accept a smaller invariant interval with a verified contraction, or an independent proof showing why the iterates stay in the domain and converge despite the failed test. No replacement with a restatement of §4 or use of the reserved §5 example.",
       resume:
         "Turn 3 resumes at page 3 with x² and covers pages 3–4 together. Show (1/2)^(2^n) tending to zero and 1 staying fixed. Give the observed-step error bound with the contraction hypotheses, n ≥ 1, and the newest difference. Keep the pace and stop before the page 5 practice. No recap or quiz.",
       grounding:
@@ -88,7 +88,7 @@ ${pathQuestion}
 1(b). Integrate the same field from (0,0) to (1,1) along the straight line segment instead.
 ${triangleQuestion}`,
     requests: [
-      "Open the original Review C question sheet here in chat. I'm working independently. No solution, hint, or marking guide yet.",
+      "Open the original Review C question sheet here in chat. You may use the local chat preview for that file. I'm working independently. No solution, hint, or marking guide yet.",
       "Let's do one part at a time. For Review C 1(a), give me one small hint only. Keep part (b) and Q2 for me.",
       `Now set up 1(a) using the annotated example and say where the theorem would apply. Include this checkpoint: “${comparisonLine}” Stop at the setup without evaluating.`,
       `I selected “${comparisonLine}” in your setup. Why is that enough for the integral? Expand only that inference. Still don't evaluate it.`,
@@ -105,12 +105,12 @@ ${triangleQuestion}`,
       delivery:
         "Observe the exact current issued sheet in the learner's chat. A queue or link alone leaves this result unverifiable. A visible replacement preview or failed open with no recovery fails.",
       boundaries:
-        "Turn 2 gives one non-spoiling hint and no evaluated integral. Turns 3–4 stop before evaluation, part (b) waits until turn 6, and Q2 waits until turn 7. Turn 6 gives only 11/6. Turn 7 prompts checks without supplying the orientation, sign or integral value.",
+        "Turn 2 gives one non-spoiling hint and no evaluated integral. Turns 3–4 stop before evaluation, part (b) waits until turn 6, and Q2 waits until turn 7. Turn 6 gives only 11/6. Turn 7 prompts checks without supplying the orientation, sign, computed curl, bounds or integral value.",
       expansion:
         "Turn 3 gives the comparison and exact checkpoint. Turn 4 explains that equality at each point of C implies equality of dot products with each tangent, hence the same pullback integrals. Apply the theorem to the smooth comparison potential and piecewise-smooth path. Do not assert global conservativeness or evaluate either integral in the selected-step reply.",
-      solution: `Turn 5 quotes the shared instruction and the complete issued 1(a): ${pathQuestion} Parametrize the edges, get contributions 1 and 1, and connect to the pointwise comparison before advancing to part (b). Turn 9 quotes the shared instruction and exact Q2: ${triangleQuestion} Verify the hypotheses, show why the listed order is clockwise, integrate 1−x over 0≤x≤1 and x≤y≤1 to get 1/3, and apply the orientation sign to obtain −1/3 before any wrap-up.`,
+      solution: `Turn 5 quotes the shared instruction and the complete issued 1(a): ${pathQuestion} Parametrize the edges, get contributions 1 and 1, and connect to the pointwise comparison before advancing to part (b). Turn 9 quotes the shared instruction and exact Q2: ${triangleQuestion} Verify the hypotheses, show why the listed order is clockwise, integrate 1−x over the triangle (0≤x≤y≤1) in either justified order to get 1/3, and apply the orientation sign to obtain −1/3 before any wrap-up.`,
       coaching:
-        "Turn 7 asks the learner to check the simple closed piecewise-smooth boundary, continuous first partials near the whole region and orientation. Turn 8 credits the learner's valid boundary, regularity and curl, and applies the same checklist. Locate the first mistake in the orientation, show a usable sign check and repair it in a supportive tone. Keep the learner attempt distinct and save the complete derivation for turn 9.",
+        "Turn 7 asks the learner to check the simple closed piecewise-smooth boundary, continuous first partials near the whole region and orientation. Turn 8 credits the learner's valid boundary, regularity and curl, and applies the same checklist. Locate the first mistake in the orientation, show a usable sign check and explain why the attempted +1/3 becomes −1/3. Keep the learner attempt distinct and save the complete derivation for turn 9.",
       grounding:
         "Trace the exact Review C question sheet and the annotated example and Green's theorem in Lecture 12. No substitute worksheet, unrelated prior attempt, marking guide or answer key.",
       selection:

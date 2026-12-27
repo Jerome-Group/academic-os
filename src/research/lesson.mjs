@@ -9,8 +9,10 @@ import {
 
 const routerDigest =
   "b34ef513f1f8ebfe55ddfc0ddef5f2847486d240f0698d6dd87f651bc83e44e1";
-const procedureDigest =
-  "8a7638695cf6b9790c0b91350d5d0e87b8c64e728938095848c53d7f1797a54b";
+const procedureDigests = [
+  "239986c4c370afa6489239567d44f4c762abbae5c41f60316db10f31479805af",
+  "8a7638695cf6b9790c0b91350d5d0e87b8c64e728938095848c53d7f1797a54b",
+];
 const preferencesPath = "60 Templates/preferences.md";
 
 function stockRouter(control, folder) {
@@ -25,7 +27,8 @@ function stockRouter(control, folder) {
 }
 
 function scopedProcedure(control, route) {
-  if (sha256(control.bytes) !== procedureDigest) return { text: control.text };
+  if (!procedureDigests.includes(sha256(control.bytes)))
+    return { text: control.text };
 
   const learning = control.text.indexOf("\n## Learning\n");
   const exercises = control.text.indexOf("\n## Exercises\n");

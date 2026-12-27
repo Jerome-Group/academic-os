@@ -104,7 +104,8 @@ preserve course notation and vocabulary, and label reconstructed or unverified s
 - For chat alone, leave academic files, records and Tasks unchanged. Carry
   clear session closeout through Finish, including after a requested answer.
 
-Keep all math in LaTeX, including powers, indices and conditions. Use
+Render all math in LaTeX, including quoted math, powers, indices and conditions.
+Keep quoted wording, labels and mathematical notation exact. Use
 \(\ldots\) inline and \[\ldots\] on separate lines for displays. If rendering
 breaks, repost the full passage with simpler balanced LaTeX. If the delimiters
 show as text, switch to a supported pair such as `$$…$$` for displays.

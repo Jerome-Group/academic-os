@@ -124,7 +124,8 @@ For interactive teaching, run the [native evaluation](../native-evaluation.md).
 Require copied source selection, exact dialogue and independent judgment.
 For selected-step dialogue, record the original reply selection and the return
 to the lesson anchor. Inspect graphics and repaired LaTeX in the learner's
-actual client. Keep authorized renderer scratch separate from academic files.
+actual client. Check that complete issued quotations preserve wording and notation
+and that their math renders in the chat. Keep renderer scratch separate from academic files.
 Record incomplete client visibility independently from mathematical correctness
 and source grounding.
 For PDF grading, run both [scope variants](../native-evaluation.md#grade-from-issued-pdfs).

@@ -3,7 +3,8 @@
 The ordinary flow is supervisor meeting -> learning or exercises -> session record. Research
 promotion is an optional gated follow-up. A meeting can contain any number of sessions.
 
-Keep all math in LaTeX, including powers, indices and conditions. Use
+Render all math in LaTeX, including quoted math, powers, indices and conditions.
+Keep quoted wording, labels and mathematical notation exact. Use
 \(\ldots\) inline and \[\ldots\] on separate lines for displays. If rendering
 breaks, repost the full passage with simpler balanced LaTeX. If the delimiters
 show as text, switch to a supported pair such as `$$…$$` for displays.
@@ -96,11 +97,11 @@ Avoid guessing an unwritten method. Explain earned and lost marks. Justify
 estimates and qualitative assessments. Use
 `60 Templates/graded-feedback.tex` for durable feedback when part of the session.
 
-Work the requested questions directly unless the Owner requests another mode. For a durable
-writeup use `60 Templates/exercise-solutions.tex`. Put the complete verbatim issued question,
-including its shared instructions, subparts, figures and tables, before the corresponding
-solution. Use available issued solutions, supervisor guidance and relevant established module
-or project results to govern notation and proof form. Show what suggests the method or construction, unpack
+Work the requested questions directly unless the Owner requests another mode. Quote the complete
+issued question, including shared instructions, subparts, figures and tables, before its solution.
+For a durable writeup use `60 Templates/exercise-solutions.tex`. Use available issued solutions,
+supervisor guidance and relevant established results to govern notation and proof form.
+Show what suggests the method or construction, unpack
 the compressed steps and likely trap, check the hypotheses and give a full derivation or proof
 and the answer to each part. When switching methods on the same problem, show
 briefly where the solutions agree. On a follow-up, expand the selected inference first.

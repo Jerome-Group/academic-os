@@ -17,7 +17,10 @@ Stage `annotated-lecture-resume` for a fast annotated PDF lecture in two-page
 groups. Check that every new result survives the fast pace, an interruption and
 resumption. Stage `tutorial-interruption` for one-at-a-time help and full
 solutions before advancing and wrapping up. Check that feedback credits the same
-hypotheses the tutor taught. Other dialogues cover scoped grading, visual
+hypotheses the tutor taught. On turns 5 and 9, compare the complete quotation and
+shared instructions with the issued sheet after interpreting LaTeX, then inspect
+the actual chat for rendered math. Calibrate with an exact plain-text quotation
+above a correctly rendered derivation. Other dialogues cover scoped grading, visual
 transfer and in-chat math repair. Edit the [PDF assessment](../../../scripts/pdf-assessment.mjs)
 to change the issued question, scheme, attempt or prior result.
 

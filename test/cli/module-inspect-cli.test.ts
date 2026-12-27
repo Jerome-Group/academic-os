@@ -18,7 +18,7 @@ import {
 } from "../../src/operations/run-operations-server.js";
 import { editModuleDefinition } from "../fixtures/module-controls.js";
 import { morningFixture } from "../fixtures/morning.js";
-import { runCli } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 test("CLI and Operations agree on exact bytes and teaching order, and reject ambiguous JSON", async (t) => {
   const f = await morningFixture(t);
@@ -196,6 +196,38 @@ test("explicit personal inspection uses Definition identity and reads the four s
     assert.equal(failure.error.code, error);
     if (message) assert.match(failure.error.message, message);
   };
+  // Edit identity after the first Definition read, as Source Map reading starts.
+  const inject = `
+    import fs from "node:fs/promises";
+    import { syncBuiltinESMExports } from "node:module";
+    const open = fs.open;
+    fs.open = async (path, ...args) => {
+      if (path === ${JSON.stringify(join(moduleRoot, writtenControlPaths.sourceMap))})
+        await fs.appendFile(${JSON.stringify(definitionPath)}, " ");
+      return open(path, ...args);
+    };
+    syncBuiltinESMExports();`;
+  refuses(
+    await runCliWithEnvironment(
+      {
+        NODE_OPTIONS: `--import=data:text/javascript;base64,${Buffer.from(inject).toString("base64")}`,
+      },
+      "module",
+      "inspect",
+      "--personal",
+      "--root",
+      moduleRoot,
+      "--json",
+    ),
+    "invalid-target",
+    /Definition changed/u,
+  );
+  const retried = await personal();
+  assert.equal(retried.exitCode, 0, retried.stdout);
+  assert.equal(
+    JSON.parse(retried.stdout).records[0].sha256,
+    sha256Bytes(await readFile(definitionPath)),
+  );
   refuses(
     await read("--root", moduleRoot),
     "invalid-target",

@@ -72,7 +72,7 @@
     "src/mounted/inspect-mounted-module.ts": "3b663f2f824bf9398edf176261a053e536036c0e574215f1ce1056c6dbbe9d56",
     "src/mounted/module-records.ts": "5e4bec733282a4a5191749c1bca21dbea4ff66cd7e1df6dd64309b512a0112c1",
     "src/mounted/resolve-record-module.ts": "e31e469bef6dd432bb2cd7a16842e6003475cb84216d6ebf150782878865ceed",
-    "test/cli/module-inspect-cli.test.ts": "991b02f9069f577bf803e5b7d69175374234291d1598cceac4bfd10a93a688e6",
+    "test/cli/module-inspect-cli.test.ts": "ff481857fdde968ef873b13c69e0b26ead55f2b2dc073584a42e1694a814176b",
     "test/conformance/audit-input-contracts.test.ts": "b897d4763cb9ca21a5177a82bc1dc018525a3c43383f0aee47b76033a4b5c9de",
     "test/conformance/audit-module-controls.test.ts": "1cf1b7897703bda07abd046b4f189849bbc6b4795efb95507017fde83efbb2e2",
     "test/conformance/audit-universal-structure.test.ts": "e6e180521ade10679f1807d54bdb3248ab5ee822f20fc484be560828f11b113b",

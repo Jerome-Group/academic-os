@@ -9,14 +9,13 @@ import { readPriorWork } from "./prior-work.mjs";
 function matchesStockControl(name, module, bytes, text) {
   const stock = ACADEMIC_OS_STOCK_LESSON_CONTROLS[name];
   if (!stock) return false;
-  const { codeAt, sha256: expected, legacySha256 } = stock;
-  if (codeAt === undefined) return sha256(bytes) === expected;
+  const { codeAt, hashes } = stock;
+  if (codeAt === undefined) return hashes.includes(sha256(bytes));
   if (!text.startsWith(module, codeAt)) return false;
   const template = `${text.slice(0, codeAt)}MODULE_CODE${text.slice(codeAt + module.length)}`;
   const encoder = new TextEncoder();
-  const digest = sha256(encoder.encode(template));
   return (
-    (digest === expected || digest === legacySha256) &&
+    hashes.includes(sha256(encoder.encode(template))) &&
     encoder.encode(text).equals(bytes)
   );
 }
@@ -163,8 +162,6 @@ export function run(args) {
       ? args[2]
       : undefined;
   if (args.length !== 1 && !personal && target === undefined)
-    throw new Error(
-      "Usage: /usr/bin/osascript -l JavaScript <reader> <resolved-module-root> [--personal | --week 1..13 | --target <exact-name> | --lesson <exact-name>]",
-    );
+    throw new Error(ACADEMIC_OS_LEARN_USAGE);
   return JSON.stringify(readModuleSourceMap(args[0], personal, target, lesson));
 }

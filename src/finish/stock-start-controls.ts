@@ -12,7 +12,7 @@ import type { RecordCursor } from "./request.js";
 
 const moduleStock = {
   [moduleControlPaths.agents]:
-    "f5455995b354c007daa93c1578c6182319d1a7b7ddcdbe26f372e837cceee25b",
+    "c9eec991e0732feb6a70ed7ed4594a33941efe626362a1fb768a38404208f2d6",
   [moduleControlPaths.structureAndNaming]:
     "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
   [moduleControlPaths.teachingProcedure]:

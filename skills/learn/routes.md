@@ -27,28 +27,8 @@ folder and the controls needed for the requested action. Stop on absence or an u
 placeholder that prevents that action. Use the full routes below for named finals
 and other listed special cases, even when grading one question. For ordinary
 Module chat, return to the [`--lesson` command](SKILL.md) with the resolved
-root and exact unit or block.
-
-## Read the selected sources
-
-- Start with the requested source or annotation. For an original document request,
-  open the exact file in chat. Confirm visible delivery when observable and distinguish
-  a queued open from a visible tab. Begin explaining from checked bytes while a tab,
-  provider or build is pending.
-- Batch independent reads of mapped ordinary files inside the resolved Module.
-  Use the issued question and shared instructions to locate the requested part.
-  Check printed and physical pagination before quoting. For entirely permitted pages
-  run `pdftotext -f FIRST -l LAST -layout FILE -`. Inspect renders for figures,
-  signs, notation and layout.
-- When a page mixes permitted and reserved answers, isolate the permitted region
-  before displaying text or pixels. Use a verified part boundary and crop with
-  `-x X -y Y -W WIDTH -H HEIGHT` on that page. If the boundary is uncertain,
-  skip that key and grade from the question and checked reasoning. Label estimates.
-- If the map gives a legacy path or omits an attempt, scheme or prior record,
-  search the exact activity folder, the issued source's directory or the relevant
-  area's `records/`. Use the target and its mapped unit names to find candidates.
-  Use record scope, date, supersession and source evidence to check applicable results.
-  Batch remaining reads whose paths are known while narrowing any missing path.
+root and exact unit or block. Use its [scoped source steps](SKILL.md#read-only-the-requested-sources)
+when reading selected PDFs or prior work on any route.
 
 ## Other source routes
 

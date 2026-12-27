@@ -29,6 +29,9 @@ Require `--target` to return the named unit, tutorial block or exercise set with
 ordered scope and source roles. Require `--lesson` to return the same selection with
 the live router, Profile, procedure and preferences in the first source call. If the
 client supplies only the skill path, load the skill in that call and skip a broad inventory.
+Require a direct Node execution of the copied file to exit with the `osascript` usage.
+Read mapped PDF pages and matching prior files from the primary skill. Skip reopening
+controls marked stock and opening the special routes for an ordinary named PDF lesson.
 Require compact markers for the current stock router and the exact stock procedure
 and shared preferences, retaining the local Profile and overrides. Compare a customized direct section with the live
 prefix, retain legacy and edited tails verbatim, and refuse malformed, linked and

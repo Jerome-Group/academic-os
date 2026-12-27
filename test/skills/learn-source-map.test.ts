@@ -164,6 +164,19 @@ async function fixture(t: TestContext, name = "Personal Maths") {
   return { admin, cwd, module, reader, sourceMap, run, refuse };
 }
 
+test("copied learn gives Node callers the native command", async (t) => {
+  const { cwd, reader } = await fixture(t);
+  await assert.rejects(
+    promisify(execFile)(process.execPath, [reader, "--lesson", "23"], { cwd }),
+    {
+      code: 1,
+      stdout: "",
+      stderr:
+        /^Usage: \/usr\/bin\/osascript -l JavaScript <reader> <resolved-module-root> .*--lesson .*\n$/u,
+    },
+  );
+});
+
 test(
   "copied learn reads ordered JSON and exercise sets with no CLI on PATH",
   onMac,

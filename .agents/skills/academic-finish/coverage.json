@@ -51,7 +51,7 @@
     "src/finish/request.ts": "a5e511292516a408a1286d5ab94cd423dacbb5d36257fe024cceb9e0cd1146bf",
     "src/finish/run-finish.ts": "0b9cbe7e62cf155a1796d0b8c2f56d3c2f91831ae0e12e4f0098d0650091e02e",
     "src/finish/start-context.ts": "9da17cb49e2a4e812d99c696ed1e903bbbdf767170c15261ef5a18616cbbed9e",
-    "src/finish/stock-start-controls.ts": "50ccea4448197761219a372a21444597ac622017b55d670fff0800415c45c110",
+    "src/finish/stock-start-controls.ts": "4f00650a3f327a29cd57962a8bb0c4d4f10c40bcc612bd532ccb95e09f0c6fb7",
     "src/finish/surface.ts": "4be3a687f78a6880bb6d104c4ddd16fce7002fa6fd9a810171a631ed7a5d21ce",
     "src/finish/task-clock.ts": "c848a018291b1c035584da502fac4bd5c6afd48ca6bba25155d041e6d08493a5",
     "src/finish/task-timing-handoff.ts": "307da47ff66f83090d6d428db8a785316691af197152172d78726fbc6f01f7d7",

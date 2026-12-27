@@ -31,9 +31,10 @@ async function readSkillText(): Promise<string> {
 describe("the learn skill", () => {
   it("links folder discovery from the installed reader", async () => {
     const skill = await readFile("skills/learn/SKILL.md", "utf8");
-    assert.ok(skill.includes("/usr/bin/osascript"));
-    assert.ok(skill.includes("scripts/read-source-map.js"));
-    assert.ok(skill.includes("<module-root>"));
+    assert.match(
+      skill,
+      /^description: .*\/usr\/bin\/osascript -l JavaScript ".*\/scripts\/read-source-map\.js" "<module-root>" --lesson "<unit or block>"/mu,
+    );
     assert.ok(skill.includes("[routes.md](routes.md)"));
     assert.match(skill, /--lesson "<unit or block>"/u);
   });

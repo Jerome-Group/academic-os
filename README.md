@@ -78,10 +78,11 @@ to select a different folder. For a continuation, its Teaching Procedure resolve
 target. For learning or Research continuation, follow the relevant mounted record and
 sources. Use a scoped Finish cursor when it saves a wider search or recovers a needed
 receipt. A direct explanation is the default. Once the Module folder is resolved,
-the copied reader's `--lesson` option checks the live controls and selects the named
-chat lesson's Source Map target in the first source call. If the client supplies only
-the skill path, load the skill in that same call. The reader marks exact stock controls
-as checked and returns local teaching guidance. For stock Module controls it can
+run the copied reader with `/usr/bin/osascript -l JavaScript` and `--lesson` to check
+the live controls and select the named lesson's Source Map target in the first call.
+If the client supplies only the skill path, load the skill in that same call. Use its
+direct source steps for PDFs and for controls marked stock. The reader returns local
+teaching guidance. For stock Module controls it can
 also locate prior records for the exact activity without exposing their contents.
 Read the relevant PDF pages, figures,
 attempt, prior records and permitted grading sources together. Worked

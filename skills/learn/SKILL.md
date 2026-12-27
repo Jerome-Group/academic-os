@@ -1,41 +1,56 @@
 ---
 name: learn
-description: Teach or grade a Module or explicit personal-workspace target. For a known Module and a named lecture unit or practice block, read this skill and run its scripts/read-source-map.js with --lesson in one first source call.
+description: Teach or grade a Module or explicit personal workspace. For a named lesson in a known Module, read this skill and run /usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" --lesson "<unit or block>" in the same first call.
 disable-model-invocation: true
 argument-hint: '[module code | "absolute teaching-folder path"] [what to work on]'
 ---
 
 # Learn
 
-For a named chat lesson, practice question or grade, use the exact current Module
-root when established. Pass its absolute path. Run the reader in the first source call with the exact unit
-or block (`Practice A` for `Practice A Q4`). When the client supplies only the
-skill path, read `SKILL.md` and run the reader in the same call. For an explicit code
-or path, folder discovery, personal workspaces, recordings, continuation, finals, files, Tasks or Finish,
-see [routes.md](routes.md).
+For a named lecture, practice question or grade in an established Module, use
+its resolved absolute root and exact unit or block (`Practice A` for `Practice A Q4`).
+If given only this skill's path, `cat` it and run the reader in the same call.
 
 ```sh
 /usr/bin/osascript -l JavaScript "<learn-skill-directory>/scripts/read-source-map.js" "<module-root>" --lesson "<unit or block>"
 ```
 
-Use the checked selection. If the match is absent or ambiguous, use scoped paths from the full map.
-Apply the returned router, Profile, procedure, shared preferences and local preferences
-in order. `stock: true` means these chat rules cover the exact stock control. Follow
-applicable local pointers. Reuse checked controls while current. See [routes.md](routes.md)
-for an older reader without `--lesson`. Stop on a refused control or an unresolved
-placeholder that prevents the requested work. Name the resolved folder.
+Use [routes.md](routes.md) for folder discovery, personal workspaces, recordings,
+continuation, finals, artifacts, records, Tasks, Finish or an older reader.
+The direct route below covers mapped PDFs. Use `sourceMap.selection`. For an
+absent or ambiguous match, narrow the full map to the requested activity.
+Stop on refused controls or blocking placeholders. Name the resolved folder.
 
-Batch the relevant issued pages, permitted scheme or solution, selected attempt and
-matching prior work. For `lesson.priorWork.path` or `paths`, check the contained
-ordinary files. Include only the relevant, permitted portions in that batch.
-Use `replacedPaths` to trace changed editions or locators if needed. These
-are earlier versions. Apply the correction before reusing their work.
-With `status: "fallback"`, check the selected activity's record folder for unresolved
-history. Apply practice boundaries to all reads. Check the exact source edition,
-scope and supersession before using a record. A session record reports coverage.
-Credit unaided understanding only where the evidence establishes it. Include shared
-instructions and figures. Reuse current evidence.
-For PDF pages or missing paths, use [scoped source reads](routes.md#read-the-selected-sources).
+Apply the checked router, Profile, procedure, shared and local preferences in
+order. For each `stock: true` entry, use the rules on this page and skip
+opening its file. Read returned `text` in place and follow its applicable local
+pointers. Reuse checked controls while current.
+
+### Read only the requested sources
+
+- Batch mapped issued pages, shared instructions and figures, permitted scheme,
+  selected attempt, and matching prior work. Use current, ordinary contained files.
+  Check the latest allowed scope before reading keys or attempts. For an original
+  document request, open the exact file in chat and distinguish queued from visible.
+  Teach from checked bytes while the tab is pending.
+- Use mapped physical PDF spans directly. Translate printed page numbers first.
+  Batch `pdftotext -f FIRST -l LAST -layout FILE -` for permitted pages, even
+  when other pages are reserved. Inspect renders for figures and notation.
+  Only on mixed pages, check part boundaries and crop permitted text and
+  pixels before exposing them (`pdftotext` and `pdftoppm` take
+  `-x X -y Y -W WIDTH -H HEIGHT`). If uncertain, leave that key unread and
+  label grades based on checked reasoning as estimates.
+- Include relevant ordinary files at `lesson.priorWork.path` or `paths`.
+  Check their scope, date, source edition and supersession. Use `replacedPaths`
+  only to trace corrections before reusing earlier work. Records report coverage.
+  Credit unaided understanding only where the evidence establishes it.
+- For `status: "fallback"`, a missing path or a legacy map entry, narrow the search
+  to the selected activity, issued source directory or relevant `records/`.
+  Under a custom route, follow its record pointers. Batch the known reads while
+  resolving missing ones. Apply the same practice limits to prior work and keys.
+
+Use the Module's statement before its intuition. Start at the main source's depth,
+preserve course notation and vocabulary, and label reconstructed or unverified steps.
 
 ### Teach in chat
 

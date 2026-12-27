@@ -140,7 +140,7 @@ function verifyInstalledWorkflow(
 ) {
   const env = { ...process.env, ...overrides };
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync(
+  const result = spawnSync(
     process.execPath,
     [
       "bin/academic-os",
@@ -154,6 +154,9 @@ function verifyInstalledWorkflow(
     ],
     { cwd: installation, env, encoding: "utf8", timeout: 10_000 },
   );
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
 }
 
 it("reports a failing selected CLI journey and a clean retry through the public command", async () => {
@@ -164,13 +167,17 @@ it("reports a failing selected CLI journey and a clean retry through the public 
       servicesAreas,
     );
     await mkdir(join(tests, "support"));
-    for (const file of ["fake-calendar-preload.js", "run-cli.js"])
+    for (const file of [
+      "calendar-refresh-fixture.js",
+      "fake-calendar-preload.js",
+      "run-cli.js",
+    ])
       await cp(join("dist/test/support", file), join(tests, "support", file));
     await writeFile(
       join(tests, "calendar/domain.test.js"),
       'import { test } from "node:test"; test("domain", () => console.log("probe-start", "x".repeat(20000)));\n',
     );
-    const calendarJourney = "cli/calendar-refresh-cli.test.js";
+    const calendarJourney = "cli/calendar-refresh-forward-cli.test.js";
     await cp(join("dist/test", calendarJourney), join(tests, calendarJourney));
     const commandRoot = join(installation, "dist/src/commands");
     const command = join(commandRoot, "calendar-refresh-command.js");
@@ -191,7 +198,10 @@ export async function runCalendarRefreshCommand(...args) {
     const failed = run("failed.json");
     assert.equal(failed.status, 1, failed.stdout + failed.stderr);
     assert.equal(JSON.parse(failed.stdout).outcome, "failed");
-    assert.ok(!failed.stdout.includes("private-workflow-sentinel"));
+    assert.doesNotMatch(
+      failed.stdout + failed.stderr,
+      /private-workflow-sentinel/u,
+    );
     const detail = JSON.parse(
       await readFile(join(fixture, "failed.json"), "utf8"),
     ).checks[0].privateDiagnostics;
@@ -207,7 +217,7 @@ export async function runCalendarRefreshCommand(...args) {
     ).checks[0].privateDiagnostics;
     assert.match(
       recovered.stdout,
-      /mirrors the complete forward Live calendar/u,
+      /mirrors the complete forward Live calendar without provider mutation/u,
     );
   } finally {
     await rm(fixture, { recursive: true, force: true });

@@ -1,212 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, describe, it } from "node:test";
+import { describe, it } from "node:test";
 
-import { runCliWithEnvironment } from "../support/run-cli.js";
-
-const temporaryRoots: string[] = [];
-const fakeCalendarPreload = new URL(
-  "../support/fake-calendar-preload.js",
-  import.meta.url,
-).href;
-
-afterEach(async () => {
-  await Promise.all(
-    temporaryRoots.splice(0).map((root) => rm(root, { recursive: true })),
-  );
-});
+import {
+  readMirror,
+  readProvider,
+  runCalendarRefresh,
+  setupFixture,
+  writeProvider,
+} from "../support/calendar-refresh-fixture.js";
 
 describe("academic-os calendar refresh", () => {
-  it("mirrors the complete forward Live calendar without provider mutation", async () => {
-    const fixture = await setupFixture();
-    const pendingProposal =
-      '{"schemaVersion":1,"proposals":[{"id":"pending"}]}\n';
-    await writeFile(
-      join(fixture.calendarRoot, "pending-proposals.json"),
-      pendingProposal,
-    );
-
-    const jsonResult = await runCalendarRefresh(fixture, "--json");
-    const humanResult = await runCalendarRefresh(fixture);
-
-    assert.equal(jsonResult.exitCode, 0, JSON.stringify(jsonResult));
-    const report = JSON.parse(jsonResult.stdout);
-    assert.equal(report.schemaVersion, 1);
-    assert.equal(report.command, "calendar refresh");
-    assert.equal(report.outcome, "refreshed");
-    assert.equal(report.managementHorizon, "2026-08-01T00:00:00.000Z");
-    assert.deepEqual(
-      report.calendars.map(
-        ({ role, freshness, counts }: Record<string, unknown>) => ({
-          role,
-          freshness,
-          counts,
-        }),
-      ),
-      [
-        {
-          role: "Academic",
-          freshness: "fresh",
-          counts: {
-            items: 3,
-            recurringMasters: 1,
-            exceptions: 0,
-            invited: 1,
-          },
-        },
-        {
-          role: "Commitments",
-          freshness: "fresh",
-          counts: {
-            items: 1,
-            recurringMasters: 0,
-            exceptions: 0,
-            invited: 0,
-          },
-        },
-        {
-          role: "Routine",
-          freshness: "fresh",
-          counts: {
-            items: 1,
-            recurringMasters: 1,
-            exceptions: 0,
-            invited: 0,
-          },
-        },
-      ],
-    );
-    assert.ok(
-      report.calendars.every(
-        ({ lastSuccessfulRefresh }: { lastSuccessfulRefresh: string }) =>
-          !Number.isNaN(Date.parse(lastSuccessfulRefresh)),
-      ),
-    );
-    assert.deepEqual(report.placementSuggestions, [
-      {
-        eventId: "routine-on-primary",
-        summary: "Sleep",
-        actualRole: "Academic",
-        suggestedRole: "Routine",
-        reason: "transparent-recurring",
-      },
-    ]);
-
-    assert.equal(humanResult.exitCode, 0, JSON.stringify(humanResult));
-    assert.match(humanResult.stdout, /^Calendar refresh: refreshed$/mu);
-    assert.match(
-      humanResult.stdout,
-      /^Academic: 3 items, 1 recurring master, 0 exceptions, 1 invited; fresh; last successful Refresh .+$/mu,
-    );
-    assert.match(
-      humanResult.stdout,
-      /^Commitments: 1 item, 0 recurring masters, 0 exceptions, 0 invited; fresh; last successful Refresh .+$/mu,
-    );
-    assert.match(
-      humanResult.stdout,
-      /^Routine: 1 item, 1 recurring master, 0 exceptions, 0 invited; fresh; last successful Refresh .+$/mu,
-    );
-    assert.match(humanResult.stdout, /^Placement suggestions: 1$/mu);
-    assert.match(
-      humanResult.stdout,
-      /^routine-on-primary "Sleep": Academic -> Routine \(transparent recurring\)$/mu,
-    );
-
-    const academicMirror = await readMirror(fixture, "academic");
-    assert.equal(academicMirror.role, "Academic");
-    assert.equal(academicMirror.managementHorizon, "2026-08-01T00:00:00.000Z");
-    assert.deepEqual(
-      academicMirror.items.map(
-        ({ actualCalendarRole, access, event }: Record<string, unknown>) => ({
-          actualCalendarRole,
-          access,
-          id: (event as { id: string }).id,
-        }),
-      ),
-      [
-        {
-          actualCalendarRole: "Academic",
-          access: "owned",
-          id: "class",
-        },
-        {
-          actualCalendarRole: "Academic",
-          access: "invited-read-only",
-          id: "invitation",
-        },
-        {
-          actualCalendarRole: "Academic",
-          access: "owned",
-          id: "routine-on-primary",
-        },
-      ],
-    );
-    assert.deepEqual(
-      (academicMirror.items[2] as { event: unknown }).event,
-      fixture.events["academic-id"]?.[2],
-    );
-    assert.equal(academicMirror.tombstones.length, 1);
-    assert.ok(
-      !Number.isNaN(
-        Date.parse(String(academicMirror.tombstones[0]?.deletedAt)),
-      ),
-    );
-    assert.deepEqual(
-      academicMirror.tombstones[0]?.event,
-      fixture.events["academic-id"]?.[3],
-    );
-    assert.equal(
-      await readFile(
-        join(fixture.calendarRoot, "pending-proposals.json"),
-        "utf8",
-      ),
-      pendingProposal,
-    );
-
-    const provider = await readProvider(fixture);
-    assert.equal(provider.requests.length, 7);
-    assert.ok(
-      provider.requests.every(
-        ({ credential, method, scopes, params }) =>
-          credential === fixture.readCredential &&
-          method === "GET" &&
-          scopes.length === 1 &&
-          scopes[0] ===
-            "https://www.googleapis.com/auth/calendar.events.readonly" &&
-          params?.singleEvents === false &&
-          params?.showDeleted === true &&
-          !("timeMax" in params),
-      ),
-    );
-    assert.deepEqual(
-      provider.requests
-        .filter(({ url }) => url.includes("academic-id"))
-        .map(({ params }) => params.pageToken),
-      [undefined, "2", undefined],
-    );
-    assert.deepEqual(
-      provider.requests
-        .filter(({ params }) => params.syncToken === undefined)
-        .map(({ params }) => params.timeMin),
-      [
-        "2026-08-01T00:00:00.000Z",
-        "2026-08-01T00:00:00.000Z",
-        "2026-08-01T00:00:00.000Z",
-        "2026-08-01T00:00:00.000Z",
-      ],
-    );
-    assert.deepEqual(
-      provider.requests
-        .filter(({ params }) => params.syncToken !== undefined)
-        .map(({ params }) => params.syncToken),
-      ["academic-sync-1", "commitments-sync-1", "routine-sync-1"],
-    );
-  });
-
-  it("advances successful calendars while a failed calendar keeps last-good stale state", async () => {
-    const fixture = await setupFixture();
+  it("advances successful calendars while a failed calendar keeps last-good stale state", async (t) => {
+    const fixture = await setupFixture(t);
     const initial = await runCalendarRefresh(fixture, "--json");
     assert.equal(initial.exitCode, 0, JSON.stringify(initial));
     const lastGoodCommitments = await readMirror(fixture, "commitments");
@@ -283,8 +90,8 @@ describe("academic-os calendar refresh", () => {
     assert.equal(routine.syncToken, "routine-sync-2");
   });
 
-  it("retains deletion tombstones and marks dependent Proposals stale", async () => {
-    const fixture = await setupFixture();
+  it("retains deletion tombstones and marks dependent Proposals stale", async (t) => {
+    const fixture = await setupFixture(t);
     assert.equal((await runCalendarRefresh(fixture, "--json")).exitCode, 0);
     await writeFile(
       join(fixture.calendarRoot, "pending-proposals.json"),
@@ -363,8 +170,8 @@ describe("academic-os calendar refresh", () => {
     assert.equal(proposals.proposals[1].status, "ready");
   });
 
-  it("recovers an expired token with a paginated forward read without losing private state", async () => {
-    const fixture = await setupFixture();
+  it("recovers an expired token with a paginated forward read without losing private state", async (t) => {
+    const fixture = await setupFixture(t);
     assert.equal((await runCalendarRefresh(fixture, "--json")).exitCode, 0);
     const pendingProposals = {
       schemaVersion: 1,
@@ -466,8 +273,8 @@ describe("academic-os calendar refresh", () => {
     );
   });
 
-  it("turns items omitted by expired-token recovery into tombstones", async () => {
-    const fixture = await setupFixture();
+  it("turns items omitted by expired-token recovery into tombstones", async (t) => {
+    const fixture = await setupFixture(t);
     assert.equal((await runCalendarRefresh(fixture, "--json")).exitCode, 0);
     await writeFile(
       join(fixture.calendarRoot, "pending-proposals.json"),
@@ -514,8 +321,8 @@ describe("academic-os calendar refresh", () => {
     assert.equal(proposals.proposals[0].staleReason, "live-item-deleted");
   });
 
-  it("does not advance a deletion token until dependent Proposal staleness is durable", async () => {
-    const fixture = await setupFixture();
+  it("does not advance a deletion token until dependent Proposal staleness is durable", async (t) => {
+    const fixture = await setupFixture(t);
     assert.equal((await runCalendarRefresh(fixture, "--json")).exitCode, 0);
     const lastGoodAcademic = await readMirror(fixture, "academic");
     await writeFile(
@@ -569,8 +376,8 @@ describe("academic-os calendar refresh", () => {
     assert.equal(proposals.proposals[0].status, "stale");
   });
 
-  it("does not publish a partial page and names stale last-good state in human output", async () => {
-    const fixture = await setupFixture();
+  it("does not publish a partial page and names stale last-good state in human output", async (t) => {
+    const fixture = await setupFixture(t);
     assert.equal((await runCalendarRefresh(fixture, "--json")).exitCode, 0);
     const lastGoodAcademic = await readMirror(fixture, "academic");
     const provider = await readProvider(fixture);
@@ -624,200 +431,3 @@ describe("academic-os calendar refresh", () => {
     );
   });
 });
-
-interface CalendarFixture {
-  calendarRoot: string;
-  configPath: string;
-  events: Record<string, unknown[]>;
-  mirrorsRoot: string;
-  providerPath: string;
-  readCredential: string;
-}
-
-async function setupFixture(
-  eventReadFailures: string[] = [],
-): Promise<CalendarFixture> {
-  const root = await mkdtemp(join(tmpdir(), "academic-os-calendar-refresh-"));
-  temporaryRoots.push(root);
-  const driveMount = join(root, "Drive");
-  const stateRoot = join(root, "State");
-  const calendarRoot = join(stateRoot, "calendar");
-  const mirrorsRoot = join(calendarRoot, "mirrors");
-  await Promise.all([
-    mkdir(driveMount),
-    mkdir(mirrorsRoot, { recursive: true }),
-  ]);
-  const configPath = join(root, "academic-os.config.json");
-  const readCredential = join(root, "calendar-read.credentials.json");
-  await writeFile(
-    configPath,
-    `${JSON.stringify({
-      driveMount,
-      stateRoot,
-      calendar: {
-        managementHorizon: "2026-08-01T08:00:00+08:00",
-        credentials: {
-          scheduledRead: readCredential,
-          interactiveWrite: join(root, "calendar-write.credentials.json"),
-        },
-      },
-    })}\n`,
-  );
-  await writeFile(
-    join(calendarRoot, "owned-calendars.json"),
-    `${JSON.stringify({
-      schemaVersion: 1,
-      defaultTimezone: "Asia/Singapore",
-      managementHorizon: "2026-08-01T00:00:00.000Z",
-      ownedCalendarIds: {
-        Academic: "academic-id",
-        Commitments: "commitments-id",
-        Routine: "routine-id",
-      },
-    })}\n`,
-  );
-  const events: Record<string, unknown[]> = {
-    "academic-id": [
-      {
-        id: "class",
-        summary: "Algebra class",
-        start: { dateTime: "2026-08-03T09:00:00+08:00" },
-        end: { dateTime: "2026-08-03T10:00:00+08:00" },
-        organizer: { email: "owner@example.test", self: true },
-      },
-      {
-        id: "invitation",
-        summary: "External meeting",
-        start: { dateTime: "2026-08-04T09:00:00+08:00" },
-        end: { dateTime: "2026-08-04T10:00:00+08:00" },
-        organizer: { email: "host@example.test", self: false },
-        attendees: [{ email: "owner@example.test", self: true }],
-      },
-      {
-        id: "routine-on-primary",
-        summary: "Sleep",
-        start: { dateTime: "2026-08-01T23:00:00+08:00" },
-        end: { dateTime: "2026-08-02T07:00:00+08:00" },
-        transparency: "transparent",
-        recurrence: ["RRULE:FREQ=DAILY"],
-        organizer: { email: "owner@example.test", self: true },
-      },
-      {
-        id: "routine-exception",
-        status: "cancelled",
-        recurringEventId: "routine-on-primary",
-        originalStartTime: { dateTime: "2026-08-05T23:00:00+08:00" },
-        start: { dateTime: "2026-08-06T00:00:00+08:00" },
-        end: { dateTime: "2026-08-06T08:00:00+08:00" },
-        organizer: { email: "owner@example.test", self: true },
-      },
-    ],
-    "commitments-id": [
-      {
-        id: "appointment",
-        summary: "Appointment",
-        start: { dateTime: "2026-08-07T10:00:00+08:00" },
-        end: { dateTime: "2026-08-07T11:00:00+08:00" },
-        organizer: { email: "owner@example.test", self: true },
-      },
-    ],
-    "routine-id": [
-      {
-        id: "exercise",
-        summary: "Exercise",
-        start: { dateTime: "2026-08-02T08:00:00+08:00" },
-        end: { dateTime: "2026-08-02T09:00:00+08:00" },
-        transparency: "transparent",
-        recurrence: ["RRULE:FREQ=WEEKLY"],
-        organizer: { email: "owner@example.test", self: true },
-      },
-    ],
-  };
-  const providerPath = join(root, "provider.json");
-  await writeFile(
-    providerPath,
-    `${JSON.stringify({
-      calendars: [],
-      events,
-      eventReadFailures,
-      eventPageSizes: { "academic-id": 2 },
-      nextSyncTokens: {
-        "academic-id": "academic-sync-1",
-        "commitments-id": "commitments-sync-1",
-        "routine-id": "routine-sync-1",
-      },
-    })}\n`,
-  );
-  return {
-    calendarRoot,
-    configPath,
-    events,
-    mirrorsRoot,
-    providerPath,
-    readCredential,
-  };
-}
-
-async function runCalendarRefresh(
-  fixture: CalendarFixture,
-  ...arguments_: string[]
-) {
-  return await runCliWithEnvironment(
-    {
-      ACADEMIC_OS_FAKE_CALENDAR_STATE: fixture.providerPath,
-      NODE_OPTIONS: `--import=${fakeCalendarPreload}`,
-    },
-    "calendar",
-    "refresh",
-    "--config",
-    fixture.configPath,
-    ...arguments_,
-  );
-}
-
-async function readMirror(
-  fixture: CalendarFixture,
-  role: "academic" | "commitments" | "routine",
-): Promise<
-  Record<string, unknown> & {
-    items: Array<Record<string, unknown>>;
-    tombstones: Array<Record<string, unknown>>;
-  }
-> {
-  return JSON.parse(
-    await readFile(join(fixture.mirrorsRoot, `${role}.json`), "utf8"),
-  );
-}
-
-async function readProvider(fixture: CalendarFixture): Promise<{
-  eventReadFailures?: string[];
-  eventPageFailures?: Record<string, string[]>;
-  eventPageSizes?: Record<string, number>;
-  expiredSyncTokens?: string[];
-  events?: Record<string, unknown[]>;
-  incrementalEvents?: Record<string, Record<string, unknown[]>>;
-  nextSyncTokens?: Record<string, string>;
-  requests: Array<{
-    credential: string;
-    method: string;
-    params: {
-      pageToken?: string;
-      showDeleted: boolean;
-      singleEvents: boolean;
-      syncToken?: string;
-      timeMin?: string;
-      timeMax?: string;
-    };
-    scopes: string[];
-    url: string;
-  }>;
-}> {
-  return JSON.parse(await readFile(fixture.providerPath, "utf8"));
-}
-
-async function writeProvider(
-  fixture: CalendarFixture,
-  provider: Awaited<ReturnType<typeof readProvider>>,
-): Promise<void> {
-  await writeFile(fixture.providerPath, `${JSON.stringify(provider)}\n`);
-}

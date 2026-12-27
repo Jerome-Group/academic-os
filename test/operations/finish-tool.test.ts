@@ -1519,6 +1519,7 @@ test("Finish startup batches exact Module and Research context through CLI and O
           file: researchSource,
           locator: "Section 1",
           sourceId: "example-source",
+          sha256: sha256(sourceText).toUpperCase(),
         },
       ],
       artifacts: researchArtifacts,

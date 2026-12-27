@@ -76,6 +76,8 @@ The inputs below give the routine shape directly. Copy a matching reviewed
 `actual` unchanged, preserving the evidence grade and separate spells. Include
 file locators, exact relative paths, Research Source IDs where applicable, and
 both members of an inspected TeX/PDF pair with `inspected: true` on its PDF.
+Cite mapped Module material in `sources`. Put the learner's own study notes in
+`artifacts` with role `notes`. A timer belongs in `actual`.
 Artifact roles are `attempt`, `walkthrough`, `solutions`, `concepts`,
 `feedback`, `notes`, `cheatsheet` and `other`. List omitted required outputs
 and remaining work in `outstanding`. Preserve exact checked academic coverage.
@@ -103,6 +105,7 @@ and remaining work in `outstanding`. Preserve exact checked academic coverage.
     "sources":[{"file":"20 Tutorials/Example tutorial.pdf","locator":"Question 1"}],
     "artifacts":[
       {"path":"70 Learning/20 Tutorials/Example tutorial/Example tutorial_Attempt.pdf","role":"attempt"},
+      {"path":"70 Learning/20 Tutorials/Example tutorial/Study notes.md","role":"notes"},
       {"path":"70 Learning/20 Tutorials/Example tutorial/Feedback.tex","role":"feedback"},
       {"path":"70 Learning/20 Tutorials/Example tutorial/Feedback.pdf","role":"feedback","inspected":true}
     ],

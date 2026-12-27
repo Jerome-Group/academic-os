@@ -113,7 +113,9 @@ async function bindEvidence(root, entries, key, reviewed) {
     if (
       saved !== undefined &&
       entry.sha256 !== undefined &&
-      saved !== entry.sha256
+      (typeof saved !== "string" ||
+        typeof entry.sha256 !== "string" ||
+        saved.toLowerCase() !== entry.sha256.toLowerCase())
     )
       throw new Error(
         `${field}: conflicting reviewed digests. Verify the exact citation.`,

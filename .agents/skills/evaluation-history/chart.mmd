@@ -1,0 +1,29 @@
+---
+title: "Evaluation history refresh and revision pin"
+---
+stateDiagram-v2
+  s0: Refresh idle
+  s1: Profile stream staged
+  s2: Complete reader exit verified
+  s3: Publication unchanged
+  s4: Profile snapshot published
+  s5: Profile snapshot published, evaluation revision pinned
+  s6: Profile stream staged, evaluation revision pinned
+  s7: Complete reader exit verified, evaluation revision pinned
+  s8: Publication unchanged, evaluation revision pinned
+  [*] --> s0
+  s0 --> s1: request a profile refresh
+  s1 --> s2: validate the complete stream and reader exit
+  s1 --> s3: discard the failed refresh
+  s2 --> s3: discard the failed refresh
+  s2 --> s4: commit the profile snapshot
+  s3 --> s1: request a profile refresh
+  s4 --> s1: request a profile refresh
+  s4 --> s5: pin eligible current evidence
+  s5 --> s6: request a profile refresh
+  s3 --> s8: pin eligible current evidence
+  s6 --> s7: validate the complete stream and reader exit
+  s6 --> s8: discard the failed refresh
+  s7 --> s5: commit the profile snapshot
+  s7 --> s8: discard the failed refresh
+  s8 --> s6: request a profile refresh

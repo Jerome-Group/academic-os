@@ -121,7 +121,7 @@ it("discovers all repository wrapper commands through help and exact lookup", ()
   const help: { actions: Capability[] } = JSON.parse(invoke("--help"));
   const schema: { expected_checks: string[] } = JSON.parse(invoke("schema"));
   assert.ok(schema.expected_checks.includes("fast"));
-  for (const id of ["schema", "repo-verify", "repo-models"]) {
+  for (const id of ["schema", "repo-verify", "repo-models", "repo-history"]) {
     const entry = help.actions.find((action) => action.id === id);
     assert.ok(entry, id);
     assert.match(
@@ -141,6 +141,7 @@ it("discovers all repository wrapper commands through help and exact lookup", ()
     assert.deepEqual(focused.actions, [entry]);
   }
   assert.match(invoke("repo-verify", "--help"), /--base/u);
+  assert.match(invoke("repo-history", "--help"), /--fleet/u);
 });
 
 it("reports complete capability usage with executable workflow names", async () => {

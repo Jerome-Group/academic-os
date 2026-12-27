@@ -192,6 +192,35 @@ export const cliCapabilities: Capability[] = [
       "Writes the candidate proof report and exits nonzero on failed or incomplete checks.",
   },
   {
+    id: "repo-history",
+    surface: "cli",
+    invocation: "bin/academic-os repo-history review --all",
+    usage: [
+      "bin/academic-os repo-history review --changes --all",
+      "bin/academic-os repo-history list --archived --scope <scope>",
+      "bin/academic-os repo-history progress --name <case>",
+    ],
+    prerequisites: [
+      "Owner-authorized private history directory",
+      "Python >=3.11 and Node >=24",
+    ],
+    reads: [
+      "Local or configured active and archived Codex profiles, private native trial evidence",
+    ],
+    writes: [
+      "Private conversation revisions, case links and evaluation judgments",
+    ],
+    riskFlags: ["requires-target-authorization", "writes-private-evidence"],
+    preview:
+      "Use list for the last successful snapshots without contacting any host.",
+    implementation: "scripts/evaluation-history.py",
+    tests: ["test/verification/evaluation-history.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "Find new conversations and compare reviewed native trials against specific evidence revisions.",
+  },
+  {
     id: "repo-models",
     surface: "cli",
     invocation:

@@ -35,8 +35,8 @@
       "sha256": "73930a92a9c8ea41059080df5290260562287c9c012c4e9c9b20ad6a3b8d5313"
     },
     "scripts/check-formal-bindings.mjs": {
-      "gitBlob": "82bd0d121e826f6c95304cb68238461bf573c844",
-      "sha256": "9e694b8f6a4314fb25beddf5c86cb531fc30e901956d5c0823cc180efdf67d8c"
+      "gitBlob": "1125f40b960e641f154608c40c45a0510140eced",
+      "sha256": "c3f197fa56e1287922eb3acf53178286d37e2a702fb5bde62c1e1609a25ec5f9"
     },
     "scripts/repository-runtime-controls.test.mjs": {
       "gitBlob": "ba6f7a3bea36c0bc220a028391c372f469bc05e6",

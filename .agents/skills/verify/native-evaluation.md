@@ -170,6 +170,10 @@ fixture tests. These checks do not produce a teaching grade.
 
 ## Review learning history
 
-Use the installed Finish [audit procedure](../../../skills/finish/references/history.md)
-for an authorized Studio-first history review. Replay the compact inventory and
-exact-thread projection through the [copied Finish journey](features/services.md#finish).
+For an authorized audit, [refresh the private store](features/evaluation-history.md)
+on the review host. Inspect the full interaction, compare it with the next
+session and link a specific example before preparing the synthetic trial.
+Use the [per-host procedure](../../../skills/finish/references/history.md)
+to investigate coverage gaps, starting with the primary study machine.
+Replay the [copied Finish journey](features/services.md#finish) for the
+host inventory and exact-thread projection.

@@ -1,8 +1,10 @@
 # Review learning history
 
-Use this route for an authorized Module or Research workflow audit. Start with
-Studio, then include each other relevant host and the app's local host. Keep
-ordinary teaching and Finish in the selected session.
+For authorized workflow audits, use the review machine's installed
+`academic-os repo-history review --all` through its storage launcher.
+Use this per-host procedure when tracing gaps or checking a release.
+Start with Studio, then cover the other relevant hosts and the app's local
+host. Ordinary teaching and Finish stay in the selected session.
 
 ## Find candidates
 

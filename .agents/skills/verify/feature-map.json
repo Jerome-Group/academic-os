@@ -14,6 +14,12 @@
         "yaml-format"
       ]
     },
+    "evaluation-history": {
+      "entryPoint": "bin/academic-os repo-history --store <empty-private-directory> init",
+      "observation": "Read synthetic active and archived chats, interrupt refresh before publication and resolve an earlier case after an edit. Private profiles stay outside verification.",
+      "workflows": [],
+      "formalSkills": ["evaluation-history"]
+    },
     "folder-lifecycle": {
       "entryPoint": "bin/academic-os capabilities verify --workflow recovery --json",
       "observation": "Read back four Module records, 13 physical week folders and five Research controls. Exercise seed recovery, pinned refresh, Drive cycle refusal, independent inventory parity and audit comparison.",

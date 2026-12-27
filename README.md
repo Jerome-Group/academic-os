@@ -192,11 +192,11 @@ Omit `--action` for the full draft-7 schema with local references. Use
 
 ## Evaluate academic workflows
 
-For an authorized workflow audit, [find current and archived study chats](.agents/skills/verify/native-evaluation.md#review-learning-history)
-by exact project, starting on Studio. The installed Finish history command
-offers `--compact` for scope counts, candidate roots and separate user companions.
-An authorized audit can request bounded projection-only text for one exact
-thread and confirmed workspace when its indexed rollout is missing.
+On the review host, run `academic-os repo-history review --all --changes` through
+its storage launcher to find new or changed conversations, including archives.
+The [private history guide](.agents/skills/verify/features/evaluation-history.md)
+covers the first import, evidence gaps, case selection and progress across trials.
+Ordinary learning, Finish and PR checks do not read this store.
 
 Stage a synthetic, blinded Module or Research trial with
 `node scripts/native-evaluation.mjs stage known-result <empty-external-workspace>`.

@@ -13,6 +13,6 @@
     "test/capabilities/build-provenance.test.ts": "034bb0a893205eadc107a0342664a3f19754a992039d2876e4dbb5a593293e1a",
     "test/capabilities/capabilities.test.ts": "c61489effcd37d469fa016de2d4f9eded9853b9683cc4171d5109dc0fa51572e",
     "test/capabilities/workflow-checks.test.ts": "1dd6f70d8477814f773369c9c0cd5ca563d31316dfe1d7c50a7cab32d49bed82",
-    "test/cli/module-inspect-cli.test.ts": "ff481857fdde968ef873b13c69e0b26ead55f2b2dc073584a42e1694a814176b"
+    "test/cli/module-inspect-cli.test.ts": "5bc4a1418ebd604b7342dd73dc17cc9020e58f40fe363648fc54328b606221ae"
   }
 }

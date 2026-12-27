@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   appendFile,
   readFile,
+  realpath,
   rename,
   rm,
   symlink,
@@ -102,7 +103,7 @@ test("CLI and Operations agree on exact bytes and teaching order, and reject amb
 
 test("explicit personal inspection uses Definition identity and reads the four selected records without writes", async (t) => {
   const f = await morningFixture(t);
-  const moduleRoot = join(f.root, "Independent study");
+  const moduleRoot = join(await realpath(f.root), "Independent study");
   await rename(f.moduleRoot, moduleRoot);
   const definitionPath = join(moduleRoot, writtenControlPaths.definition);
   const exceptions = ["MF-ROOT-001", "MF-DEFINITION-001"].map((rule) => ({

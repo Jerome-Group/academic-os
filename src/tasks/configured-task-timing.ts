@@ -477,6 +477,7 @@ export async function applyConfiguredTaskMutation(input: {
     return reportFor(taskEffect, report);
   } catch (error) {
     if (!taskEffect && error instanceof OperationalError) {
+      if (error.code === "invalid-target") throw error;
       throw new OperationalError(
         error.code,
         error.code === "invalid-config" || error.code === "unsafe-state-root"

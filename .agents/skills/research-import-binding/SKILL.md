@@ -36,7 +36,14 @@ router fixtures check the standard candidate list, named local lookup, and the
 current standard and local project roots. They refuse distinct named matches,
 linked controls and competing Module authority. Only the selected standard
 project's Definition establishes its identity and scope on the current-root
-path.
+path. The standard chat packet admits an ordinary closed version-4 Definition
+whose declared folder matches the selected root before reading the Profile or
+router. It rereads the observed controls before returning them, and scopes the
+procedure only on an exact stock match. Both scopes include the shared practice
+boundaries. The fixture verifies refusal for malformed, duplicate-key, wrong-folder
+and linked controls, and covers the edited-router and edited-procedure fallbacks.
+The live router and agent compare the exact Profile and Definition for agreement
+on project scope.
 
 Run the repository's formal verifier for [coverage.json](coverage.json).
 To regenerate [chart.mmd](chart.mmd), run the Pstack statechart command in

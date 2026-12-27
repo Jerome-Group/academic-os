@@ -8,7 +8,8 @@
       "!!.audit",
       "!!skills/cheatsheet/scripts/cheatsheet-tool.mjs",
       "!!skills/cheatsheet/references/manifest-example.json",
-      "!!skills/learn/scripts/read-source-map.js"
+      "!!skills/learn/scripts/read-source-map.js",
+      "!!skills/research-project/scripts/read-lesson.js"
     ]
   },
   "markdown": { "formatter": { "enabled": false } },

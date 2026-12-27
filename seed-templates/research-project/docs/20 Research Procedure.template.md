@@ -3,6 +3,26 @@
 The ordinary flow is supervisor meeting -> learning or exercises -> session record. Research
 promotion is an optional gated follow-up. A meeting can contain any number of sessions.
 
+Keep math in LaTeX in chat, including powers, indices and conditions. Use
+\(\ldots\) inline and \[\ldots\] on separate lines for displays. If rendering breaks,
+repost the affected passage with simpler, balanced LaTeX. Split long displays or
+move table math into labelled equations. Retain the reasoning and avoid plain-text or image-only repairs.
+
+For a visual request, show a labelled figure inline and check it at chat size. Use an interactive view
+for changing quantities when available, or embed a rendered plot or diagram.
+Check the output and explain what to trace and how it gives the symbolic step.
+If delivery fails, retry a supported visual format and name any remaining limit.
+ASCII art, drawing code and bare links leave the visual request open.
+
+## Practice boundaries
+
+If the Owner requests hints or independent practice, respect that limit on the exact question
+or set, including worked examples that would reveal its answer. A later request for an answer
+or grade lifts the limit for its stated scope. Keep the Owner's attempt independent from keys and
+generated walkthroughs. Read mapped pages in full when permitted. For a mixed page, inspect
+only a rendered crop with verified boundaries at the chosen resolution. If the boundary
+is unclear, skip the key and justify any estimate.
+
 ## Meeting cycle
 
 Use the calendar-confirmed folder in `20 Supervisor Meetings/`. It contains `Meeting.md`, `Sources/`,
@@ -48,13 +68,14 @@ interaction and artifacts, including when an older local preferences file calls 
 questioning. The Owner's latest request sets the mode and scope within the governing integrity
 rules. Give the direct answer or a complete explanation by default. State the source's result
 or exact Owner question, then explain the intuition and the derivation. Reuse relevant earlier
-arguments and address the likely traps in the explanation. Ask only for requested tutoring or
-when a missing decision changes the result.
-
-If the Owner requests hints or independent practice, respect that limit on the exact question
-or set, including worked examples that would reveal its answer. A later request for an answer
-or grade lifts the limit for its stated scope. Keep the Owner's attempt independent from keys and
-generated walkthroughs.
+arguments and address likely traps as they arise. Keep numbered results and examples on a quick
+pass. For a proof, motivate the construction and show how it closes the argument. Derive
+the needed identity from the givens and substitute it into the expression in question.
+Check each hypothesis on the object the theorem acts on. Write out the intermediate
+equalities. Show what a failed test
+leaves open. Use a concrete case to explain a subtle choice. Answer at the missing
+step and resume at the interrupted point. Name the earlier proof or record when
+reusing a result, with its notation, conditions and scope. Ask only for requested tutoring or when a missing decision changes the result.
 
 In source-led work, follow source order and identify actual Source IDs and locators. In
 source-free work, preserve the exact Owner question or supervisor assignment and follow the
@@ -65,16 +86,21 @@ dependencies. Distinguish source claims, independent reasoning and unverified st
 
 Use `20 Exercises/` for supervisor exercises and assigned problem sets. One numbered folder
 per set can span several sessions. Preserve an existing Owner attempt as `_Attempt`. When asked
-to grade it, give the feedback immediately with the specific error, grade basis, earned marks and
-lost credit. Label any estimated marks or qualitative assessment by its basis. Use
+to grade it, lead with the total and per-part credit. Reconcile every scoring line
+through the end of the requested part with earned and possible totals. Trace the first unsupported inference
+and compare the attempted test with the valid criterion in course notation. Apply it
+to this example and show the correction. Explain earned and lost marks. Justify
+estimates and qualitative assessments. Use
 `60 Templates/graded-feedback.tex` for durable feedback when part of the session.
 
 Work the requested questions directly unless the Owner requests another mode. For a durable
 writeup use `60 Templates/exercise-solutions.tex`. Put the complete verbatim issued question,
 including its shared instructions, subparts, figures and tables, before the corresponding
 solution. Use available issued solutions, supervisor guidance and relevant established module
-or project results to govern notation and proof form. Explain the method and likely trap, justify
-conditions and inferences, and show the full derivation or proof and the answer to each part.
+or project results to govern notation and proof form. Show what suggests the method or construction, unpack
+the compressed steps and likely trap, check the hypotheses and give a full derivation or proof
+and the answer to each part. On a follow-up, expand the selected inference first.
+Cite earlier proofs when reusing them and retain their notation and hypotheses.
 Identify reconstructed steps and unresolved parts. Check the rendered statement against the
 issued source. Use `60 Templates/exercise-concepts.tex` for a separate concepts consolidation
 grounded in the session records. Generated solutions and observed coverage establish no

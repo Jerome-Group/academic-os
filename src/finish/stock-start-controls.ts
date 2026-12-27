@@ -12,11 +12,11 @@ import type { RecordCursor } from "./request.js";
 
 const moduleStock = {
   [moduleControlPaths.agents]:
-    "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
+    "c9eec991e0732feb6a70ed7ed4594a33941efe626362a1fb768a38404208f2d6",
   [moduleControlPaths.structureAndNaming]:
     "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
   [moduleControlPaths.teachingProcedure]:
-    "b1d4b23f02c1faab3afd1691cdf699f2aea85a9248da954a6aa62c191811766f",
+    "7e83a1882fe05a4916c7132d705b6ae2afa4ab6e18b0e9e4ed06f0e579332cc1",
   [moduleControlPaths.teachingPreferences]:
     "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
 };
@@ -27,7 +27,7 @@ const researchStock = {
   [researchProjectControlPaths.structureAndNaming]:
     "8aa61977a139fe9c5579775dcb4822d520d1259a55caf84ba8a3a764a62de1b2",
   [researchProjectControlPaths.researchProcedure]:
-    "1b27967590732de301092a529de940ac9a1eeccfec90a95c377160800e6c5e34",
+    "f398b83ede91d836740e64dbc9515e458624e82042323202da2f051eaf2f4ba0",
   "60 Templates/preferences.md":
     "8f3001f322ccc1637afacab10feb50b0ea41747655c74c770c6fee21b4cc83c9",
 };
@@ -74,6 +74,7 @@ export async function stockStartControls(
     : moduleControlPaths.teachingProcedure;
   const headings = research
     ? [
+        "## Practice boundaries",
         "## Meeting cycle",
         "## Session records",
         cursor.area === "10 Learning" ? "## Learning" : "## Exercises",

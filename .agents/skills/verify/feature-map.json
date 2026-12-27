@@ -53,7 +53,7 @@
     },
     "teaching": {
       "entryPoint": "bin/academic-os capabilities verify --workflow teaching --json",
-      "observation": "Read live lesson controls and a named target in one call or the full ordered map. Check personal study with and without a term, current and named Research, Finish discovery and weekly Markdown or TXT sources. Verify copied teaching PDF preparation, exclusive publication, exact reviewed readback and recovery. Exercise stale-PDF, intervening edit, altered preview and unsupported dependency controls. Verify source digests, the cheatsheet manifest and release package, required TeX checks, journey receipt, preview and PDF digests and page counts.",
+      "observation": "Open the copied reader with the skill in one named-lesson source call. Check live controls, a selected PDF target and scoped reads, or the full ordered map for an unmatched name. Check personal study with and without a term, current and named Research, scoped standard Research chat controls, Definition refusals and customized fallback, Finish discovery and weekly Markdown or TXT sources. Verify copied teaching PDF preparation, exclusive publication, exact reviewed readback and recovery. Exercise stale-PDF, intervening edit, altered preview and unsupported dependency controls. Verify source digests, the cheatsheet manifest and release package, required TeX checks, journey receipt, preview and PDF digests and page counts.",
       "workflows": ["teaching"],
       "formalSkills": [
         "cheatsheet-review",

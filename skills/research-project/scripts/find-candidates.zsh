@@ -4,9 +4,15 @@ set -eu
 setopt null_glob extended_glob
 
 current=false
+chat_route=""
 local_identity=""
 if [[ "${1:-}" == --current ]]; then
   current=true
+  shift
+elif [[ "${1:-}" == --learning-chat || "${1:-}" == --exercise-chat ]]; then
+  current=true
+  chat_route="${1#--}"
+  chat_route="${chat_route%-chat}"
   shift
 elif [[ "${1:-}" == --local ]]; then
   (( $# >= 2 )) || exit 2
@@ -57,7 +63,12 @@ if $current; then
         ordinary_file "$admin/10 Project Definition.json" &&
         ordinary_file "$admin/00 Project Profile.md" &&
         ordinary_file "$resolved/AGENTS.md"; then
-      print -rl -- standard "$resolved"
+      if [[ -n "$chat_route" ]]; then
+        packet="$(/usr/bin/osascript -l JavaScript "${0:A:h}/read-lesson.js" "$resolved" "$chat_route")"
+        print -rl -- standard "$resolved" "$packet"
+      else
+        print -rl -- standard "$resolved"
+      fi
       exit 0
     fi
     if local_router "$resolved"; then

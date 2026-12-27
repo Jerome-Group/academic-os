@@ -10,6 +10,7 @@ import {
   readFile,
   readlink,
   realpath,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -163,6 +164,19 @@ async function fixture(t: TestContext, name = "Personal Maths") {
   return { admin, cwd, module, reader, sourceMap, run, refuse };
 }
 
+test("copied learn gives Node callers the native command", async (t) => {
+  const { cwd, reader } = await fixture(t);
+  await assert.rejects(
+    promisify(execFile)(process.execPath, [reader, "--lesson", "23"], { cwd }),
+    {
+      code: 1,
+      stdout: "",
+      stderr:
+        /^Usage: \/usr\/bin\/osascript -l JavaScript <reader> <resolved-module-root> .*--lesson .*\n$/u,
+    },
+  );
+});
+
 test(
   "copied learn reads ordered JSON and exercise sets with no CLI on PATH",
   onMac,
@@ -256,6 +270,300 @@ test(
   },
 );
 
+test("copied lesson only hints at exact prior work", onMac, async (t) => {
+  const { cwd, module, reader, run, sourceMap } = await fixture(t, "AB1234");
+  const lecture = "70 Learning/10 Lectures/records";
+  const tutorial = "70 Learning/20 Tutorials/records";
+  for (const directory of [
+    "docs",
+    "70 Learning/templates",
+    lecture,
+    tutorial,
+  ]) {
+    await mkdir(join(module, directory), { recursive: true });
+  }
+  const control = async (path: string) =>
+    (await readFile(join("seed-templates", path), "utf8")).replaceAll(
+      "MODULE_CODE",
+      "AB1234",
+    );
+  const [router, procedure, preferences] = await Promise.all([
+    control("AGENTS.template.md"),
+    control("docs/20 Teaching Procedure.template.md"),
+    control("70 Learning/templates/preferences.template.md"),
+  ]);
+  await Promise.all([
+    writeFile(join(module, "AGENTS.md"), router),
+    writeFile(join(module, "00 Module Admin/00 Module Profile.md"), "Profile"),
+    writeFile(join(module, "docs/20 Teaching Procedure.md"), procedure),
+    writeFile(
+      join(module, "70 Learning/templates/preferences.md"),
+      preferences,
+    ),
+  ]);
+
+  const prior = async (name = " 02 ") => {
+    const result = await run(reader, [module, "--lesson", name]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /ADJACENT_SECRET/u);
+    return JSON.parse(result.stdout).lesson.priorWork;
+  };
+  const record = (metadata: string, text: string) =>
+    `---\ndate: 2026-12-26\n${metadata}\n---\n\n${text}\n`;
+  const found = `${lecture}/0002-séance.md`;
+  const exact = record(
+    'unit: "2"\ntarget: "2"\nkind: session',
+    "Earlier coverage λ. ADJACENT_SECRET",
+  );
+  const unrelated = `${lecture}/0001-2.md`;
+  await writeFile(
+    join(module, unrelated),
+    record('unit: "2"\ntarget: "10"', "ADJACENT_SECRET"),
+  );
+  assert.equal(await prior(), undefined);
+  await writeFile(join(module, found), exact);
+  await writeFile(
+    join(module, tutorial, "0001-review.md"),
+    record('units: ["2", "10"]\ntarget: Review', "ADJACENT_SECRET"),
+  );
+  assert.deepEqual(await prior("review"), {
+    path: `${tutorial}/0001-review.md`,
+  });
+  const secondPractice = `${tutorial}/0002-review.md`;
+  await writeFile(
+    join(module, secondPractice),
+    record('unit: "2"\ntarget: Review\nsupersedes: "0001"', "ADJACENT_SECRET"),
+  );
+  assert.deepEqual(await prior("review"), {
+    paths: [secondPractice, `${tutorial}/0001-review.md`],
+  });
+  const issued = "20 Tutorials/Issued.pdf";
+  const annotated = "20 Tutorials/Annotated.pdf";
+  const typed = {
+    block: "Practice A",
+    exercises: "Q1",
+    sources: [
+      { file: issued, role: "questions", locator: "Q1" },
+      { file: annotated, role: "annotated questions", locator: "Q1" },
+    ],
+  };
+  const tutorialMap = (blocks: (typeof typed)[]) =>
+    line({
+      units: units.map((unit) =>
+        unit.unit === "2"
+          ? { ...unit, source: { ...unit.source, tutorials: blocks } }
+          : unit,
+      ),
+      exercise_sets: exerciseSets,
+    });
+  const oldIssued = `${tutorial}/0003-legacy.md`;
+  await writeFile(
+    join(module, oldIssued),
+    record(`unit: "2"\ntarget: "${issued}"`, "ADJACENT_SECRET"),
+  );
+  await writeFile(
+    join(module, tutorial, "0004-annotated.md"),
+    record(
+      `unit: "2"\ntarget: "${annotated}"\nsources: [{file: "${issued}"}]`,
+      "ADJACENT_SECRET",
+    ),
+  );
+  await writeFile(sourceMap, tutorialMap([typed]));
+  assert.deepEqual(await prior(typed.block), { path: oldIssued });
+  await writeFile(
+    sourceMap,
+    tutorialMap([typed, { ...typed, block: "Practice B" }]),
+  );
+  assert.deepEqual(await prior(typed.block), { status: "fallback" });
+  const alternate = "20 Tutorials/Reissue.pdf";
+  const secondSheet = { file: alternate, role: "questions", locator: "Q2" };
+  const otherEdition = `${tutorial}/0005-reissue.md`;
+  await writeFile(
+    join(module, otherEdition),
+    record(
+      `unit: "2"\ntarget: "${alternate}"\nsupersedes: "0003"`,
+      "ADJACENT_SECRET",
+    ),
+  );
+  await writeFile(
+    sourceMap,
+    tutorialMap([{ ...typed, sources: [...typed.sources, secondSheet] }]),
+  );
+  assert.deepEqual(await prior(typed.block), {
+    paths: [otherEdition, oldIssued],
+  });
+  const deck = { file: issued, role: "notes", locator: "Activity" };
+  await writeFile(sourceMap, tutorialMap([{ ...typed, sources: [deck] }]));
+  assert.deepEqual(await prior(typed.block), { path: oldIssued });
+  await writeFile(
+    sourceMap,
+    tutorialMap([{ ...typed, sources: [deck, secondSheet] }]),
+  );
+  assert.deepEqual(await prior(typed.block), { path: otherEdition });
+  await writeFile(sourceMap, source);
+
+  const before = await snapshot(module);
+  assert.deepEqual(await prior(), { path: found });
+  assert.deepEqual(await snapshot(module), before);
+  assert.equal(await prior("missing"), undefined);
+
+  const large = exact + "λ".repeat(4096);
+  await writeFile(join(module, found), large);
+  assert.deepEqual(await prior(), { path: found });
+  const legacy = record('unit: "2"', "Earlier legacy coverage.");
+  await writeFile(join(module, found), legacy);
+  assert.deepEqual(await prior(), { path: found });
+  const successor = `${lecture}/0003-correction.md`;
+  await writeFile(join(module, successor), exact);
+  assert.deepEqual(await prior(), { paths: [successor, found] });
+  const correction = record(
+    'unit: "2"\ntarget: "2"\nsupersedes: "0002"',
+    "Corrected scope.",
+  );
+  await writeFile(join(module, successor), correction);
+  assert.deepEqual(await prior(), { path: successor });
+
+  const referenced = (digest: string, part: string, replaces = "") =>
+    record(
+      `unit: "2"\nsources: [{file: "Notes.pdf", locator: "${part}", sha256: "${digest.repeat(64)}"}]${replaces}`,
+      "ADJACENT_SECRET",
+    );
+  await writeFile(join(module, found), referenced("a", "Q1"));
+  for (const [edition, part] of [
+    ["a", "Q2"],
+    ["b", "Q1"],
+    ["a", "Q1"],
+  ] as const) {
+    await writeFile(
+      join(module, successor),
+      referenced(edition, part, '\nsupersedes: "0002"'),
+    );
+    assert.deepEqual(await prior(), {
+      path: successor,
+      ...(edition === "a" && part === "Q1" ? {} : { replacedPaths: [found] }),
+    });
+  }
+  await writeFile(join(module, found), legacy);
+  await writeFile(join(module, successor), correction);
+
+  const replica = `${lecture}/0002-séance (1).md`;
+  await writeFile(join(module, replica), legacy);
+  assert.deepEqual(await prior(), { path: successor });
+  await writeFile(
+    join(module, replica),
+    record('unit: "2"\ntarget: "10"', "ADJACENT_SECRET"),
+  );
+  assert.deepEqual(await prior(), { path: successor });
+  await writeFile(join(module, replica), `${legacy}A different session.\n`);
+  assert.deepEqual(await prior(), {
+    paths: [successor, replica, found],
+    status: "fallback",
+  });
+
+  const replacementCollision = `${lecture}/0003-correction (1).md`;
+  await rm(join(module, replica));
+  await writeFile(
+    join(module, replacementCollision),
+    record('unit: "2"\ntarget: "10"', "ADJACENT_SECRET"),
+  );
+  assert.deepEqual(await prior(), { path: successor });
+  await rm(join(module, replacementCollision));
+  await writeFile(
+    join(module, found),
+    record('unit: "2"\nmode: practice', "Practice."),
+  );
+  await writeFile(
+    join(module, successor),
+    record('unit: "2"\nmode: review\nsupersedes: "0002"', "Review."),
+  );
+  assert.deepEqual(await prior(), { paths: [successor, found] });
+  await writeFile(join(module, found), legacy);
+  assert.deepEqual(await prior(), {
+    paths: [successor, found],
+    status: "fallback",
+  });
+  await writeFile(
+    join(module, successor),
+    record('unit: "2"\ntarget: "10"\nsupersedes: "0002"', "ADJACENT_SECRET"),
+  );
+  assert.deepEqual(await prior(), { path: found });
+  await rm(join(module, successor));
+
+  await writeFile(join(module, found), large);
+  await writeFile(join(module, replica), large);
+  assert.deepEqual(await prior(), { path: found });
+  await writeFile(join(module, replica), `${large}Different suffix.`);
+  assert.deepEqual(await prior(), { paths: [replica, found] });
+  const oversizedReplica = `${large}${"λ".repeat(32768)}`;
+  await writeFile(join(module, found), oversizedReplica);
+  await writeFile(join(module, replica), oversizedReplica);
+  assert.deepEqual(await prior(), {
+    paths: [replica, found],
+    status: "fallback",
+  });
+  await rm(join(module, replica));
+
+  await writeFile(
+    join(module, "AGENTS.md"),
+    `${router}\nRead custom records.\n`,
+  );
+  assert.equal(await prior(), undefined);
+  await writeFile(join(module, "AGENTS.md"), router);
+  await writeFile(
+    sourceMap,
+    line({
+      units: [...units, { ...units[1], unit: "02" }],
+      exercise_sets: exerciseSets,
+    }),
+  );
+  assert.equal(await prior(), undefined);
+  await writeFile(sourceMap, source);
+
+  const outside = join(cwd, "outside.md");
+  await writeFile(outside, record('unit: "2"', "ADJACENT_SECRET"));
+  await rm(join(module, found));
+  await symlink(outside, join(module, found));
+  assert.deepEqual(await prior(), { status: "fallback" });
+  await rm(join(module, found));
+  await writeFile(join(module, found), exact);
+
+  const hidden = join(cwd, "hidden records");
+  await mkdir(hidden);
+  await writeFile(join(hidden, "0001-session.md"), exact);
+  const moved = join(cwd, "ordinary records");
+  await rename(join(module, lecture), moved);
+  await symlink(hidden, join(module, lecture));
+  assert.deepEqual(await prior(), { status: "fallback" });
+  await rm(join(module, lecture));
+  await rename(moved, join(module, lecture));
+
+  // Long names force a second native directory batch before we reach 31 entries.
+  for (let index = 3; index < 32; index++) {
+    await writeFile(
+      join(module, lecture, `${index}-${"unrelated".repeat(16)}.md`),
+      "ADJACENT_SECRET",
+    );
+  }
+  assert.deepEqual(await prior(), { path: found });
+  for (let index = 32; index < 40; index++) {
+    await writeFile(
+      join(module, lecture, `${index}-session.md`),
+      record('unit: "2"', "Another exact session."),
+    );
+  }
+  assert.deepEqual(await prior(), { status: "fallback" });
+  for (let index = 32; index < 40; index++)
+    await rm(join(module, lecture, `${index}-session.md`));
+
+  const malformed = join(module, lecture, "0040-malformed.md");
+  await writeFile(malformed, `---\n${"x".repeat(2048)}\n---\n`);
+  assert.deepEqual(await prior(), { status: "fallback" });
+  await rm(malformed);
+  for (let index = 32; index < 66; index++)
+    await writeFile(join(module, lecture, `${index}-other.md`), "");
+  assert.deepEqual(await prior(), { status: "fallback" });
+});
+
 test(
   "copied learn bundles live lesson controls and a checked target",
   onMac,
@@ -331,6 +639,7 @@ test(
         profile: { path: profile, text: "Active Profile\n" },
         procedure: { path: procedure, stock: true },
         preferences: { path: preferences, stock: true },
+        priorWork: { status: "fallback" },
       },
     });
 

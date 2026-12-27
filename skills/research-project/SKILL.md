@@ -18,13 +18,13 @@ unit like last time” as the work request.
 
 Clarify scope if the intended project is ambiguous. For ongoing work without
 an explicit selection, reuse the active Research root already
-verified in this conversation. Run `scripts/find-candidates.zsh --current` with
-that root as its working directory. Require the same root and route kind.
+verified in this conversation. Run the current-root lookup from that root and
+require the same root and route kind.
 Reload the live controls below and verify the established project identity.
 Stop and report what needs repair if any of those checks fail.
 
-With no established route or explicit selection, run the same finder from the
-session working directory. A `standard` or `local` line followed by a folder
+With no established route or explicit selection, run the current-root lookup
+from the session working directory. A `standard` or `local` line followed by a folder
 path identifies the current project root. Ask for the project identity on empty
 output. On refusal, report what needs repair.
 
@@ -48,11 +48,27 @@ folders. Use `/learn` with an absolute path for a personal teaching folder.
 
 ## Load the live route
 
-Read the selected folder's ordinary `AGENTS.md`. For a standard project, read the
-ordinary, contained `00 Project Admin/00 Project Profile.md` and the Definition
-together with the router. Require a valid current-version JSON Definition and
-agreement on identity and scope. Reuse the Definition already read during
-explicit selection. Stop on missing, invalid or linked controls.
+After explicit selection of a standard project, compare the Definition bytes
+from the live packet or control read below with the discovery copy. If they
+differ, repeat selection before acting.
+
+Use `scripts/find-candidates.zsh --current` for the current-root lookup.
+For chat-only learning or exercises, use `--learning-chat` or `--exercise-chat`
+in that same call when the copied skill includes `scripts/read-lesson.js`.
+On success, a standard result appends a packet after the route and root.
+The reader first validates the closed version-4 Definition against the current
+folder. Compare its exact Definition with the Profile and router for agreement
+on project identity and scope. Use the returned controls directly. A stock
+router marker selects the ordinary Learning or Exercises route. The Owner authors
+mathematics and assessed work. Teach, check and critique. A scoped procedure
+covers this chat route. For broader work, read all required live controls.
+For a custom router, local route or older copy, follow the ordinary route below.
+
+Read the selected folder's ordinary `AGENTS.md`. For a standard project, read
+the contained `00 Project Admin/00 Project Profile.md` and current JSON Definition
+with the router. Reuse a checked packet for that root. Verify the Definition
+version, schema, folder and agreement on identity and scope. Stop on missing,
+invalid or linked controls.
 Read `docs/00 Structure and Naming.md` before standard project file operations.
 
 For a local project, verify that its router points to its own ordinary
@@ -81,5 +97,8 @@ require the verified Finish receipt and current exact Task, where applicable.
 
 Name the selected project once, then give the requested explanation, proof,
 feedback or next step directly. Follow the Owner's requested depth and mode.
+On a local route, keep math in rendered LaTeX, repair broken displays in chat
+and show requested diagrams inline with labels. Explain the choice of method
+and any missing step. Grade the attempt directly when asked.
 Use the installed Finish skill with the exact scope and the live procedure when
 the Owner closes the session. Carry forward existing record and Task bindings.

@@ -52,7 +52,7 @@
     "src/conformance/validate-pinned-documents.ts": "e7ce56ffb6d7cbaef896224895fa75c005a8149edaa1504ba606fcb2dc0e5a8d",
     "src/conformance/validate-profile.ts": "a5e3b30594a56f5e692ee4bd00540c5766271e9bd2f1d9ba2a0cfe42c5f1c66a",
     "src/conformance/validate-research-project-controls.ts": "ac35b67c695aa3dc6e05444089b4152c84aec27779d666b92316699a3a6e5f8d",
-    "src/conformance/validate-research-project-definition.ts": "ca883350e1192849c7585aa89e7326d5730e4469e8f65e9bc0efed87bd7c7d23",
+    "src/conformance/validate-research-project-definition.ts": "f78f2df044f5e9ec43868bc80d9dea25fd800bc6a7b7b6e2a8cefde8bf497e3f",
     "src/conformance/validate-source-map.ts": "bd58b15ff4428aafb479f6eee3000153fc2488fa9e1acc76ca3d1fb90eb3e1ad",
     "src/conformance/validate-task-register.ts": "6d5427c2e45cd19d2c5a8efadea23662b7fbad21df28940b6639e10fb2e7c14c",
     "src/conformance/validate-textbook-register.ts": "5ced5dd708d69249fa5ede0bb3d5be04d8b623e0cf23c9421d8ddaedc340d89e",

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-learn-skill-runtime.mjs": "f459f9fabdd365cfb2ecb11aafdab610fa961b05",
+    "scripts/build-learn-skill-runtime.mjs": "7fb50e2e7067a4bffbf35feb7990fdb82d45664e",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
-    "seed-templates/AGENTS.template.md": "079d8aede40fa5b699519df54adc6673cf0f5e23",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "c3848a091cba7b4ec168caf9a95a6a91c46cbc52",
-    "skills/learn/SKILL.md": "edb0816abcc91a43c82c43b33807dbfe134ead20",
-    "skills/learn/routes.md": "eac7cb5bfbf80644c6d0d475c696281d17de9f56",
-    "skills/learn/scripts/read-source-map.js": "938d31887e729fe19bb39f300b4058c7a193f0db",
+    "seed-templates/AGENTS.template.md": "604dfc4531d9c076d69e837c925b74de097fa3f8",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "175dabab39a4fa040b8a4bed13bcc830c2721677",
+    "skills/learn/SKILL.md": "19dbec4eb7db14aa4d265fd662ff603f1a9031be",
+    "skills/learn/routes.md": "fbc5230de11c8c7fb2583c41d988802540134ac8",
+    "skills/learn/scripts/read-source-map.js": "45a3a690e6d7f079b314f1fadf77d3eef22f9ac9",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
     "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",
@@ -16,8 +16,8 @@
     "src/conformance/source-map.ts": "57016efeffe144a17f4b107843c759da2a95da9d",
     "src/conformance/validate-definition.ts": "0b3cae58d5ec988f27d10deac57e9ce514a34c44",
     "src/contract/media-gallery.ts": "99d60a889e5f46e453fcc30236b092a92004b555",
-    "src/learn/macos.mjs": "dce2a238641ad6ea7d33daf511ecf32ce8475ca2",
-    "src/learn/source-map.mjs": "0760613d1d53437a0c2943570f4a62a1e5375aae",
+    "src/learn/macos.mjs": "48c143bc4933f12af6fc74575a5e3a27a4f7232a",
+    "src/learn/source-map.mjs": "9adb73dc34cddfdd6041a4a566f16412fba75ce0",
     "src/learning-materials/assess-learning-materials.ts": "ba63cd7555791776a54c4240e999d4f2d682f96e",
     "src/learning-materials/run-learning-materials.ts": "f056e18fac47610486674da370c69a06bd562848",
     "src/learning-materials/types.ts": "6bc3db68d5c0713dbf08c55590e139ad87c9d5c8",
@@ -26,10 +26,12 @@
     "test/cli/learning-materials-cli.test.ts": "7a3cd231628c23d56fb9f4dd8a7c77daa2aa9580",
     "test/learning-materials/assess-learning-materials.test.ts": "d7188a39af790484843e38b5165618fb85737b5d",
     "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
-    "test/skills/learn-boundary.test.ts": "f84c70ed127ab31a3ab574bb559ae1bc55a5f9cd",
-    "test/skills/learn-source-map.test.ts": "a8509475f3ffad7201b2113bfb986b01cd62b8a5",
+    "test/skills/learn-boundary.test.ts": "11b5ba86b0bc14bef6f56ab32114246163a24a15",
+    "test/skills/learn-source-map.test.ts": "bc3164e9087e0715a989df50ef2a7beec6f0e90b",
     "skills/learn/scripts/verify-artifacts.mjs": "6b53182cda012154c5a725dc728213fea08ac828",
     "test/skills/teaching-artifacts.test.ts": "d47531cc159bcaef45e854a239442c3472124ece",
-    "skills/learn/scripts/publish-artifact.py": "84affc33b91f30f3e6ed412af3b6b3fc2879d508"
+    "skills/learn/scripts/publish-artifact.py": "84affc33b91f30f3e6ed412af3b6b3fc2879d508",
+    "src/contract/numbered-record.ts": "ec13bdf5def53d6d955a377ab4d3cc95f6da9312",
+    "src/learn/prior-work.mjs": "d82e1c9531225da5e978eddde20cba1a7b9da070"
   }
 }

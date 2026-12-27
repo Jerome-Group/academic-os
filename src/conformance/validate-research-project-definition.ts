@@ -89,6 +89,24 @@ export function validateResearchProjectDefinition(
   ];
 }
 
+export function assertResearchProjectDefinitionForFolder(
+  bytes: Uint8Array,
+  folder: string,
+): void {
+  const parsed = parseDefinition(bytes);
+  const problems =
+    "problems" in parsed ? parsed.problems : validateShape(parsed.value);
+  if ("problems" in parsed || problems.length > 0)
+    throw new Error(
+      `Refused invalid Research Definition: ${problems.join(" ")}`,
+    );
+  const project = parsed.value.project as Record<string, unknown>;
+  if (project.folder !== folder)
+    throw new Error(
+      "Research Definition project.folder must match the current folder.",
+    );
+}
+
 export function readResearchProjectProfile(
   source: string | undefined,
 ): ResearchProjectProfile | undefined {
@@ -113,12 +131,14 @@ export function readResearchProjectNtulearnCourseId(
 }
 
 function parseDefinition(
-  source: string | undefined,
+  source: string | Uint8Array | undefined,
 ): { value: Record<string, unknown> } | { problems: string[] } {
   if (source === undefined) {
     return { problems: [`No readable control exists at ${definitionPath}.`] };
   }
-  const parsed = readStrictJson(Buffer.from(source), definitionPath);
+  const bytes =
+    typeof source === "string" ? new TextEncoder().encode(source) : source;
+  const parsed = readStrictJson(bytes, definitionPath);
   if (parsed.kind === "invalid") {
     return { problems: parsed.diagnostics.map(({ message }) => message) };
   }

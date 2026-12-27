@@ -27,7 +27,8 @@ folder and the controls needed for the requested action. Stop on absence or an u
 placeholder that prevents that action. Use the full routes below for named finals
 and other listed special cases, even when grading one question. For ordinary
 Module chat, return to the [`--lesson` command](SKILL.md) with the resolved
-root and exact unit or block.
+root and exact unit or block. Use its [scoped source steps](SKILL.md#read-only-the-requested-sources)
+when reading selected PDFs or prior work on any route.
 
 ## Other source routes
 
@@ -68,7 +69,9 @@ wider search or recover needed receipts, use `action: "inspect"` with the config
 Module `target` and `recordCursor: {area, target}` for the exact work name or issued paper
 questions path. A broad latest record is a clue when the activity is unclear.
 Skip inspect for a straightforward mounted read or a local-only route. Reuse exact
-current source and record reads.
+current source and record reads. Resume the exact paper, edition, activity, subpart
+and attempt page span. A cited comparison paper has its own progress. Preserve the
+active practice boundary across pauses and linked selections.
 
 If the cursor is missing, ambiguous, stale or unavailable, check the numbered Markdown
 in the relevant area's `records/`. Use verified scope, session dates, supersession and

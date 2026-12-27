@@ -70,10 +70,13 @@ describe("the cheatsheet router skill", () => {
       `${skill}\n${procedure}`,
       /module (?:inspect|validate)|migration read-records/u,
     );
+    const preparation = procedure.split(/^## /mu)[1] ?? "";
     assert.match(
-      procedure,
-      /## 1\. Resolve assessment context and enumerate sources\s+Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`\.\s+Use its control paths and digests/u,
+      preparation,
+      /^1\. Resolve assessment context and enumerate sources\s+Run the bundled `prepare --module-root <root> --module-code MODULE_CODE --assessment <name>`\./u,
     );
+    assert.match(preparation, /^Use its control paths and digests/mu);
+    assert.match(preparation, /^Use `offeringYear` for current sheet names/mu);
   });
 
   it("ships an executable helper runtime and its manifest shape", async () => {

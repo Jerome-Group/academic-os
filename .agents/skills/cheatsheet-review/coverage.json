@@ -45,6 +45,7 @@
     "test/seed-templates/cheatsheet-navigation.test.ts": "d2339b1ee6bb681dd6fe4ed341e8eda9992dd58d",
     "test/seed-templates/cheatsheet-procedure.test.ts": "fa258e89b3b9a0b78f3d592375558c321ce9cd85",
     "test/seed-templates/compilation-startup.test.ts": "4d4eda7d3551017b09a067304c86cdf415c7dca6",
+    "test/skills/cheatsheet-boundary.test.ts": "f612e5c7847056b323f59fd0aba265eebf4e71dd",
     "test/support/cheatsheet-svg.ts": "70f49f9d7b20bea7b3f13b4eb3a4de86507e67e9",
     "test/support/cheatsheet-toolchain.ts": "275675d23b339f611f33a125ed227707522a511f",
     "test/support/latex-startup.ts": "f90389c6c51d1bfaf8a430247890377562067754"

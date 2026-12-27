@@ -318,6 +318,10 @@ it("rejects absent or replaced teaching checks through the public command", asyn
       assert.match(diagnostic.stdout, /unrelated passing assertion/u);
       assert.match(
         diagnostic.stderr,
+        /Missing passing TeX assertion:.*copied teaching verifier publishes/u,
+      );
+      assert.match(
+        diagnostic.stderr,
         /Missing passing TeX assertion:.*validates coupled evidence/u,
       );
       assert.match(

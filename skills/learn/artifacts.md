@@ -1,34 +1,43 @@
 # Verify teaching PDFs
 
-Use the installed Node 24+ verifier for changed, trusted, locally authored teaching
-TeX. Resolve the physical Module, personal workspace or Research root and each
-changed .tex path. Use TeX and Poppler on the current host. Use a verified mounted
-external scratch directory outside that academic workspace and the required host
-launcher. Follow the specialized procedure for cheatsheets and deliverables with
-their own verification rules.
+Use the installed Node 24+ verifier for trusted, locally authored teaching TeX.
+Resolve the physical Module, personal workspace or Research root and a separate
+verified mounted external scratch directory. Use the required host launcher.
+Use TeX Live and Poppler for preparation and Python 3.11+ for publication.
+Use the specialized verifier for cheatsheets and deliverables with separate rules.
 
 ```sh
 verifier="<learn-skill-directory>/scripts/verify-artifacts.mjs"
 node "$verifier" check "$workspace" "$scratch" "$source1" "$source2"
 ```
 
-Pass only changed sources. Each PDF is freshly compiled in private scratch,
-with isolated build output and relative workspace inputs preserved. Read the JSON
-for warnings, TeX logs, extracted text, page previews and exact PDF digests.
-Fix failed builds, missing glyphs and visible defects before release. Verify the
-mathematics against its sources and inspect rendered pages at the reported digest
-and an appropriate scale. Check the candidate PDF at full scale when needed.
-When tool prerequisites are missing, preserve the TeX and park the affected PDF.
-
-After reviewing every prepared candidate in the batch, publish the exact inspected
-bytes beside their TeX sources. The command checks the sources, recorded local
-inputs, candidate PDFs and existing destinations. Read back the published digests.
-An interrupted batch may have published some PDFs. Rerun the same receipt to
-verify those bytes and finish the rest if the remaining inputs are current.
+Pass changed TeX sources. For a new revision of an existing PDF, give the revised
+TeX an unused name under the workspace's naming rules before editing. The same
+stem names the newly published PDF. Each candidate is compiled in private scratch,
+using relative workspace inputs. Review the issued sources and mathematics,
+warnings, extracted text, rendered pages and the full-size PDF at the reported
+digest. A `review-only` candidate is retained for private inspection. External
+inputs outside the selected workspace and verified TeX Live locations, or auxiliary
+tools such as BibTeX, require the workspace's separate review and publication
+procedure. Keep TeX when a needed tool is unavailable.
 
 ```sh
 node "$verifier" publish --reviewed "$receipt"
+node "$verifier" readback --reviewed "$receipt" "$source1"
 ```
 
-Keep required review evidence privately. Clear disposable build output and previews
-from that run after publication and readback.
+Publish an inspection receipt after reviewing every candidate in the batch. Publication
+checks the exact sources, recorded inputs, PDF, extracted text and previews. It
+creates each PDF at an unused name or confirms identical bytes already there.
+Keep any different PDF and use an unused revision name for new work. After a
+partial publication or an accidentally missing output, the same receipt can
+create or confirm the exact reviewed bytes if its evidence still matches.
+
+For unchanged work, use `readback` with the retained receipt for the whole batch
+or the named TeX paths. It confirms the exact existing PDF, source, recorded
+inputs and reviewed evidence without rerunning TeX. Run `check` for changed
+inputs or a fresh compilation. To bring an earlier-version receipt into this
+workflow, prepare the next revision at an unused name.
+
+Keep the receipt, candidate PDF, extracted text and previews privately for
+readback. Clear disposable build output when the retained evidence is verified.

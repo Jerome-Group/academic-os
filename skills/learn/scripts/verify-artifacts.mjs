@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { constants } from "node:fs";
 import {
-  copyFile,
   lstat,
   mkdir,
   mkdtemp,
@@ -11,9 +10,6 @@ import {
   readdir,
   readFile,
   realpath,
-  rename,
-  rm,
-  rmdir,
   writeFile,
 } from "node:fs/promises";
 import { availableParallelism } from "node:os";
@@ -27,11 +23,19 @@ import {
   resolve,
   sep,
 } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const usage = [
   "verify-artifacts.mjs check <absolute workspace> <absolute scratch> <absolute file.tex> [...]",
   "verify-artifacts.mjs publish --reviewed <absolute inspection.json>",
+  "verify-artifacts.mjs readback --reviewed <absolute inspection.json> [<absolute file.tex> ...]",
 ].join("\n");
+const execute = promisify(execFile);
+const publisher = fileURLToPath(
+  new URL("./publish-artifact.py", import.meta.url),
+);
+const receiptVersion = 2;
 const workers = Math.min(3, availableParallelism());
 const toolTimeoutMs = 40_000;
 const toolPath =
@@ -56,7 +60,7 @@ async function ordinary(path, kind, missing = false) {
       "Use absolute physical paths on the selected mounted volumes.",
     );
   }
-  const info = await lstat(path).catch((error) => {
+  const info = await lstat(path, { bigint: true }).catch((error) => {
     if (missing && error.code === "ENOENT") return null;
     throw error;
   });
@@ -64,18 +68,130 @@ async function ordinary(path, kind, missing = false) {
   const expected =
     kind === "directory"
       ? info.isDirectory()
-      : info.isFile() && info.nlink === 1;
+      : info.isFile() && info.nlink === 1n;
   if (!expected || (await realpath(path)) !== path) {
     throw new Error(`Expected an ordinary ${kind} without links: ${path}`);
   }
   return info;
 }
 
+function identity(stat) {
+  return `${stat.dev}:${stat.ino}`;
+}
+
+function unchanged(before, after) {
+  return (
+    identity(before) === identity(after) &&
+    before.size === after.size &&
+    before.mtimeNs === after.mtimeNs &&
+    before.ctimeNs === after.ctimeNs &&
+    before.nlink === after.nlink
+  );
+}
+
+async function readOrdinary(path, read, missing = false) {
+  const before = await ordinary(path, "file", missing);
+  if (before === null) return null;
+  const file = await open(
+    path,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    if (!unchanged(before, await file.stat({ bigint: true })))
+      throw new Error(`File changed before read: ${path}`);
+    const value = await read(file);
+    if (!unchanged(before, await ordinary(path, "file")))
+      throw new Error(`File changed during read: ${path}`);
+    return { value, stat: before };
+  } finally {
+    await file.close();
+  }
+}
+
+async function digestFile(path, missing = false) {
+  return readOrdinary(
+    path,
+    async (file) => {
+      const hash = createHash("sha256");
+      for await (const chunk of file.createReadStream({ autoClose: false }))
+        hash.update(chunk);
+      return hash.digest("hex");
+    },
+    missing,
+  );
+}
+
 async function sha256(path, missing = false) {
-  if (!(await ordinary(path, "file", missing))) return null;
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
-  return hash.digest("hex");
+  return (await digestFile(path, missing))?.value ?? null;
+}
+
+async function stockLocations() {
+  try {
+    const { stdout } = await execute(
+      "kpsewhich",
+      ["-expand-var=$TEXMFDIST|$TEXMFSYSVAR|$TEXMFSYSCONFIG|$SELFAUTOPARENT"],
+      { env: { PATH: toolPath, LC_ALL: "C" }, timeout: 5_000 },
+    );
+    const paths = stdout.trim().split("|");
+    if (paths.length !== 4 || !paths.every(isAbsolute)) return [];
+    const home = paths.pop();
+    return await Promise.all(
+      [...paths, join(home, "texmf.cnf")].map(async (path) => {
+        const physical = await realpath(path).catch(() => null);
+        if (physical === null || dirname(physical) === physical) return null;
+        const stat = await lstat(physical);
+        return { path: physical, directory: stat.isDirectory() };
+      }),
+    ).then((locations) => locations.filter(Boolean));
+  } catch {
+    return [];
+  }
+}
+
+async function inspectDependencies(root, job, build, stem, stock, started) {
+  const recorder = await readFile(join(build, `${stem}.fls`), "utf8");
+  const database = await readFile(join(build, `${stem}.fdb_latexmk`), "utf8");
+  const rules = database.split("\n").filter((line) => line.startsWith("["));
+  const problems = [];
+  if (rules.length !== 1 || !rules[0].startsWith('["pdflatex"] '))
+    problems.push(
+      "An auxiliary tool such as BibTeX ran outside the TeX recorder.",
+    );
+  if (!recorder.startsWith(`PWD ${dirname(job.source)}\n`))
+    throw new Error(
+      "TeX recorder working directory differs from the source directory.",
+    );
+  const references = new Set();
+  for (const line of recorder.split("\n")) {
+    if (!line.startsWith("INPUT ")) continue;
+    const path = resolve(dirname(job.source), line.slice(6));
+    if (path !== job.source && !inside(job.dir, path)) references.add(path);
+  }
+  const entries = await Promise.all(
+    [...references].sort().map(async (reference) => {
+      const path = await realpath(reference);
+      if (inside(root, reference)) {
+        if (path !== reference)
+          throw new Error(`Linked TeX input: ${reference}`);
+      } else if (
+        !stock.some((entry) =>
+          entry.directory ? inside(entry.path, path) : entry.path === path,
+        )
+      ) {
+        return { unsupported: reference };
+      }
+      const digest = await digestFile(path);
+      if (digest.stat.ctimeNs > started)
+        throw new Error(`TeX input changed during verification: ${reference}`);
+      return { reference, path, sha256: digest.value };
+    }),
+  );
+  const unsupported = entries.filter((entry) => entry.unsupported);
+  if (unsupported.length)
+    problems.push(
+      `Untracked external TeX input: ${unsupported[0].unsupported}`,
+    );
+  return { inputs: entries.filter((entry) => !entry.unsupported), problems };
 }
 
 function destination(root, source) {
@@ -151,7 +267,7 @@ async function runTool(job, tool, args, output = job.logPath) {
   }
 }
 
-async function inspectArtifact(root, runDirectory, source, index) {
+async function inspectArtifact(root, runDirectory, source, index, stock) {
   const dir = join(runDirectory, String(index + 1));
   const job = { dir, source, logPath: join(dir, "verify.log") };
   const build = join(dir, "build");
@@ -159,11 +275,10 @@ async function inspectArtifact(root, runDirectory, source, index) {
   try {
     const pdf = destination(root, source);
     const sourceSha256 = await sha256(source);
-    const before = await sha256(pdf, true);
     const stem = basename(source, ".tex");
     const candidate = join(build, `${stem}.pdf`);
     const texLog = join(build, `${stem}.log`);
-    const compileStarted = Date.now();
+    const compileStarted = BigInt(Date.now()) * 1_000_000n;
     await runTool(job, "latexmk", [
       "-norc",
       "-pdf",
@@ -177,21 +292,27 @@ async function inspectArtifact(root, runDirectory, source, index) {
     ]);
     const infoPath = join(dir, "pdfinfo.txt");
     const text = join(dir, "text.txt");
-    await ordinary(candidate, "file");
-    await runTool(job, "pdfinfo", [candidate], infoPath);
+    const pdfSha256 = await sha256(candidate);
+    const results = await Promise.allSettled([
+      runTool(job, "pdfinfo", [candidate], infoPath),
+      runTool(job, "pdftotext", ["-layout", candidate, text]),
+      runTool(job, "pdftoppm", [
+        "-png",
+        "-scale-to",
+        "1600",
+        candidate,
+        join(dir, "page"),
+      ]),
+      inspectDependencies(root, job, build, stem, stock, compileStarted),
+    ]);
+    for (const result of results)
+      if (result.status === "rejected") throw result.reason;
+    const { inputs, problems } = results[3].value;
+
     const info = await readFile(infoPath, "utf8");
     const pages = Number(/^Pages:\s+(\d+)$/mu.exec(info)?.[1]);
     if (!Number.isSafeInteger(pages) || pages < 1)
       throw new Error("PDF has no pages.");
-    await runTool(job, "pdftotext", ["-layout", candidate, text]);
-    await ordinary(text, "file");
-    await runTool(job, "pdftoppm", [
-      "-png",
-      "-scale-to",
-      "1600",
-      candidate,
-      join(dir, "page"),
-    ]);
     const previews = (await readdir(dir))
       .filter((name) => /^page-\d+\.png$/u.test(name))
       .sort()
@@ -213,39 +334,27 @@ async function inspectArtifact(root, runDirectory, source, index) {
           ),
       ),
     ];
-    const recording = await readFile(join(build, `${stem}.fls`), "utf8");
-    const localIncludes = new Set();
-    for (const line of recording.split("\n")) {
-      if (!line.startsWith("INPUT ")) continue;
-      const input = line.slice(6);
-      const path = resolve(dirname(source), input);
-      if (path === source || inside(dir, path)) continue;
-      if (inside(root, path)) localIncludes.add(path);
-      else if (!isAbsolute(input))
-        throw new Error(`Relative TeX input leaves the workspace: ${input}`);
-    }
-    const inputs = Object.fromEntries(
-      await Promise.all(
-        [...localIncludes].sort().map(async (path) => {
-          const digest = await sha256(path);
-          if ((await lstat(path)).ctimeMs > compileStarted)
-            throw new Error(`TeX input changed during verification: ${path}`);
-          return [path, digest];
-        }),
-      ),
-    );
+    if ((await sha256(candidate)) !== pdfSha256)
+      throw new Error("Candidate PDF changed while rendering.");
     if ((await sha256(source)) !== sourceSha256)
       throw new Error("TeX source changed during verification.");
+    const derivatives = await Promise.all(
+      [text, ...previews].map(async (path) => ({
+        path,
+        sha256: await sha256(path),
+      })),
+    );
     return {
       source,
       logPath: job.logPath,
-      outcome: "prepared",
+      outcome: problems.length === 0 ? "prepared" : "review-only",
       pdf,
       candidate,
-      before,
       sourceSha256,
-      pdfSha256: await sha256(candidate),
+      pdfSha256,
       inputs,
+      derivatives,
+      problems,
       pages,
       previews,
       text,
@@ -274,6 +383,7 @@ async function check(root, scratch, sources) {
   if (sources.length === 0 || new Set(sources).size !== sources.length)
     throw new Error(usage);
   const runDirectory = await mkdtemp(join(scratch, "teaching-"));
+  const stock = await stockLocations();
   const artifacts = [];
   let next = 0;
   await Promise.all(
@@ -285,6 +395,7 @@ async function check(root, scratch, sources) {
           runDirectory,
           sources[index],
           index,
+          stock,
         );
       }
     }),
@@ -292,7 +403,7 @@ async function check(root, scratch, sources) {
   const receipt = join(runDirectory, "inspection.json");
   await writeFile(
     receipt,
-    `${JSON.stringify({ version: 1, root, artifacts }, null, 2)}\n`,
+    `${JSON.stringify({ version: receiptVersion, root, artifacts }, null, 2)}\n`,
     {
       flag: "wx",
       mode: 0o600,
@@ -301,89 +412,142 @@ async function check(root, scratch, sources) {
   console.log(
     JSON.stringify({
       receipt,
-      artifacts: artifacts.map(({ before, inputs, ...artifact }) => artifact),
+      artifacts: artifacts.map(
+        ({ inputs, derivatives, ...artifact }) => artifact,
+      ),
     }),
   );
   if (artifacts.some(({ outcome }) => outcome !== "prepared"))
     process.exitCode = 1;
 }
 
-async function checkForPublication(root, runDirectory, artifact, index) {
-  const { source, sourceSha256, pdf, before, candidate, pdfSha256, inputs } =
-    artifact;
+async function verifyReview(root, runDirectory, artifact, index) {
+  const {
+    source,
+    sourceSha256,
+    pdf,
+    candidate,
+    pdfSha256,
+    inputs,
+    derivatives,
+  } = artifact;
   const stem = basename(source, ".tex");
+  const dir = join(runDirectory, String(index + 1));
+  if (artifact.outcome === "review-only")
+    throw new Error(`Candidate is review-only: ${artifact.problems.join(" ")}`);
   if (
     artifact.outcome !== "prepared" ||
     pdf !== destination(root, source) ||
-    candidate !== join(runDirectory, String(index + 1), "build", `${stem}.pdf`)
+    candidate !== join(dir, "build", `${stem}.pdf`) ||
+    artifact.text !== join(dir, "text.txt") ||
+    !Number.isSafeInteger(artifact.pages) ||
+    artifact.pages < 1 ||
+    artifact.previews.length !== artifact.pages ||
+    derivatives.length !== artifact.pages + 1
   ) {
     throw new Error(
-      "Every artifact must have a prepared result from this run.",
+      "Every selected artifact needs a prepared result from this run.",
     );
   }
-  const actual = await sha256(pdf, true);
-  if (actual !== before && actual !== pdfSha256)
-    throw new Error(`Destination PDF changed: ${pdf}`);
-  if ((await sha256(source)) !== sourceSha256)
-    throw new Error(`TeX source changed: ${source}`);
-  for (const [path, digest] of Object.entries(inputs)) {
-    if (!inside(root, path) || (await sha256(path)) !== digest) {
-      throw new Error(`TeX input changed: ${path}`);
-    }
-  }
-  if ((await sha256(candidate)) !== pdfSha256)
-    throw new Error(`Reviewed PDF changed: ${candidate}`);
-  return actual;
+  await Promise.all([
+    (async () => {
+      if ((await sha256(source)) !== sourceSha256)
+        throw new Error(`TeX source changed: ${source}`);
+      await Promise.all(
+        inputs.map(async ({ reference, path, sha256: digest }) => {
+          if (
+            (await realpath(reference).catch(() => null)) !== path ||
+            (await sha256(path, true)) !== digest
+          )
+            throw new Error(`TeX input changed: ${reference}`);
+        }),
+      );
+    })(),
+    (async () => {
+      if ((await sha256(candidate, true)) !== pdfSha256)
+        throw new Error(`Reviewed PDF changed: ${candidate}`);
+      await Promise.all(
+        derivatives.map(async ({ path, sha256: digest }, i) => {
+          const expected = [artifact.text, ...artifact.previews][i];
+          if (
+            path !== expected ||
+            dirname(path) !== dir ||
+            (i !== 0 && !/^page-\d+\.png$/u.test(basename(path))) ||
+            (await sha256(path, true)) !== digest
+          )
+            throw new Error(`Reviewed text or preview changed: ${path}`);
+        }),
+      );
+    })(),
+  ]);
 }
 
-async function publish(receipt) {
-  await ordinary(receipt, "file");
+async function readReceipt(receipt) {
   if (basename(receipt) !== "inspection.json") throw new Error(usage);
   const { version, root, artifacts } = JSON.parse(
-    await readFile(receipt, "utf8"),
+    (await readOrdinary(receipt, (file) => file.readFile("utf8"))).value,
   );
   const runDirectory = dirname(receipt);
   await ordinary(root, "directory");
   if (
-    version !== 1 ||
+    version !== receiptVersion ||
     inside(root, runDirectory) ||
+    inside(runDirectory, root) ||
     !Array.isArray(artifacts) ||
     artifacts.length === 0 ||
-    new Set(artifacts.map(({ pdf }) => pdf)).size !== artifacts.length
+    new Set(artifacts.map(({ source }) => source)).size !== artifacts.length
   ) {
     throw new Error(
-      "Expected an inspection receipt from a separate workspace.",
+      "Expected a current inspection receipt from separate scratch. Run check again for earlier receipts.",
     );
   }
-  const existingDigests = [];
-  for (const [index, artifact] of artifacts.entries()) {
-    existingDigests[index] = await checkForPublication(
-      root,
-      runDirectory,
-      artifact,
-      index,
-    );
-  }
+  return { root, artifacts, runDirectory };
+}
 
-  for (const [index, artifact] of artifacts.entries()) {
+async function finalize(receipt, readback, sources) {
+  const { root, artifacts, runDirectory } = await readReceipt(receipt);
+  const selected = artifacts
+    .map((artifact, index) => ({ artifact, index }))
+    .filter(
+      ({ artifact }) =>
+        sources.length === 0 || sources.includes(artifact.source),
+    );
+  if (sources.length !== 0 && selected.length !== sources.length)
+    throw new Error("Select distinct sources covered by the review receipt.");
+  for (const { artifact, index } of selected) {
+    await verifyReview(root, runDirectory, artifact, index);
+    const actual = await sha256(artifact.pdf, true);
+    if (actual !== artifact.pdfSha256 && (actual !== null || readback))
+      throw new Error(`Destination PDF differs or is missing: ${artifact.pdf}`);
+  }
+  for (const { artifact } of selected) {
     const { pdf, pdfSha256, candidate } = artifact;
-    if (existingDigests[index] !== pdfSha256) {
-      const stage = await mkdtemp(join(dirname(pdf), ".teaching-"));
+    if (!readback && (await sha256(pdf, true)) === null) {
+      const parent = await ordinary(dirname(pdf), "directory");
       try {
-        const stagedPdf = join(stage, "reviewed.pdf");
-        await copyFile(candidate, stagedPdf);
-        if ((await sha256(stagedPdf)) !== pdfSha256)
-          throw new Error(`Staged PDF differs: ${pdf}`);
-        await checkForPublication(root, runDirectory, artifact, index);
-        await rename(stagedPdf, pdf);
-      } finally {
-        await rm(join(stage, "reviewed.pdf"), { force: true });
-        await rmdir(stage);
+        await execute(
+          "python3",
+          ["-B", publisher, candidate, pdf, pdfSha256, identity(parent)],
+          {
+            env: { ...process.env, PATH: toolPath },
+            timeout: 20_000,
+          },
+        );
+      } catch (error) {
+        throw new Error(
+          `PDF creation could not be confirmed. Preserve the candidate and read back the destination: ${error.stderr?.trim() || error.message}`,
+        );
       }
     }
-    if ((await sha256(pdf)) !== pdfSha256)
+    if ((await sha256(pdf, true)) !== pdfSha256)
       throw new Error(`Published PDF readback differs: ${pdf}`);
-    console.log(JSON.stringify({ pdf, pdfSha256, outcome: "published" }));
+    console.log(
+      JSON.stringify({
+        pdf,
+        pdfSha256,
+        outcome: readback ? "confirmed" : "published",
+      }),
+    );
   }
 }
 
@@ -393,11 +557,10 @@ try {
   if (action === "--help") console.log(usage);
   else if (action === "check") await check(first, second, sources);
   else if (
-    action === "publish" &&
     first === "--reviewed" &&
-    sources.length === 0
+    (action === "readback" || (action === "publish" && sources.length === 0))
   )
-    await publish(second);
+    await finalize(second, action === "readback", sources);
   else throw new Error(usage);
 } catch (error) {
   console.error(error.message);

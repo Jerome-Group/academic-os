@@ -5,14 +5,18 @@ import { fileURLToPath } from "node:url";
 const [command, ...args] = process.argv.slice(2);
 const script = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
-if (command === "schema" || command === "repo-verify" || command === "repo-models") {
-  const argv = command === "repo-models"
-    ? [process.execPath, script("scripts/check-repository-models.mjs"), ...args]
-    : ["python3", "-B", script("scripts/repository-profile.py"), command, ...args];
-  const [executable, ...arguments_] = argv;
+function run(executable, arguments_) {
   const result = spawnSync(executable, arguments_, { stdio: "inherit" });
   if (result.error) process.stderr.write(`${result.error.message}\n`);
   process.exitCode = result.status ?? 1;
+}
+
+if (command === "repo-models") {
+  run(process.execPath, [script("scripts/check-repository-models.mjs"), ...args]);
+} else if (command === "repo-history") {
+  run("python3", ["-I", "-B", script("scripts/evaluation-history.py"), ...args]);
+} else if (command === "schema" || command === "repo-verify") {
+  run("python3", ["-B", script("scripts/repository-profile.py"), command, ...args]);
 } else {
   await import("../dist/src/cli.js");
 }

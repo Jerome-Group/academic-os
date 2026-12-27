@@ -80,6 +80,46 @@ rsync -a "$release/skills/finish/" "${machine}:~/.agents/skills/finish/"
 Check copied digests and refresh each client's skill catalog. For a remote execution host, check
 its own installation. Preserve held paths and report unavailable hosts.
 
+### Private history
+
+For authorized engineering reviews choose one private collector outside
+checkouts, synced folders and provider state. Use Python 3.11 or newer with
+SQLite JSON functions on the collector, and Python 3.9 or newer on readers.
+Readers need a zstd decoder for compressed sessions. Use the host's verified
+external launcher. Create a new empty directory with mode 0700, then run
+`academic-os repo-history --store "$dir" init`. Reuse that store across releases.
+
+Save a private, owner-only ordinary file at `~/.config/academic-os/history.json`
+or select it with `--fleet "$file"` before the subcommand. Here is a synthetic
+single-profile example.
+
+```json
+{
+  "version": 1,
+  "store": "/external/private/history",
+  "profiles": [
+    {
+      "profile": "study",
+      "home": "/home/student/.codex",
+      "via": "/external/private/bin/read-study"
+    }
+  ]
+}
+```
+
+Use one stable name per machine, account and Codex home, including alternate
+profiles. The optional executable receives the profile name, absolute remote
+home and local path of the release's standalone reader. Use an approved
+transport that validates the host, account, mount and release, streams the
+reader to isolated Python with writes and network denied on the source,
+forwards stdin and stdout unchanged and propagates the exit code. Omit
+`via` for a trusted local reader launched under the appropriate host controls.
+Keep credentials in the host's authentication facility. Never put them in this file.
+Check every profile after installation with the
+[private history journey](../.agents/skills/verify/features/evaluation-history.md).
+Retain the directory privately under the owner's backup and deletion policy.
+The history is an explicit engineering command and needs no scheduled job.
+
 ### Propagate procedure changes and preserve editable templates
 
 Use [pinned refresh](operator-guide.md#pinned-refresh) from the approved release. Verify the

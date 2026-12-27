@@ -398,6 +398,32 @@
         ]
       }
     },
+    "evaluation-history": {
+      "journey": ".agents/skills/verify/features/evaluation-history.md",
+      "behavior": [
+        "node",
+        "--test",
+        "dist/test/verification/evaluation-history.test.js"
+      ],
+      "formal": {
+        "skill": ".agents/skills/evaluation-history/SKILL.md",
+        "bindings": ".agents/skills/evaluation-history/coverage.json",
+        "model": ".agents/skills/evaluation-history/EvaluationHistory.tla",
+        "config": ".agents/skills/evaluation-history/normal.cfg",
+        "chart": ".agents/skills/evaluation-history/chart.mmd",
+        "controls": [
+          ".agents/skills/evaluation-history/publish-interrupted.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/evaluation-history/publish-interrupted.cfg": "OnlyCompleteProfilesPublish"
+        }
+      },
+      "protected_runtime": {
+        "test/verification/evaluation-history.test.ts": [
+          "history refresh publishes only complete profiles and keeps evaluation evidence revision-bound"
+        ]
+      }
+    },
     "folder-conformance": {
       "journey": ".agents/skills/verify/features/teaching.md",
       "behavior": [

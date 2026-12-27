@@ -52,6 +52,7 @@ Use `actions[].tests` in the capability index to find mapped assertions.
 Use the mapped CLI, service, or shipped runtime entry point. Use `npm run check` once for broad integration.
 For Finish, run the [CLI and Operations replay](features/services.md#finish)
 and the [Finish model and controls](../academic-finish/SKILL.md).
+For the private history reader, use the [synthetic refresh and replay](features/evaluation-history.md).
 For exact PR proof, follow [repository verification](features/local-verification.md).
 
 ## Evidence

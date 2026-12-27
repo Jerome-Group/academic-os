@@ -120,6 +120,9 @@ before force-adding ignored files.
   integration runs and [operational storage](docs/agents/operational-storage.md)
   before moving state or installing external LaunchAgents.
 
+For authorized learning workflow reviews, [refresh the private history](.agents/skills/verify/features/evaluation-history.md)
+on the review machine and compare real outcomes with a synthetic native trial.
+
 Start with [verify](.agents/skills/verify/SKILL.md) and the
 [feature map](.agents/skills/verify/feature-map.json). See
 [repository work](docs/agents/repository-work.md) for checkout safety and

@@ -148,7 +148,8 @@ async function checkFeatureMap(skills, formalSkills) {
   for (const [name, feature] of features) {
     const standalone =
       typeof feature?.entryPoint === "string" &&
-      feature.entryPoint.startsWith("bin/academic-os repo-verify ");
+      (feature.entryPoint.startsWith("bin/academic-os repo-verify ") ||
+        feature.entryPoint.startsWith("bin/academic-os repo-history "));
     if (
       !isIdList(feature?.workflows, standalone) ||
       !isIdList(feature?.formalSkills)

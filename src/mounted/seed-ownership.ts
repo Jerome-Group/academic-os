@@ -60,6 +60,7 @@ export function seedStage(journal: SeedJournal): SeedStage {
 
 export async function captureSeedOwnership(
   parent: string,
+  stageParent: string,
   root: string,
   operations: SeedOperation[],
 ): Promise<SeedOwnershipBaseline> {
@@ -79,6 +80,7 @@ export async function captureSeedOwnership(
   }
   return {
     parent: await directoryIdentity(parent, "entry"),
+    stageParent: await directoryIdentity(stageParent, "entry"),
     publicationDirectories,
   };
 }
@@ -123,7 +125,7 @@ export async function claimSeedStage(journal: SeedJournal): Promise<void> {
   await proveSeedParent(journal);
   await verifyStage(journal);
   if (stage.claim !== undefined) return;
-  await mkdir(stage.root);
+  await mkdir(stage.root, { mode: 0o700 });
   const identity = await directoryIdentity(stage.root);
   await appendSeedJournalEvent(journal, {
     type: "stage-claimed",
@@ -138,9 +140,7 @@ export async function proveSeedOperation(
   root: string,
   operation: SeedOperation,
 ): Promise<void> {
-  const parent = seedTargetParentRoot(journal.started.target);
-  const ancestors: [string, ...string[]] = [parent];
-  await proveDirectoryIdentity(parent, journal.started.ownership.parent);
+  const ancestors = await proveParents(journal);
   const stage = seedStage(journal);
   const claims =
     phase === "staging"
@@ -380,9 +380,21 @@ function publicationDirectories(journal: SeedJournal): SeedDirectoryClaim[] {
 }
 
 export async function proveSeedParent(journal: SeedJournal): Promise<void> {
-  const parent = seedTargetParentRoot(journal.started.target);
-  await proveDirectoryIdentity(parent, journal.started.ownership.parent);
-  await ensureMaterialized(parent, "entry");
+  await ensureMaterialized(await proveParents(journal), "entry");
+}
+
+async function proveParents(
+  journal: SeedJournal,
+): Promise<[string, ...string[]]> {
+  const targetParent = seedTargetParentRoot(journal.started.target);
+  const { parent, stageParent } = journal.started.ownership;
+  await proveDirectoryIdentity(targetParent, parent);
+  if (stageParent !== undefined) {
+    const directory = dirname(journal.started.stagingRoot);
+    await proveDirectoryIdentity(directory, stageParent);
+    return [targetParent, directory];
+  }
+  return [targetParent];
 }
 
 async function proveDirectory(

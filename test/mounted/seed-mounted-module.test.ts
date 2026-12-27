@@ -77,7 +77,7 @@ describe("seedMountedModule", () => {
           /ENOENT/u,
         );
         assert.equal(
-          (await readdir(fixture.semesterRoot)).filter((name) =>
+          (await readdir(fixture.stateRoot)).filter((name) =>
             name.startsWith(".academic-os-stage-"),
           ).length,
           1,
@@ -132,7 +132,7 @@ describe("seedMountedModule", () => {
       assert.equal("kind" in (journal[0]?.target ?? {}), false);
       assert.match(
         journal[0]?.stagingRoot ?? "",
-        /\.academic-os-stage-MH2100-[0-9a-f-]+$/u,
+        /\.academic-os-stage-[0-9a-f]{64}-[0-9a-f-]+$/u,
       );
       assert.equal(journal[0]?.preconditions?.contractVersion, 10);
       assert.equal(journal.at(-1)?.outcome, "completed");
@@ -576,6 +576,104 @@ describe("seedMountedModule", () => {
     }
   });
 
+  it("keeps a partial seed out of the mirror while syncing changes empty file identities", async () => {
+    const fixture = await mountedSeedFixture();
+    const target = join(fixture.semesterRoot, "MH2100");
+    await mkdir(target);
+    let changed = false;
+    const result = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      {
+        checkpoint: async ({ checkpoint }) => {
+          if (checkpoint !== "after-publication") return;
+          for (const name of await readdir(fixture.semesterRoot)) {
+            const admin = join(fixture.semesterRoot, name, "00 Module Admin");
+            const register = join(admin, "20 Curation Register.jsonl");
+            const replacement = join(admin, "empty");
+            assert.equal((await readFile(register)).length, 0);
+            await writeFile(replacement, "", { flag: "wx" });
+            await rename(replacement, register);
+            await writeFile(join(admin, "Icon\r"), "");
+            changed = true;
+          }
+        },
+      },
+    );
+    assert.ok(changed);
+    assert.equal(result.outcome, "completed", result.evidence.join(" "));
+    assert.deepEqual(await readdir(fixture.semesterRoot), ["MH2100"]);
+    const path = await onlyJournalPath(fixture.stateRoot);
+    const before = await readFile(path);
+    const repeated = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      { resume: true },
+    );
+    assert.equal(repeated.outcome, "completed");
+    assert.deepEqual(await readFile(path), before);
+  });
+
+  it("detects orphaned private stages and resumes a legacy mounted stage", async () => {
+    const fixture = await mountedSeedFixture();
+    await assert.rejects(
+      seedMountedModule(fixture.config, fixture.plan, "apply", {
+        checkpoint: async ({ checkpoint }) => {
+          if (checkpoint === "before-publication")
+            throw new Error("interrupt stage");
+        },
+      }),
+      /interrupt stage/u,
+    );
+    const path = await onlyJournalPath(fixture.stateRoot);
+    const [first, ...rest] = (await readFile(path, "utf8")).split("\n");
+    const start = JSON.parse(first ?? "") as {
+      stagingRoot: string;
+      ownership: { stageParent?: { device: string; inode: string } };
+    };
+    await rename(path, `${path}.parked`);
+    const orphan = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      { resume: true },
+    );
+    assert.equal(orphan.outcome, "abandoned-staging");
+    await access(start.stagingRoot);
+    assert.ok(start.ownership.stageParent);
+    start.ownership.stageParent.inode = "0";
+    const rewrite = () =>
+      writeFile(path, [JSON.stringify(start), ...rest].join("\n"));
+    await rewrite();
+    const changed = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      { resume: true },
+    );
+    assert.equal(changed.outcome, "blocked");
+    assert.match(changed.evidence.join(" "), /ancestor identity changed/u);
+    const legacy = join(
+      fixture.semesterRoot,
+      `.academic-os-stage-MH2100-${randomUUID()}`,
+    );
+    await rename(start.stagingRoot, legacy);
+    start.stagingRoot = legacy;
+    const { stageParent: _stageParent, ...ownership } = start.ownership;
+    start.ownership = ownership;
+    await rewrite();
+    const resumed = await seedMountedModule(
+      fixture.config,
+      fixture.plan,
+      "apply",
+      { resume: true },
+    );
+    assert.equal(resumed.outcome, "completed", resumed.evidence.join(" "));
+    assert.deepEqual(await readdir(fixture.semesterRoot), ["MH2100"]);
+  });
+
   it("reports and retains an abandoned staging artifact without changing it", async () => {
     const fixture = await mountedSeedFixture();
     const abandoned = join(
@@ -596,7 +694,7 @@ describe("seedMountedModule", () => {
     await access(abandoned);
   });
 
-  it("rejects a journal staging path outside the exact marked semester child", async () => {
+  it("rejects a journal staging path outside the marked private directory", async () => {
     const fixture = await mountedSeedFixture();
     let interrupted = false;
     await assert.rejects(
@@ -702,7 +800,7 @@ describe("seedMountedModule", () => {
     assert.match(report.evidence.join("\n"), /conflict/u);
     assert.match(report.evidence.join("\n"), /operations remaining/u);
     assert.equal(
-      (await readdir(fixture.semesterRoot)).some((name) =>
+      (await readdir(fixture.stateRoot)).some((name) =>
         name.startsWith(".academic-os-stage-"),
       ),
       false,

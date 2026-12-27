@@ -64,6 +64,7 @@ export interface SeedDirectoryClaim {
 
 export interface SeedOwnershipBaseline {
   parent: SeedEntryIdentity;
+  stageParent?: SeedEntryIdentity;
   publicationDirectories: SeedDirectoryClaim[];
 }
 
@@ -566,6 +567,7 @@ function isOwnershipBaseline(value: unknown): value is SeedOwnershipBaseline {
   return (
     isRecord(value) &&
     isEntryIdentity(value.parent) &&
+    (value.stageParent === undefined || isEntryIdentity(value.stageParent)) &&
     Array.isArray(value.publicationDirectories) &&
     value.publicationDirectories.every(
       (entry) =>

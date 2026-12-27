@@ -283,8 +283,9 @@ compares complete observations for the same inventory source and target.
 
 ## Contracts
 
-Module and Research seeds check for symbolic links before publication and again
-when reading back the destination. After an interruption, use `--apply --resume`
+Module and Research seeds stage private copies under `stateRoot` so Drive cannot
+replace them during validation or cleanup. Publication and readback check for
+symbolic links. After an interruption, use `--apply --resume`
 with the same approved inputs. Continuation rechecks the target, preserves the
 failure receipt and keeps existing content.
 

@@ -14,6 +14,9 @@ Run `node --test --test-name-pattern 'journals a publication conflict' dist/test
 for mounted replay. It removes the outcome after a durable failure, checks that preview
 and an unapproved resume preserve the failure, completes with explicit resume, then compares
 the repeated journal bytes. The journal test rejects truncated and mismatched receipts.
+Run `node --test --test-name-pattern 'out of the mirror|orphaned private' dist/test/mounted/seed-mounted-module.test.js`.
+Check unchanged replay after the mirror replaces empty files, orphan and changed
+parent refusal, and recovery of a previously claimed mounted stage.
 Run `node --test --test-name-pattern 'refuses a nested link' dist/test/mounted/seed-mounted-research-project.test.js`.
 A link under the staged Research workspace must leave the destination absent.
 

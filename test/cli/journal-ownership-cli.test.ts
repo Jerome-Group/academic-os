@@ -176,6 +176,10 @@ async function productSnapshot(fixture: SeedFixture) {
         await visit(join(path, name));
   }
   await visit(fixture.driveMount);
+  for (const name of (await readdir(fixture.stateRoot)).sort()) {
+    if (name.startsWith(".academic-os-stage-"))
+      await visit(join(fixture.stateRoot, name));
+  }
   return {
     journal: (await onlyJournal(fixture)).toString("base64"),
     mounted,

@@ -177,7 +177,7 @@ export function seedOwnershipTests(
     assert.equal(report.outcome, "blocked");
     assert.deepEqual(await readdir(outside), []);
     assert.ok(
-      (await readdir(parked)).some((name) =>
+      (await readdir(fixture.stateRoot)).some((name) =>
         name.startsWith(".academic-os-stage-"),
       ),
     );
@@ -202,7 +202,12 @@ export function seedOwnershipTests(
       },
     });
     assert.equal(report.outcome, "blocked");
-    assert.match(report.evidence.join("\n"), /preserved.*cleanup refused/iu);
+    assert.equal(
+      report.evidence.filter((message) =>
+        /preserved.*cleanup refused/iu.test(message),
+      ).length,
+      1,
+    );
     assert.doesNotMatch(
       report.evidence.join("\n"),
       /staging.*were removed|failure removed temporary/iu,

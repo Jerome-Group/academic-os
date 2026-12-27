@@ -148,8 +148,10 @@ function processStart(pid: number): string {
   return start;
 }
 
+export class InterruptedRefreshLock extends Error {}
+
 function interruptedLock(reason: string, cause?: unknown): Error {
-  return new Error(
+  return new InterruptedRefreshLock(
     `State-refresh lock is interrupted: ${reason}. Inspect it before exact-lock removal.`,
     { cause },
   );

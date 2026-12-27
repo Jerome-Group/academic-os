@@ -9,7 +9,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { constants, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -387,13 +387,12 @@ it("times out an owned process group and preserves the prior completion receipt"
   const previous = JSON.parse(await readFile(path, "utf8"));
 
   const started = join(fixture.root, "grandchild-started");
-  const survived = join(fixture.root, "grandchild-survived");
   const grandchild = join(fixture.root, "grandchild.mjs");
   await writeFile(
     grandchild,
     `import { writeFileSync } from "node:fs";
-writeFileSync(${JSON.stringify(started)}, "");
-setTimeout(() => writeFileSync(${JSON.stringify(survived)}, ""), 1200);
+writeFileSync(${JSON.stringify(started)}, String(process.pid));
+setTimeout(() => {}, 5000);
 `,
   );
   await writeFile(
@@ -403,65 +402,84 @@ spawnSync(process.execPath, [${JSON.stringify(grandchild)}], { stdio: "ignore" }
 `,
   );
   assert.equal(
-    await runMorningRoutineLaunchdJob({ ...input, timeoutMs: 500 }),
+    await runMorningRoutineLaunchdJob({ ...input, timeoutMs: 1500 }),
     124,
   );
-  await access(started);
+  const pid = Number(await readFile(started, "utf8"));
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
   const receipt = JSON.parse(await readFile(path, "utf8"));
   assert.equal(receipt.exitCode, 124);
   assert.equal(receipt.status, "timed-out");
   assert.equal(receipt.lastCompletedAt, previous.lastCompletedAt);
-  await delay(1200);
-  await assert.rejects(access(survived), { code: "ENOENT" });
+  const deadline = Date.now() + 1000;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(pid, 0);
+    } catch (error) {
+      assert.equal((error as NodeJS.ErrnoException).code, "ESRCH");
+      return;
+    }
+    await delay(20);
+  }
+  assert.fail("A descendant survived the morning timeout.");
 });
 
-it("stops the owned child when launchd terminates the launcher", async () => {
-  const { sha256 } = await import("../../src/checksum.js");
-  const fixture = await runnerFixture(0);
-  await writeFile(
-    fixture.cliPath,
-    `import { writeFileSync } from "node:fs";
+for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) {
+  it(`stops the owned child when the launcher receives ${signal}`, async () => {
+    const { sha256 } = await import("../../src/checksum.js");
+    const fixture = await runnerFixture(0);
+    await writeFile(
+      fixture.cliPath,
+      `import { writeFileSync } from "node:fs";
 writeFileSync(${JSON.stringify(fixture.argumentsPath)}, String(process.pid));
 setTimeout(() => {}, 5000);
 `,
-  );
-  const runner = spawn(
-    process.execPath,
-    [runnerPath, fixture.cliPath, fixture.configPath, fixture.notificationPath],
-    { stdio: "ignore" },
-  );
-  const finished = new Promise<number | null>((resolve, reject) => {
-    runner.once("error", reject);
-    runner.once("exit", resolve);
-  });
-  const deadline = Date.now() + 5000;
-  let childPid: number | undefined;
-  try {
-    while (Date.now() < deadline) {
-      try {
-        childPid = Number(await readFile(fixture.argumentsPath, "utf8"));
-        if (Number.isSafeInteger(childPid) && childPid > 0) break;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      }
-      await delay(25);
-    }
-    assert.ok(childPid);
-    assert.equal(runner.kill("SIGTERM"), true);
-    assert.equal(await finished, 143);
-    assert.throws(() => process.kill(childPid as number, 0), { code: "ESRCH" });
-    const path = join(
-      fixture.root,
-      "morning-launcher",
-      `${sha256(fixture.configPath)}.json`,
     );
-    const receipt = JSON.parse(await readFile(path, "utf8"));
-    assert.equal(receipt.status, "failed");
-    assert.equal(receipt.failure, "SIGTERM");
-  } finally {
-    if (runner.exitCode === null && runner.signalCode === null) {
-      runner.kill("SIGTERM");
-      await finished;
+    const runner = spawn(
+      process.execPath,
+      [
+        runnerPath,
+        fixture.cliPath,
+        fixture.configPath,
+        fixture.notificationPath,
+      ],
+      { stdio: "ignore" },
+    );
+    const finished = new Promise<number | null>((resolve, reject) => {
+      runner.once("error", reject);
+      runner.once("exit", resolve);
+    });
+    const deadline = Date.now() + 5000;
+    let childPid: number | undefined;
+    try {
+      while (Date.now() < deadline) {
+        try {
+          childPid = Number(await readFile(fixture.argumentsPath, "utf8"));
+          if (Number.isSafeInteger(childPid) && childPid > 0) break;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        }
+        await delay(25);
+      }
+      assert.ok(childPid);
+      assert.equal(runner.kill(signal), true);
+      assert.equal(await finished, 128 + constants.signals[signal]);
+      assert.throws(() => process.kill(childPid as number, 0), {
+        code: "ESRCH",
+      });
+      const path = join(
+        fixture.root,
+        "morning-launcher",
+        `${sha256(fixture.configPath)}.json`,
+      );
+      const receipt = JSON.parse(await readFile(path, "utf8"));
+      assert.equal(receipt.status, "failed");
+      assert.equal(receipt.failure, signal);
+    } finally {
+      if (runner.exitCode === null && runner.signalCode === null) {
+        runner.kill("SIGTERM");
+        await finished;
+      }
     }
-  }
-});
+  });
+}

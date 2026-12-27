@@ -348,7 +348,7 @@ describe("LaunchAgent installation", () => {
     await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
   });
 
-  it("replaces or removes a retained plist whose label is already vacant", async () => {
+  it("replaces a retained plist whose label is already vacant", async () => {
     const plan = await planInTemporaryHome();
     await seedInstalledPlist(plan, "unloaded plist bytes");
     const launchctl = recordingLaunchctl({ occupancy: () => "vacant" });
@@ -358,9 +358,14 @@ describe("LaunchAgent installation", () => {
       ["bootstrap", plan.domainTarget, plan.plistPath],
     ]);
     assert.equal(await readFile(plan.plistPath, "utf8"), plan.plist);
+  });
 
+  it("removes a retained plist without bootout when the label is vacant", async () => {
+    const plan = await planInTemporaryHome();
+    await seedInstalledPlist(plan, plan.plist);
+    const launchctl = recordingLaunchctl({ occupancy: () => "vacant" });
     await removeLaunchdJob(plan, launchctl.port);
-    assert.equal(launchctl.calls.length, 1);
+    assert.deepEqual(launchctl.calls, []);
     await assert.rejects(stat(plan.plistPath), { code: "ENOENT" });
   });
 

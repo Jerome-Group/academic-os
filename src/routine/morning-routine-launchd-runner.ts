@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
+import { constants } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { replacePrivateCalendarJson } from "../calendar/private-calendar-json.js";
@@ -26,12 +27,13 @@ async function runMorningChild(
       env: environment,
       stdio: "ignore",
     });
+    const signals = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
     let interruption: MorningResult | undefined;
     let terminationTimer: NodeJS.Timeout | undefined;
     const finish = (result: MorningResult) => {
       clearTimeout(timer);
       clearTimeout(terminationTimer);
-      process.off("SIGTERM", onTerminate);
+      for (const signal of signals) process.off(signal, onTerminate);
       resolve(result);
     };
     child.once("error", (error: NodeJS.ErrnoException) =>
@@ -68,13 +70,17 @@ async function runMorningChild(
         finish({ ...result, failure: "leader-exit-unconfirmed" });
       }, TERMINATION_WAIT_MS);
     };
-    const onTerminate = () =>
-      stop({ exitCode: 143, status: "failed", failure: "SIGTERM" });
+    const onTerminate = (signal: (typeof signals)[number]) =>
+      stop({
+        exitCode: 128 + constants.signals[signal],
+        status: "failed",
+        failure: signal,
+      });
     const timer = setTimeout(
       () => stop({ exitCode: 124, status: "timed-out" }),
       timeoutMs,
     );
-    process.on("SIGTERM", onTerminate);
+    for (const signal of signals) process.on(signal, onTerminate);
   });
 }
 

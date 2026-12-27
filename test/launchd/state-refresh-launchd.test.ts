@@ -223,7 +223,13 @@ describe("periodic private state refresh", () => {
     );
     assert.equal(await readFile(lockPath, "utf8"), String(process.pid));
     assert.deepEqual(await lines(input.calls), []);
-    assert.equal((await lines(input.notices)).length, 1);
+    const notices = await lines(input.notices);
+    assert.equal(notices.length, 1);
+    assert.match(
+      notices[0] ?? "",
+      /lock is interrupted: process identity is missing/u,
+    );
+    assert.ok(!notices[0]?.includes(input.root));
   });
 
   it("renders a 30-minute interval and rejects invalid interval values", () => {

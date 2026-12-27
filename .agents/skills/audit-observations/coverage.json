@@ -28,7 +28,7 @@
     "src/report/cohort-audit-report.ts": "c30132483c51a10a8272cb44b25343b08f40f433feaaea7be3834b52edc0884f",
     "src/report/research-project-audit-report.ts": "bab034792aa8f988aa753bd33cce77479e12acc6b91ab3de95d9f84a2faae59a",
     "test/cli/audit-cli.test.ts": "059d0fc8a15da2886008bfd23089e69602e7deaaf2a4021713320c435a0a5223",
-    "test/cli/cohort-audit-cli.test.ts": "0be87571b77f796b7caf7d53b86cefe839ee2a13b6431edd05c030455206c524",
+    "test/cli/cohort-audit-cli.test.ts": "6482a41bcb3b3f1be5bf43aa0c017f805f503483e9023a7091e0c6b19e37f58e",
     "test/mounted/record-audit-observation.test.ts": "0a11412e6a32865284aeb0ccd4ed11e7678b1e5c0ebd0833ec4335f69a33a8f7",
     "test/mounted/record-research-audit-observation.test.ts": "2c700173a3295dd20ca4955a13c379eb18f1fba84f734bd23f151ce76635cd4a",
     "test/observation/compare-audit-observations.test.ts": "793a8f853db846764f84aeb79e4526c4bcbbf8a1b0467ea4ba5af9d53b2300b0",

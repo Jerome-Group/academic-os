@@ -703,7 +703,8 @@ it("audits Drive Research meeting metadata using the corresponding mounted note"
     );
   if (process.platform === "darwin") {
     const parent = join(project, "70 Research");
-    await rm(join(parent, "CLAIMS.md"), { force: true });
+    await rm(join(parent, "CLAIMS.md"));
+    await rm(join(parent, "QUESTIONS.md"));
     const blocked = await audit(parent);
     assert.equal(blocked.exitCode, 2, blocked.stdout + blocked.stderr);
     assert.equal(

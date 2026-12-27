@@ -1168,7 +1168,7 @@ describe("academic-os calendar promote", () => {
   for (const rejected of [true, false]) {
     it(`re-previews an admitted create only after a definitive rejection (${rejected})`, async () => {
       const fixture = await setupFixture();
-      const input = await writeBufferedInput(fixture, 0);
+      const input = await writeBufferedInput(fixture, 5);
       const journal = join(fixture.calendarRoot, "promotions.jsonl");
       const initial = await runCalendarPropose(fixture, input, "--json");
       assert.equal(initial.exitCode, 0, JSON.stringify(initial));
@@ -1196,11 +1196,13 @@ describe("academic-os calendar promote", () => {
       const stale = await runPromote(fixture, proposal.id, "--json");
       assert.equal(stale.exitCode, 3, JSON.stringify(stale));
       assert.equal(JSON.parse(stale.stdout).acceptedStepCount, 0);
+      await writeBufferedInput(fixture, 10);
       const preview = await runCalendarPropose(fixture, input, "--json");
       assert.deepEqual((await readProvider(fixture)).events["academic-id"], []);
       await assert.rejects(readFile(journal), { code: "ENOENT" });
       if (!rejected) {
-        assert.notEqual(preview.exitCode, 0, JSON.stringify(preview));
+        assert.equal(preview.exitCode, 2, JSON.stringify(preview));
+        assert.match(preview.stdout, /unfinished admitted publication/u);
         assert.deepEqual(await readProposal(fixture), admitted);
         assert.equal(
           (await readProvider(fixture)).requests.filter(
@@ -1215,6 +1217,10 @@ describe("academic-os calendar promote", () => {
       const replacement = JSON.parse(preview.stdout).proposal;
       assert.notEqual(replacement.id, proposal.id);
       assert.equal(replacement.idempotencyKey, proposal.idempotencyKey);
+      assert.notEqual(
+        replacement.review.planDigest,
+        proposal.review.planDigest,
+      );
       assert.equal(replacement.supersedes, proposal.id);
       const pending = JSON.parse(
         await readFile(
@@ -1274,7 +1280,7 @@ describe("academic-os calendar promote", () => {
       const retry = await runPromote(fixture, renewed.id, "--json");
       assert.equal(retry.exitCode, 0, JSON.stringify(retry));
       assert.equal(JSON.parse(retry.stdout).outcome, "retry");
-      const sameInput = await writeBufferedInput(fixture, 0);
+      const sameInput = await writeBufferedInput(fixture, 5);
       const published = await runCalendarPropose(fixture, sameInput, "--json");
       assert.equal(published.exitCode, 2, JSON.stringify(published));
       assert.match(
@@ -1330,7 +1336,7 @@ describe("academic-os calendar promote", () => {
     assert.equal(JSON.parse(approved.stdout).outcome, "promoted");
   });
 
-  it("binds different travel buffers to different approved identities", async () => {
+  it("binds different travel buffers to distinct approvals for one provider event", async () => {
     const fixture = await setupFixture();
     const inputPath = await writeBufferedInput(fixture, 5);
     const initial = await runCalendarPropose(fixture, inputPath, "--json");
@@ -1341,7 +1347,16 @@ describe("academic-os calendar promote", () => {
     const { proposal: first } = JSON.parse(initial.stdout);
     const { proposal: second } = JSON.parse(next.stdout);
     assert.notEqual(first.id, second.id);
-    assert.notEqual(first.idempotencyKey, second.idempotencyKey);
+    assert.equal(first.idempotencyKey, second.idempotencyKey);
+    assert.notEqual(first.review.binding, second.review.binding);
+    assert.equal(
+      first.review.coverage.occurrences[0].interval.start,
+      "2026-08-21T01:55:00.000Z",
+    );
+    assert.equal(
+      second.review.coverage.occurrences[0].interval.start,
+      "2026-08-21T01:50:00.000Z",
+    );
     const obsolete = await runPromote(fixture, first.id, "--json");
     assert.equal(obsolete.exitCode, 2, JSON.stringify(obsolete));
     assert.equal(
@@ -1359,6 +1374,46 @@ describe("academic-os calendar promote", () => {
       ).proposals[0].id,
       second.id,
     );
+  });
+
+  it("refuses another Routine publication after only the travel buffer changes", async () => {
+    const fixture = await setupFixture();
+    await mutateProvider(fixture, (provider) => {
+      const routine = provider.calendars[2];
+      assert.ok(routine);
+      routine.etag = "routine-version";
+    });
+    const input = await writeBufferedInput(fixture, 5, 10, "Routine");
+    const initial = await runCalendarPropose(fixture, input, "--json");
+    assert.equal(initial.exitCode, 0, JSON.stringify(initial));
+    const { proposal } = JSON.parse(initial.stdout);
+    const promoted = await runPromote(fixture, proposal.id, "--json");
+    assert.equal(promoted.exitCode, 0, JSON.stringify(promoted));
+    assert.equal(JSON.parse(promoted.stdout).outcome, "promoted");
+
+    for (const beforeMinutes of [10, 0]) {
+      await writeBufferedInput(fixture, beforeMinutes, 10, "Routine");
+      const duplicate = await runCalendarPropose(fixture, input, "--json");
+      assert.equal(duplicate.exitCode, 2, JSON.stringify(duplicate));
+      assert.match(
+        duplicate.stdout,
+        new RegExp(`Retry Proposal ${proposal.id}`, "u"),
+      );
+    }
+    const retry = await runPromote(fixture, proposal.id, "--json");
+    assert.equal(retry.exitCode, 0, JSON.stringify(retry));
+    assert.equal(JSON.parse(retry.stdout).outcome, "retry");
+    const provider = await readProvider(fixture);
+    assert.equal(provider.events["routine-id"]?.length, 1);
+    assert.equal(
+      provider.requests.filter(({ method }) => method === "POST").length,
+      1,
+    );
+    const journal = await readFile(
+      join(fixture.calendarRoot, "promotions.jsonl"),
+      "utf8",
+    );
+    assert.equal(JSON.parse(journal).proposalId, proposal.id);
   });
 
   it("refuses scheduled Refresh and competing Propose while Calendar state is owned", async () => {
@@ -2483,6 +2538,7 @@ async function writeBufferedInput(
   fixture: Fixture,
   beforeMinutes: number,
   hour = 10,
+  role: "Academic" | "Routine" = "Academic",
 ): Promise<string> {
   const inputPath = join(fixture.inputRoot, "fixed-event.json");
   await writeFile(
@@ -2491,8 +2547,8 @@ async function writeBufferedInput(
       schemaVersion: 1,
       source: { kind: "instruction", reference: "buffered-seminar" },
       item: {
-        kind: "fixed-event",
-        calendarRole: "Academic",
+        kind: role === "Routine" ? "routine-event" : "fixed-event",
+        calendarRole: role,
         summary: "Topology seminar",
         start: { dateTime: `2026-08-21T${hour}:00:00+08:00` },
         end: { dateTime: `2026-08-21T${hour + 1}:00:00+08:00` },

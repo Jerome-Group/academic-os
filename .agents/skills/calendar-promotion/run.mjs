@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sourceDigests } from "../../../scripts/check-formal-bindings.mjs";
 
 const skill = dirname(fileURLToPath(import.meta.url));
 const root = resolve(skill, "../../..");
@@ -59,14 +60,7 @@ const receipt = {
   evidence,
 };
 for (const [f, expected] of Object.entries(binding.files)) {
-  const bytes = readFileSync(join(root, f));
-  receipt.bindings[f] = {
-    gitBlob: spawnSync("git", ["hash-object", "--stdin"], {
-      input: bytes,
-      encoding: "utf8",
-    }).stdout.trim(),
-    sha256: createHash("sha256").update(bytes).digest("hex"),
-  };
+  receipt.bindings[f] = await sourceDigests(root, f);
   assert.deepEqual(
     receipt.bindings[f],
     expected,

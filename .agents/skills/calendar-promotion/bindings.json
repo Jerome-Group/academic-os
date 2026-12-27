@@ -27,12 +27,16 @@
       "sha256": "664f29882cb1d784c9ef91ebe3516b81a292b6ba6ca560cd8baadc2eed2dc058"
     },
     ".agents/skills/calendar-promotion/run.mjs": {
-      "gitBlob": "1b73a96bc921195db11a09299fc3d140f5643f5f",
-      "sha256": "e299cb3ddc98148b248e1c88e9c451de22b362501939b05fba7ced371361c415"
+      "gitBlob": "04c4fdc14edd749585339be49db56f011bdbb344",
+      "sha256": "c32f90bddc3668b91a4afa702360c320ce4b45f4fd6e0f20c859568dfd11d3b5"
     },
     ".agents/skills/calendar-promotion/view.mjs": {
       "gitBlob": "468e08885f0985be9236ab0495db50eba88cccd8",
       "sha256": "73930a92a9c8ea41059080df5290260562287c9c012c4e9c9b20ad6a3b8d5313"
+    },
+    "scripts/check-formal-bindings.mjs": {
+      "gitBlob": "8c33d4f2bfafa29eb42bc6f12aaf5be0876c3d39",
+      "sha256": "e9be5e5289c64dba07b33f2b17a7d9a59050ce00be3aaf789846942255cbd59e"
     },
     "scripts/repository-runtime-controls.test.mjs": {
       "gitBlob": "ba6f7a3bea36c0bc220a028391c372f469bc05e6",
@@ -49,6 +53,10 @@
     "src/calendar/calendar-occupancy.ts": {
       "gitBlob": "6fb6855083c6f389e9a143521efc717fd54c797b",
       "sha256": "7e0b2555adaa1421d28000b930afbc83c779e0918be180e59b72ea4f20ecbce2"
+    },
+    "src/calendar/create-calendar-proposal.ts": {
+      "gitBlob": "264a2a9b47160ad9c516a994714c3ce36264281a",
+      "sha256": "8d33005ae6a16952066ebc92089ff582a2838bc19fd270b594c6fe258d9584ec"
     },
     "src/calendar/file-calendar-promotion-journal.ts": {
       "gitBlob": "9d22791f88299d093fd172510a72e77b52a4d8df",
@@ -119,8 +127,8 @@
       "sha256": "0fa900be111f6413219f228b5440cec9ceb61ad9dd5584d8034571cf304f1fdc"
     },
     "test/cli/calendar-promote-cli.test.ts": {
-      "gitBlob": "4520dc1a3eb1c54c0d8d3c83297333e7f7c025c7",
-      "sha256": "58f8035967af2ba3f9f577d9f2ab2b1685d13d747925e825c0ec81709e4d43e2"
+      "gitBlob": "cce8c54c01c4d802ae4d582699edebd87e4f0532",
+      "sha256": "e66f0871848540fb3fd97fdf8abdeb289c44446b2d1f036f2b5cbf9f07767bbc"
     },
     "test/support/fake-calendar-preload.ts": {
       "gitBlob": "248b88f585efd8c350607da76bfd47a872238f30",

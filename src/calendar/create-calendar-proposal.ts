@@ -88,6 +88,7 @@ export async function createCalendarProposal(input: {
     );
   }
 
+  // Travel buffers are assessed in the review and do not change the provider event.
   const intentDigest = calendarStateDigest({
     operation: "create",
     source: parsed.source,
@@ -97,10 +98,6 @@ export async function createCalendarProposal(input: {
       calendarId: targetCalendarId,
     },
     intendedEvent: parsed.item.intendedEvent,
-    ...(parsed.item.travelBuffer.beforeMinutes === 0 &&
-    parsed.item.travelBuffer.afterMinutes === 0
-      ? {}
-      : { travelBuffer: parsed.item.travelBuffer }),
   });
   const proposal: CalendarProposalCandidate = {
     id: `proposal-${intentDigest.slice(0, 24)}`,

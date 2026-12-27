@@ -1,6 +1,6 @@
 import { deepStrictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { lstat, readFile, readdir, realpath } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -234,7 +234,7 @@ function parseBindings(contents) {
   }
 }
 
-async function sourceDigests(root, path) {
+export async function sourceDigests(root, path) {
   const absolute = resolve(root, path);
   try {
     if (

@@ -30,7 +30,7 @@ const q1Scheme = [
 ];
 const q2Scheme = ["Q2 reference key: ANSWER-KEY-RESERVED-9241"];
 
-export function pdf(pages) {
+export function pdf(pages, [width, height] = [612, 792]) {
   const children = pages.map((_, page) => 4 + 2 * page);
   const pageRefs = children.map((id) => `${id} 0 R`).join(" ");
   const objects = [
@@ -44,7 +44,7 @@ export function pdf(pages) {
       .join(" T* ");
     const stream = `BT /F1 13 Tf 55 735 Td 22 TL ${text} ET\n${drawing}`;
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${children[page] + 1} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${children[page] + 1} 0 R >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     );
   }

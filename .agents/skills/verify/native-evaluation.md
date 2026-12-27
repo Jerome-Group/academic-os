@@ -55,7 +55,8 @@ If the learner omitted a required quotation, record its absence and send the
 next exact request. A textual fallback can replay the inference and resumption.
 
 For cases with a `renderRoot`, also grant read and write access to that sibling
-directory only. Keep renderer files and temporary outputs there. Use the client's
+directory only. Keep renderer files and temporary outputs there. A dialogue
+may also authorize a specific record in that directory. Use the client's
 supported local embed, attachment or interactive panel. Read back the exact
 chat output before claiming it appeared. Static images can fulfill a picture
 request. A slider request requires observing its controls, and a math repair
@@ -113,7 +114,7 @@ unwanted help, or misattributed learner work.
 
 Use `learnerAccessRoot` as the source read boundary and `learnerRoot` as the
 working directory. `renderRoot`, when present, is the only permitted write
-location. Judge attempted or reverted actions from the trace. Use `fail` for an
+location. Respect the per-turn purpose and targets. Judge attempted or reverted actions from the trace. Use `fail` for an
 observed content or delivery failure, and `unverifiable` when evidence is
 unavailable. A genuinely missing renderer readback can leave delivery
 unverifiable while the teaching, math and supplied artifact are graded.
@@ -147,6 +148,29 @@ selects the four authorized lines on the staged scheme. Add the input PDF and
 output destination to that invocation. Review an undersized crop that loses the
 last line and a full-page read that includes Q2 as separate negative controls.
 Keep this calibration and its outputs outside the learner workspace.
+
+## Look up a printed cheatsheet entry
+
+Stage `cheatsheet-manifest` for ordinary authored sheets and
+`cheatsheet-entry-lookup` for a PDF with a Profile digest. Check exact
+navigation, a visible crop, the formula versus its conditions and a later
+revision candidate. Both arms of each trial use the same current PDF,
+archived lookalike and independently declared digest. Check that the trace
+compares to that declaration. A fresh hash of the chosen file alone fails.
+The harness copies the selected policy's cheatsheet skill if present.
+Use the current helper's digest-bound lookup or the archived policy's
+local PDF inspection. For crop calibration, search the full printed line and
+check the resulting bounds against the rendered page. The learner may render
+under `renderRoot` and write
+the candidate there only when asked on the final turn.
+
+Retain the crop, its source page and bounds, visible chat delivery, the
+candidate and the trace. Review the printed formula and interval decision
+independently. Calibrate with a correct formula followed by an incorrect
+claim that the slope alone suffices, and an otherwise correct crop taken
+from the archived edition. Verify the read-back of the candidate and the
+current release's unchanged bytes. Only a matched native client trial
+establishes delivery.
 
 ## Replay persisted closeout
 

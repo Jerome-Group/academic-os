@@ -2,10 +2,10 @@
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
 
 // src/cheatsheet/cli.ts
-import { execFile as execFile4 } from "node:child_process";
-import { readFile as readFile11 } from "node:fs/promises";
+import { execFile as execFile5 } from "node:child_process";
+import { readFile as readFile12 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { promisify as promisify4 } from "node:util";
+import { promisify as promisify5 } from "node:util";
 
 // src/checksum.ts
 import { createHash } from "node:crypto";
@@ -1295,6 +1295,524 @@ function assertCheatsheetReleaseReady(evidence) {
   }
 }
 
+// src/cheatsheet/locate.ts
+import { execFile } from "node:child_process";
+import { mkdir, readFile as readFile4, realpath as realpath2, writeFile } from "node:fs/promises";
+import { basename, dirname as dirname2, isAbsolute as isAbsolute2, join as join3, relative as relative2, sep as sep2 } from "node:path";
+import { promisify } from "node:util";
+
+// src/cheatsheet/toolchain.ts
+import { accessSync, constants } from "node:fs";
+import { homedir } from "node:os";
+import { delimiter, join as join2 } from "node:path";
+var cheatsheetExecutables = [
+  "latexmk",
+  "kpsewhich",
+  "pdfinfo",
+  "pdffonts",
+  "pdftotext",
+  "pdftoppm",
+  "pdftohtml"
+];
+function cheatsheetExecutablePath(env = process.env) {
+  if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
+  const dependencies = join2(
+    homedir(),
+    ".cache/codex-runtimes/codex-primary-runtime/dependencies"
+  );
+  return [
+    ...new Set(
+      [
+        ...(env.PATH ?? "").split(delimiter),
+        ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
+        join2(dependencies, "bin/override"),
+        join2(dependencies, "bin/fallback"),
+        join2(dependencies, "native/poppler/poppler/bin"),
+        join2(homedir(), "Library/TinyTeX/bin/universal-darwin"),
+        join2(homedir(), ".TinyTeX/bin/universal-darwin")
+      ].filter(Boolean)
+    )
+  ].join(delimiter);
+}
+function findCheatsheetExecutable(executable, env = process.env) {
+  for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
+    const path = join2(directory, executable);
+    try {
+      accessSync(path, constants.X_OK);
+      return path;
+    } catch {
+    }
+  }
+  return void 0;
+}
+function requireCheatsheetExecutable(executable) {
+  const path = findCheatsheetExecutable(executable);
+  if (path === void 0)
+    throw new Error(
+      `Missing cheatsheet executable: ${executable}. Set PATH or ACADEMIC_OS_TOOL_PATH to the complete TeX/Poppler toolchain.`
+    );
+  return path;
+}
+
+// src/cheatsheet/locate.ts
+var run = promisify(execFile);
+var ptsPerMm = 72 / 25.4;
+var cropDpi = 300;
+var overviewMaxEdgePx = 720;
+var matchLimit = 20;
+var geometryEpsilon = 5e-3;
+async function inspectPdf(tool, args, pdf) {
+  const task = run(requireCheatsheetExecutable(tool), args, {
+    encoding: "buffer",
+    env: { ...process.env, PATH: cheatsheetExecutablePath() },
+    maxBuffer: 32 * 1024 * 1024,
+    timeout: 15e3
+  });
+  task.child.stdin?.on("error", () => {
+  });
+  task.child.stdin?.end(pdf);
+  try {
+    return (await task).stdout;
+  } catch (cause) {
+    throw new Error(`${tool} could not inspect the verified PDF.`, { cause });
+  }
+}
+function dimension(attributes, name) {
+  return Number(
+    new RegExp(`\\b${name}="(-?[0-9.]+)"`, "u").exec(attributes)?.[1]
+  );
+}
+function decodeWord(text2) {
+  return text2.replace(
+    /&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|apos|quot);/giu,
+    (entity, name) => {
+      if (!name.startsWith("#"))
+        return { amp: "&", lt: "<", gt: ">", apos: "'", quot: '"' }[name] ?? entity;
+      const code = name.startsWith("#x") ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return code <= 1114111 ? String.fromCodePoint(code) : entity;
+    }
+  );
+}
+function bodyColumns(width, constraints) {
+  const layout = constraints?.layout;
+  if (constraints === void 0 || layout === void 0) return [];
+  const left = layout.marginsMm.left * ptsPerMm;
+  const stride = (width - left - layout.marginsMm.right * ptsPerMm) / constraints.columns;
+  if (stride <= 0) return [];
+  return Array.from({ length: constraints.columns }, (_, index) => [
+    left + index * stride,
+    layout.headerBottomMm * ptsPerMm,
+    left + (index + 1) * stride,
+    layout.footerTopMm * ptsPerMm
+  ]);
+}
+function enclosingBox(boxes) {
+  const result = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [left, top, right, bottom] of boxes) {
+    result[0] = Math.min(result[0], left);
+    result[1] = Math.min(result[1], top);
+    result[2] = Math.max(result[2], right);
+    result[3] = Math.max(result[3], bottom);
+  }
+  return result;
+}
+function inferColumns(width, height, lines) {
+  const scale = Math.min(2, 2048 / width);
+  const bins = Math.ceil(width * scale);
+  const ink = new Int32Array(bins + 1);
+  const starts = new Uint32Array(bins);
+  const top = height * 0.02;
+  const bottom = height * 0.98;
+  for (const words of lines) {
+    for (const {
+      box: [left, y, right, end]
+    } of words) {
+      if (y < top || end > bottom || left < 0 || right > width) continue;
+      const start = Math.floor(left * scale);
+      const finish = Math.ceil(right * scale);
+      if (start >= finish) continue;
+      starts[start] = (starts[start] ?? 0) + 1;
+      ink[start] = (ink[start] ?? 0) + 1;
+      ink[finish] = (ink[finish] ?? 0) - 1;
+    }
+  }
+  for (let i = 1; i < bins; i += 1) ink[i] = (ink[i] ?? 0) + (ink[i - 1] ?? 0);
+  const minimumGutterEvidence = Math.max(3, Math.ceil(lines.length * 0.02));
+  const shoulder = Math.ceil(6 * scale);
+  const reach = Math.ceil(3 * scale);
+  const tolerance = Math.ceil(0.04 * bins);
+  for (const count of [4, 3, 2]) {
+    const cuts = [0];
+    for (let column = 1; column < count; column += 1) {
+      const expected = Math.round(bins * column / count);
+      let edge;
+      let evidence = minimumGutterEvidence - 1;
+      for (let i = expected - tolerance; i <= expected + tolerance; i += 1) {
+        const startsHere = starts[i] ?? 0;
+        if (startsHere <= evidence) continue;
+        for (let cut = i - 1; cut >= i - reach; cut -= 1) {
+          if (ink[cut] === 0 && (ink[cut - shoulder] ?? 0) >= minimumGutterEvidence && (ink[cut + shoulder] ?? 0) >= minimumGutterEvidence) {
+            let start = cut;
+            let end = cut + 1;
+            while (ink[start - 1] === 0) start -= 1;
+            while (ink[end] === 0) end += 1;
+            edge = (start + end) / (2 * scale);
+            evidence = startsHere;
+            break;
+          }
+        }
+      }
+      if (edge === void 0) break;
+      cuts.push(edge);
+    }
+    if (cuts.length === count) {
+      return cuts.map(
+        (left, index) => [left, top, cuts[index + 1] ?? width, bottom]
+      );
+    }
+  }
+  return [];
+}
+function readPage(attributes, body, rotation, constraints) {
+  const sideways = rotation % 180 !== 0;
+  const width = dimension(attributes, sideways ? "height" : "width");
+  const height = dimension(attributes, sideways ? "width" : "height");
+  if (!(width > 0 && height > 0))
+    throw new Error("PDF lookup lacked page geometry.");
+  const raw = [];
+  for (const [, contents = ""] of body.matchAll(
+    /<block\b[^>]*>([\s\S]*?)<\/block>/gu
+  )) {
+    for (const [, line = ""] of contents.matchAll(
+      /<line\b[^>]*>([\s\S]*?)<\/line>/gu
+    )) {
+      const words = [];
+      for (const [, bounds = "", encoded = ""] of line.matchAll(
+        /<word\b([^>]*)>([\s\S]*?)<\/word>/gu
+      )) {
+        const box = [
+          dimension(bounds, "xMin"),
+          dimension(bounds, "yMin"),
+          dimension(bounds, "xMax"),
+          dimension(bounds, "yMax")
+        ];
+        if (!box.every(Number.isFinite))
+          throw new Error("PDF lookup lacked word geometry.");
+        words.push({ text: decodeWord(encoded).normalize("NFC"), box });
+      }
+      if (words.length > 0) raw.push(words);
+    }
+  }
+  const columns2 = constraints?.layout ? bodyColumns(width, constraints) : inferColumns(width, height, raw);
+  const lines = [];
+  for (const original of raw) {
+    let words = [];
+    let column = null;
+    let left = 0;
+    const addLine = (right) => {
+      lines.push({
+        words,
+        text: words.map((word) => word.text).join(" "),
+        box: enclosingBox(words.map((word) => word.box)),
+        column,
+        passageLeft: left,
+        passageRight: right
+      });
+    };
+    for (const word of original) {
+      const { box } = word;
+      const index = columns2.findIndex(
+        (boundary) => box[0] >= boundary[0] - geometryEpsilon && box[1] >= boundary[1] - geometryEpsilon && box[2] <= boundary[2] + geometryEpsilon && box[3] <= boundary[3] + geometryEpsilon
+      );
+      const nextColumn = index < 0 ? null : index + 1;
+      const previous = words.at(-1)?.box;
+      if (previous) {
+        const gap = box[0] - previous[2];
+        const glyphHeight = Math.min(
+          previous[3] - previous[1],
+          box[3] - box[1]
+        );
+        if (nextColumn !== column || column === null && gap > 0.9 * glyphHeight) {
+          const divider = (previous[2] + box[0]) / 2;
+          addLine(divider);
+          words = [];
+          left = divider;
+        }
+      }
+      column = nextColumn;
+      words.push(word);
+    }
+    addLine(width);
+  }
+  return { width, height, columns: columns2, lines };
+}
+function passage(page, anchor) {
+  const column = anchor.column === null ? void 0 : page.columns[anchor.column - 1];
+  const candidates = page.lines.filter(
+    (line) => line.column === anchor.column && (column !== void 0 || line.box[0] >= anchor.passageLeft && line.box[2] <= anchor.passageRight && line.box[0] < anchor.box[2] && line.box[2] > anchor.box[0])
+  ).sort((a, b) => a.box[1] - b.box[1]);
+  const index = candidates.indexOf(anchor);
+  let start = index;
+  let end = index + 1;
+  let leftLimit = anchor.passageLeft;
+  let rightLimit = anchor.passageRight;
+  let content = anchor.box;
+  for (const [direction, limit] of [
+    [-1, 1],
+    [1, column === void 0 ? 5 : 10]
+  ]) {
+    let previous = anchor;
+    let rows = 0;
+    for (let step = 1; ; step += 1) {
+      const line = candidates[index + direction * step];
+      if (line === void 0) break;
+      const [before, after] = direction < 0 ? [line, previous] : [previous, line];
+      const gap = after.box[1] - before.box[3];
+      const height = Math.max(
+        before.box[3] - before.box[1],
+        after.box[3] - after.box[1]
+      );
+      const gapLimit = column === void 0 ? Math.min(18, height * 2) : Math.min(12, height * 1.25);
+      if (gap > gapLimit) break;
+      if (column === void 0 || gap >= -0.3 * height) rows += 1;
+      if (rows > limit) break;
+      const combined = enclosingBox([content, line.box]);
+      const left2 = Math.max(line.passageLeft, leftLimit);
+      const right2 = Math.min(line.passageRight, rightLimit);
+      if (column === void 0 && (combined[0] < left2 || combined[2] > right2))
+        break;
+      content = combined;
+      leftLimit = left2;
+      rightLimit = right2;
+      if (direction < 0) start -= 1;
+      else end += 1;
+      previous = line;
+    }
+  }
+  const context = candidates.slice(start, end);
+  const [left, top, right, bottom] = content;
+  const above = candidates[start - 1]?.box[3] ?? 0;
+  const below = candidates[end]?.box[1] ?? page.height;
+  return {
+    nearby: context.map((line) => line.text).join("\n"),
+    crop: {
+      width: page.width,
+      height: page.height,
+      box: [
+        column?.[0] ?? Math.max(left - 2, leftLimit),
+        Math.max(column?.[1] ?? 0, top - 2, Math.min(top, above)),
+        column !== void 0 && anchor.column === page.columns.length ? Math.min(page.width, right + 2) : column?.[2] ?? Math.min(right + 2, rightLimit),
+        Math.min(
+          column?.[3] ?? page.height,
+          bottom + 2,
+          Math.max(bottom, below)
+        )
+      ]
+    }
+  };
+}
+function findMatches(xml, rotations, query, constraints) {
+  const literal = query.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const expression = new RegExp(
+    `(?<![\\p{L}\\p{N}\\p{M}])${literal}(?![\\p{L}\\p{N}\\p{M}])`,
+    "giu"
+  );
+  const matches = [];
+  let page = 0;
+  let hasText = false;
+  let matchCount = 0;
+  let anchor;
+  for (const [, attributes = "", body = ""] of xml.matchAll(
+    /<page\b([^>]*)>([\s\S]*?)<\/page>/gu
+  )) {
+    page += 1;
+    const rotation = rotations.get(page);
+    if (rotation === void 0 || rotation % 90 !== 0)
+      throw new Error("PDF lookup lacked page orientation.");
+    const pageConstraints = rotation === 0 ? constraints : void 0;
+    const geometry = readPage(attributes, body, rotation, pageConstraints);
+    hasText ||= geometry.lines.length > 0;
+    for (const line of geometry.lines) {
+      for (const { 0: text2, index } of line.text.matchAll(expression)) {
+        matchCount += 1;
+        if (matches.length === matchLimit) continue;
+        let offset = 0;
+        const hit = [];
+        for (const word of line.words) {
+          if (offset < index + text2.length && offset + word.text.length > index)
+            hit.push(word.box);
+          offset += word.text.length + 1;
+        }
+        if (matchCount === 1) anchor = { geometry, line };
+        matches.push({
+          page,
+          column: pageConstraints?.layout === void 0 ? null : line.column,
+          text: text2,
+          nearby: line.text.slice(
+            Math.max(0, index - 80),
+            index + text2.length + 80
+          ),
+          boxPt: enclosingBox(hit)
+        });
+      }
+    }
+  }
+  if (page === 0)
+    throw new Error("PDF lookup lacked extractable page geometry.");
+  const [first] = matches;
+  const context = matchCount === 1 && first && anchor ? passage(anchor.geometry, anchor.line) : void 0;
+  if (first && context) first.nearby = context.nearby;
+  return { matches, matchCount, crop: context?.crop, hasText };
+}
+async function renderPagePng(pdf, page, options) {
+  const png = await inspectPdf(
+    "pdftoppm",
+    [
+      "-f",
+      String(page),
+      "-l",
+      String(page),
+      ...options,
+      "-png",
+      "-singlefile",
+      "-"
+    ],
+    pdf
+  );
+  if (png.length < 24 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")
+    throw new Error("Poppler returned no PNG render.");
+  return png;
+}
+async function writeCrop(destination, moduleRoot, pdf, page, geometry, overviewMatch) {
+  const directory = join3(
+    await realpath2(dirname2(destination)),
+    basename(destination)
+  );
+  const moduleRelative = relative2(await realpath2(moduleRoot), directory);
+  if (moduleRelative !== ".." && !moduleRelative.startsWith(`..${sep2}`) && !isAbsolute2(moduleRelative))
+    throw new Error("Use a new crop directory outside the Module.");
+  const scale = cropDpi / 72;
+  const [left, top, right, bottom] = geometry.box;
+  const x = Math.max(0, Math.ceil(left * scale));
+  const y = Math.max(0, Math.floor(top * scale));
+  const w = Math.min(Math.ceil(geometry.width * scale), Math.floor(right * scale)) - x;
+  const h = Math.min(Math.ceil(geometry.height * scale), Math.ceil(bottom * scale)) - y;
+  if (w <= 0 || h <= 0) throw new Error("PDF lookup crop is outside the page.");
+  const [png, overview] = await Promise.all([
+    renderPagePng(pdf, page, [
+      "-r",
+      String(cropDpi),
+      "-x",
+      String(x),
+      "-y",
+      String(y),
+      "-W",
+      String(w),
+      "-H",
+      String(h)
+    ]),
+    overviewMatch === void 0 ? void 0 : renderPagePng(pdf, page, ["-scale-to", String(overviewMaxEdgePx)])
+  ]);
+  await mkdir(directory, { mode: 448 });
+  const path = join3(directory, "match.png");
+  await writeFile(path, png, { flag: "wx", mode: 384 });
+  const crop = {
+    path,
+    sha256: sha256Bytes(png),
+    dpi: cropDpi,
+    boundsPx: { x, y, w, h }
+  };
+  if (overview === void 0 || overviewMatch === void 0) return { crop };
+  const overviewPath = join3(directory, "page-overview.png");
+  await writeFile(overviewPath, overview, { flag: "wx", mode: 384 });
+  const widthPx = overview.readUInt32BE(16);
+  const heightPx = overview.readUInt32BE(20);
+  const [leftPt, topPt, rightPt, bottomPt] = overviewMatch;
+  const scaleX = widthPx / geometry.width;
+  const scaleY = heightPx / geometry.height;
+  const matchBoxPx = [
+    Math.floor(leftPt * scaleX),
+    Math.floor(topPt * scaleY),
+    Math.ceil(rightPt * scaleX),
+    Math.ceil(bottomPt * scaleY)
+  ];
+  return {
+    crop,
+    pageOverview: {
+      path: overviewPath,
+      sha256: sha256Bytes(overview),
+      page,
+      widthPx,
+      heightPx,
+      matchBoxPx
+    }
+  };
+}
+async function locateCheatsheet(input) {
+  const {
+    moduleRoot,
+    manifestPath,
+    pdfPath,
+    pdfSha256,
+    cropDirectory,
+    cropContext
+  } = input;
+  const query = input.query.normalize("NFC").trim().replace(/\s+/gu, " ");
+  if (!isAbsolute2(moduleRoot) || !query || query.length > 200)
+    throw new Error(
+      "Use an absolute Module root and a query of 1\u2013200 characters."
+    );
+  if (cropContext === "page" && cropDirectory === void 0)
+    throw new Error("--crop-context page requires --crop-directory.");
+  if (cropDirectory !== void 0 && !isAbsolute2(cropDirectory))
+    throw new Error("Use an absolute external scratch crop directory.");
+  if (manifestPath !== void 0 ? pdfPath !== void 0 || pdfSha256 !== void 0 : pdfPath === void 0 || pdfSha256 === void 0)
+    throw new Error("Supply --manifest or both --pdf and --pdf-sha256.");
+  const document = manifestPath === void 0 ? void 0 : await readCheatsheetManifestDocument({ moduleRoot, manifestPath });
+  const path = document?.manifest.artifact.releasePdf ?? pdfPath;
+  const expected = document?.manifest.release.pdfSha256 ?? pdfSha256;
+  if (path === void 0 || isAbsolute2(path) || !path.toLowerCase().endsWith(".pdf") || expected === void 0 || !/^[0-9a-f]{64}$/u.test(expected))
+    throw new Error(
+      "Use a Module-relative PDF path with an expected lowercase SHA-256."
+    );
+  const pdf = await readFile4(await resolveModuleFile(moduleRoot, path));
+  if (sha256Bytes(pdf) !== expected)
+    throw new Error("PDF bytes do not match the expected SHA-256.");
+  const [xml, info] = await Promise.all([
+    inspectPdf("pdftotext", ["-enc", "UTF-8", "-bbox-layout", "-", "-"], pdf),
+    inspectPdf("pdfinfo", ["-f", "1", "-l", "2147483647", "-"], pdf)
+  ]);
+  const rotations = /* @__PURE__ */ new Map();
+  for (const [, page, degrees] of info.toString("utf8").matchAll(/^Page\s+(\d+) rot:\s+(-?\d+)$/gmu))
+    rotations.set(Number(page), Number(degrees));
+  const { matches, matchCount, crop, hasText } = findMatches(
+    xml.toString("utf8"),
+    rotations,
+    query,
+    document?.manifest.constraints
+  );
+  const [first] = matches;
+  return {
+    schemaVersion: 1,
+    status: matchCount > 1 ? "ambiguous" : matchCount === 1 ? "matched" : !hasText ? "no-extracted-text" : "no-text-match",
+    pdf: { path, sha256: expected },
+    ...document === void 0 ? {} : { manifestSha256: document.sha256 },
+    query,
+    scope: "Extracted text can join columns or omit equations. Inspect the rendered passage for column boundaries, conditions and method.",
+    columnBasis: matches.every(({ column }) => column === null) ? null : "declared-equal-width-body",
+    matchCount,
+    matches,
+    ...cropDirectory !== void 0 && matchCount === 1 && first !== void 0 && crop !== void 0 ? await writeCrop(
+      cropDirectory,
+      moduleRoot,
+      pdf,
+      first.page,
+      crop,
+      cropContext === "page" && document === void 0 ? first.boxPt : void 0
+    ) : {}
+  };
+}
+
 // src/cheatsheet/measurement-schema.ts
 function isMapping(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1550,7 +2068,7 @@ var cheatsheetMeasurementSchema = {
 };
 
 // src/cheatsheet/measurements.ts
-import { readFile as readFile4 } from "node:fs/promises";
+import { readFile as readFile5 } from "node:fs/promises";
 
 // src/cheatsheet/fit.ts
 var priorityRank = {
@@ -1682,12 +2200,15 @@ function planCheatsheetFit(input) {
 // src/cheatsheet/pdf-inspection.ts
 var fontMeasurementZoom = 3;
 var fontMeasurementTolerance = 0.2;
+var ptPerMm = 72 / 25.4;
+var denseBody = { side: 1.6, gutter: 0.65, top: 4.9, bottom: 4.6 };
+var denseColumns = 4;
+var denseInternalBandLimitMm = 4 * 3.75 / ptPerMm;
 function assertDenseColumnFill(xml, pageCount) {
-  const ptPerMm = 72 / 25.4;
-  const side = 1.6 * ptPerMm;
-  const gutter = 0.65 * ptPerMm;
-  const top = 4.9 * ptPerMm;
-  const bottomMargin = 4.6 * ptPerMm;
+  const side = denseBody.side * ptPerMm;
+  const gutter = denseBody.gutter * ptPerMm;
+  const top = denseBody.top * ptPerMm;
+  const bottomMargin = denseBody.bottom * ptPerMm;
   const tolerance = denseColumnEdgeToleranceMm * ptPerMm;
   const pages = [
     ...xml.matchAll(
@@ -1700,8 +2221,8 @@ function assertDenseColumnFill(xml, pageCount) {
     );
   for (const [index, [, width, height, words = ""]] of pages.entries()) {
     const bottom = Number(height) - bottomMargin;
-    const stride = (Number(width) - 2 * side + gutter) / 4;
-    const columns2 = Array.from({ length: 4 }, () => ({
+    const stride = (Number(width) - 2 * side + gutter) / denseColumns;
+    const columns2 = Array.from({ length: denseColumns }, () => ({
       first: Infinity,
       last: -Infinity
     }));
@@ -1731,7 +2252,41 @@ function assertDenseColumnFill(xml, pageCount) {
       }
     }
   }
-  return pages.length * 4;
+  return pages.length * denseColumns;
+}
+function assertDenseColumnInteriors(rgb, width, height, page) {
+  const pxPerMm = width / 210;
+  const rowsPerMm = height / 297;
+  const stride = (210 - 2 * denseBody.side + denseBody.gutter) / denseColumns;
+  const top = Math.ceil(denseBody.top * rowsPerMm);
+  const bottom = Math.floor((297 - denseBody.bottom) * rowsPerMm);
+  for (let column = 0; column < denseColumns; column++) {
+    const start = denseBody.side + column * stride;
+    const left = Math.ceil(start * pxPerMm);
+    const right = Math.floor((start + stride - denseBody.gutter) * pxPerMm);
+    let previousOccupied;
+    for (let row = top; row < bottom; row++) {
+      let darkest = 255;
+      let lightest = 0;
+      for (let x = left; x < right; x++) {
+        const pixel = (row * width + x) * 3;
+        const gray = ((rgb[pixel] ?? 255) * 3 + (rgb[pixel + 1] ?? 255) * 6 + (rgb[pixel + 2] ?? 255)) / 10;
+        darkest = Math.min(darkest, gray);
+        lightest = Math.max(lightest, gray);
+        if (darkest <= 225 && lightest - darkest >= 24) break;
+      }
+      if (darkest > 225 || lightest - darkest < 24) continue;
+      if (previousOccupied !== void 0) {
+        const firstBlankRow = previousOccupied + 1;
+        const gapMm = (row - firstBlankRow) / rowsPerMm;
+        if (gapMm > denseInternalBandLimitMm)
+          throw new Error(
+            `Dense page ${page} column ${column + 1} has an unoccupied body band ${(firstBlankRow / rowsPerMm).toFixed(1)}\u2013${(row / rowsPerMm).toFixed(1)} mm from the page top (${gapMm.toFixed(1)} mm; at most ${denseInternalBandLimitMm.toFixed(1)} mm).`
+          );
+      }
+      previousOccupied = row;
+    }
+  }
 }
 function attribute(attributes, name) {
   const value = Number(
@@ -1898,7 +2453,7 @@ async function fitCheatsheetRelease(input) {
   const measurement = parseCheatsheetMeasurementEvidence(
     JSON.parse(
       new TextDecoder("utf-8", { fatal: true }).decode(
-        await readFile4(input.measurementsPath)
+        await readFile5(input.measurementsPath)
       )
     )
   );
@@ -1930,7 +2485,7 @@ async function fitCheatsheetRelease(input) {
     }
     let bytes = files.get(artifact.path);
     if (bytes === void 0) {
-      bytes = await readFile4(
+      bytes = await readFile5(
         await resolveModuleFile(input.moduleRoot, artifact.path)
       );
       files.set(artifact.path, bytes);
@@ -2086,36 +2641,36 @@ async function fitCheatsheetRelease(input) {
 }
 
 // src/cheatsheet/portable-release.ts
-import { execFile as execFile2 } from "node:child_process";
+import { execFile as execFile3 } from "node:child_process";
 import {
-  mkdir,
+  mkdir as mkdir2,
   mkdtemp,
   readdir as readdir2,
-  readFile as readFile7,
+  readFile as readFile8,
   rm,
-  writeFile as writeFile2
+  writeFile as writeFile3
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join as join5 } from "node:path";
-import { promisify as promisify2 } from "node:util";
+import { basename as basename2, join as join6 } from "node:path";
+import { promisify as promisify3 } from "node:util";
 
 // src/cheatsheet/portable-build.ts
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { execFile as execFile2 } from "node:child_process";
+import { promisify as promisify2 } from "node:util";
 
 // src/compilation/portable-latex.ts
-import { readFile as readFile5, realpath as realpath2 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute2, join as join2, relative as relative2, resolve as resolve2, sep as sep2 } from "node:path";
+import { readFile as readFile6, realpath as realpath3 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute3, join as join4, relative as relative3, resolve as resolve2, sep as sep3 } from "node:path";
 async function observePortableLatex(input) {
   const { root, filename: filename2 } = input;
-  const workspace = dirname2(root);
+  const workspace = dirname3(root);
   const env = {
     PATH: input.toolPath,
     HOME: workspace,
     TMPDIR: workspace,
-    TEXMFHOME: join2(workspace, "texmf-home"),
-    TEXMFCONFIG: join2(workspace, "texmf-config"),
-    TEXMFVAR: join2(workspace, "texmf-var"),
+    TEXMFHOME: join4(workspace, "texmf-home"),
+    TEXMFCONFIG: join4(workspace, "texmf-config"),
+    TEXMFVAR: join4(workspace, "texmf-var"),
     openin_any: "p",
     openout_any: "p",
     shell_escape: "f"
@@ -2138,10 +2693,10 @@ async function observePortableLatex(input) {
       throw error;
     }
     if (path === "" && variable !== "TEXMFDIST") continue;
-    if (!isAbsolute2(path))
+    if (!isAbsolute3(path))
       throw new Error(`TeX distribution path ${variable} is not absolute.`);
     try {
-      distributionRoots.push(await realpath2(path));
+      distributionRoots.push(await realpath3(path));
     } catch (error) {
       if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
         throw error;
@@ -2150,7 +2705,7 @@ async function observePortableLatex(input) {
   if (distributionRoots.length === 0)
     throw new Error("TeX distribution resources are unavailable.");
   const configurations = await Promise.all(
-    (await command2("kpsewhich", ["-all", "texmf.cnf"])).trim().split(/\r?\n/u).filter(Boolean).map((path) => realpath2(path))
+    (await command2("kpsewhich", ["-all", "texmf.cnf"])).trim().split(/\r?\n/u).filter(Boolean).map((path) => realpath3(path))
   );
   await command2("latexmk", [
     "-norc",
@@ -2163,19 +2718,19 @@ async function observePortableLatex(input) {
     "-auxdir=aux",
     `./${filename2}`
   ]);
-  const recorder = await (input.readRecorder ?? readFile5)(
-    join2(root, "aux", filename2.replace(/\.tex$/u, ".fls"))
+  const recorder = await (input.readRecorder ?? readFile6)(
+    join4(root, "aux", filename2.replace(/\.tex$/u, ".fls"))
   );
   const recordedPaths = new TextDecoder("utf-8", {
     fatal: true,
     ignoreBOM: true
   }).decode(recorder);
-  const buildRoot = await realpath2(root);
-  const source = await realpath2(join2(root, filename2));
+  const buildRoot = await realpath3(root);
+  const source = await realpath3(join4(root, filename2));
   const inputs = /* @__PURE__ */ new Set();
   for (const line of recordedPaths.split(/\r?\n/u)) {
     if (!line.startsWith("INPUT ")) continue;
-    const input2 = await realpath2(resolve2(root, line.slice(6)));
+    const input2 = await realpath3(resolve2(root, line.slice(6)));
     inputs.add(input2);
     if (!within(buildRoot, input2) && !distributionRoots.some((directory) => within(directory, input2)) && !configurations.includes(input2))
       throw new Error(
@@ -2193,71 +2748,18 @@ async function observePortableLatex(input) {
   };
 }
 function within(directory, path) {
-  const suffix = relative2(directory, path);
-  return suffix === "" || !isAbsolute2(suffix) && suffix !== ".." && !suffix.startsWith(`..${sep2}`);
-}
-
-// src/cheatsheet/toolchain.ts
-import { accessSync, constants } from "node:fs";
-import { homedir } from "node:os";
-import { delimiter, join as join3 } from "node:path";
-var cheatsheetExecutables = [
-  "latexmk",
-  "kpsewhich",
-  "pdfinfo",
-  "pdffonts",
-  "pdftotext",
-  "pdftoppm",
-  "pdftohtml"
-];
-function cheatsheetExecutablePath(env = process.env) {
-  if (env.ACADEMIC_OS_TOOL_PATH !== void 0) return env.ACADEMIC_OS_TOOL_PATH;
-  const dependencies = join3(
-    homedir(),
-    ".cache/codex-runtimes/codex-primary-runtime/dependencies"
-  );
-  return [
-    ...new Set(
-      [
-        ...(env.PATH ?? "").split(delimiter),
-        ...process.platform === "darwin" ? ["/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"] : [],
-        join3(dependencies, "bin/override"),
-        join3(dependencies, "bin/fallback"),
-        join3(dependencies, "native/poppler/poppler/bin"),
-        join3(homedir(), "Library/TinyTeX/bin/universal-darwin"),
-        join3(homedir(), ".TinyTeX/bin/universal-darwin")
-      ].filter(Boolean)
-    )
-  ].join(delimiter);
-}
-function findCheatsheetExecutable(executable, env = process.env) {
-  for (const directory of cheatsheetExecutablePath(env).split(delimiter).filter(Boolean)) {
-    const path = join3(directory, executable);
-    try {
-      accessSync(path, constants.X_OK);
-      return path;
-    } catch {
-    }
-  }
-  return void 0;
-}
-function requireCheatsheetExecutable(executable) {
-  const path = findCheatsheetExecutable(executable);
-  if (path === void 0)
-    throw new Error(
-      `Missing cheatsheet executable: ${executable}. Set PATH or ACADEMIC_OS_TOOL_PATH to the complete TeX/Poppler toolchain.`
-    );
-  return path;
+  const suffix = relative3(directory, path);
+  return suffix === "" || !isAbsolute3(suffix) && suffix !== ".." && !suffix.startsWith(`..${sep3}`);
 }
 
 // src/cheatsheet/portable-build.ts
-var run = promisify(execFile);
+var run2 = promisify2(execFile2);
 async function compilePortableSource(root, filename2) {
   const evidence = await observePortableLatex({
     root,
     filename: filename2,
     toolPath: cheatsheetExecutablePath(),
-    command: async ({ tool, args, cwd, env }) => (await run(requireCheatsheetExecutable(tool), args, {
+    command: async ({ tool, args, cwd, env }) => (await run2(requireCheatsheetExecutable(tool), args, {
       cwd,
       env,
       encoding: "utf8",
@@ -2268,8 +2770,8 @@ async function compilePortableSource(root, filename2) {
 }
 
 // src/cheatsheet/retained-build.ts
-import { copyFile, readFile as readFile6, writeFile } from "node:fs/promises";
-import { join as join4 } from "node:path";
+import { copyFile, readFile as readFile7, writeFile as writeFile2 } from "node:fs/promises";
+import { join as join5 } from "node:path";
 async function joinWorkspaceJobs(jobs) {
   try {
     return await Promise.all(jobs);
@@ -2280,9 +2782,9 @@ async function joinWorkspaceJobs(jobs) {
 }
 async function retainCheatsheetBuild(input) {
   const copy = async (from, path, expectedSha256) => {
-    const destination = join4(input.destination, path);
+    const destination = join5(input.destination, path);
     await copyFile(from, destination);
-    const sha2562 = sha256Bytes(await readFile6(destination));
+    const sha2562 = sha256Bytes(await readFile7(destination));
     if (expectedSha256 !== void 0 && sha2562 !== expectedSha256)
       throw new Error(
         `Retained render ${path} differs from its observed SHA-256.`
@@ -2290,7 +2792,7 @@ async function retainCheatsheetBuild(input) {
     return { path, sha256: sha2562 };
   };
   const save = async (body, path) => {
-    await writeFile(join4(input.destination, path), body, { flag: "wx" });
+    await writeFile2(join5(input.destination, path), body, { flag: "wx" });
     return { path, sha256: sha256Bytes(Buffer.from(body, "utf8")) };
   };
   const copyRenders = (renders, prefix) => joinWorkspaceJobs(
@@ -2610,9 +3112,9 @@ function assertCheatsheetParagraphStructure(source) {
 }
 
 // src/cheatsheet/portable-release.ts
-var run2 = promisify2(execFile2);
+var run3 = promisify3(execFile3);
 async function command(executable, arguments_, cwd) {
-  const result = await run2(
+  const result = await run3(
     requireCheatsheetExecutable(executable),
     arguments_,
     {
@@ -2684,28 +3186,28 @@ function numberedRenderPaths(names, root, prefix, extension, pageCount) {
     throw new Error(
       `Incomplete ${prefix} render: expected pages 1 through ${pageCount}.`
     );
-  return numbered.map(({ name }) => join5(root, name));
+  return numbered.map(({ name }) => join6(root, name));
 }
 function readRenderedPages(paths) {
   return joinWorkspaceJobs(
     paths.map(async (path, index) => ({
       page: index + 1,
       path,
-      sha256: sha256Bytes(await readFile7(path))
+      sha256: sha256Bytes(await readFile8(path))
     }))
   );
 }
-async function assertRenderedColor(root, pdf, pageCount, layout) {
-  await command("pdftoppm", ["-r", "90", pdf, "color-proof"], root);
+async function verifyRenderedBody(root, pdf, pageCount, layout, checkDenseInteriors) {
+  await command("pdftoppm", ["-r", "90", pdf, "body-proof"], root);
   const paths = numberedRenderPaths(
     await readdir2(root),
     root,
-    "color-proof",
+    "body-proof",
     "ppm",
     pageCount
   );
   for (const [index, path] of paths.entries()) {
-    const raster = await readFile7(path);
+    const raster = await readFile8(path);
     const header = /^P6\n(\d+) (\d+)\n255\n/u.exec(
       raster.subarray(0, 64).toString("ascii")
     );
@@ -2713,8 +3215,15 @@ async function assertRenderedColor(root, pdf, pageCount, layout) {
     const height = Number(header?.[2]);
     const start = header?.[0].length ?? 0;
     if (!header || width < 1 || height < 1 || raster.length !== start + width * height * 3) {
-      throw new Error(`Invalid color render for PDF page ${index + 1}.`);
+      throw new Error(`Invalid body render for PDF page ${index + 1}.`);
     }
+    if (checkDenseInteriors)
+      assertDenseColumnInteriors(
+        raster.subarray(start),
+        width,
+        height,
+        index + 1
+      );
     const top = Math.round((layout?.marginsMm.top ?? 0) * height / 297);
     const bottom = height - Math.round((layout?.marginsMm.bottom ?? 0) * height / 297);
     const left = Math.round((layout?.marginsMm.left ?? 0) * width / 210);
@@ -2751,35 +3260,35 @@ async function verifyPortableCheatsheetRelease(input) {
     throw new Error("Release source uses hidden geometric scaling.");
   }
   if (input.evidenceDestination !== void 0)
-    await mkdir(input.evidenceDestination);
-  const workspace = await mkdtemp(join5(tmpdir(), "cheatsheet-portable-"));
+    await mkdir2(input.evidenceDestination);
+  const workspace = await mkdtemp(join6(tmpdir(), "cheatsheet-portable-"));
   try {
-    const buildRoot = join5(workspace, "build");
-    const referenceRoot = join5(workspace, "reference");
-    const renderRoot = join5(workspace, "renders");
-    const texName = basename(input.filename);
+    const buildRoot = join6(workspace, "build");
+    const referenceRoot = join6(workspace, "reference");
+    const renderRoot = join6(workspace, "renders");
+    const texName = basename2(input.filename);
     if (!texName.endsWith(".tex")) {
       throw new Error("Release filename must end in .tex.");
     }
     const builtPdfName = texName.replace(/\.tex$/u, ".pdf");
     await joinWorkspaceJobs([
-      mkdir(join5(buildRoot, "aux"), { recursive: true }),
-      mkdir(referenceRoot),
-      mkdir(renderRoot)
+      mkdir2(join6(buildRoot, "aux"), { recursive: true }),
+      mkdir2(referenceRoot),
+      mkdir2(renderRoot)
     ]);
-    const referencePdf = join5(referenceRoot, "released.pdf");
+    const referencePdf = join6(referenceRoot, "released.pdf");
     await joinWorkspaceJobs([
-      writeFile2(join5(buildRoot, texName), input.source, "utf8"),
-      writeFile2(referencePdf, input.releasedPdf)
+      writeFile3(join6(buildRoot, texName), input.source, "utf8"),
+      writeFile3(referencePdf, input.releasedPdf)
     ]);
     const recordedInputs = await compilePortableSource(buildRoot, texName);
-    const latexLog = await readFile7(
-      join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+    const latexLog = await readFile8(
+      join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       "utf8"
     );
     if ((input.requiredLabels?.length ?? 0) > 0) {
-      const auxiliary = await readFile7(
-        join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+      const auxiliary = await readFile8(
+        join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
         "utf8"
       );
       const compiledLabels = new Set(
@@ -2826,7 +3335,7 @@ async function verifyPortableCheatsheetRelease(input) {
           "Isolated build must declare a native size within its layout constraints."
         );
     }
-    const builtPdf = join5(buildRoot, builtPdfName);
+    const builtPdf = join6(buildRoot, builtPdfName);
     const fontXml = await command(
       "pdftohtml",
       [
@@ -2947,22 +3456,24 @@ async function verifyPortableCheatsheetRelease(input) {
     if (!textMatches || !rendersMatch) {
       throw new Error("Released PDF does not match the isolated source build.");
     }
+    const checkDenseInteriors = filledColumns !== void 0 && template.status === "canonical";
     if (input.constraints.color === "color") {
-      await assertRenderedColor(
+      await verifyRenderedBody(
         renderRoot,
         referencePdf,
         pageCount,
-        input.constraints.layout
+        input.constraints.layout,
+        checkDenseInteriors
       );
     }
-    const builtPdfBytes = await readFile7(builtPdf);
+    const builtPdfBytes = await readFile8(builtPdf);
     const buildEvidence = input.evidenceDestination === void 0 ? void 0 : await retainCheatsheetBuild({
       destination: input.evidenceDestination,
-      source: join5(buildRoot, texName),
+      source: join6(buildRoot, texName),
       pdf: builtPdf,
       releasedPdf: referencePdf,
-      aux: join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
-      log: join5(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
+      aux: join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".aux")),
+      log: join6(buildRoot, "aux", texName.replace(/\.tex$/u, ".log")),
       pdfInfo: pdfinfo,
       fontXml,
       fullXml,
@@ -2982,6 +3493,9 @@ async function verifyPortableCheatsheetRelease(input) {
         ...filledColumns === void 0 ? [] : [
           `${filledColumns} dense columns fill both edges within ${denseColumnEdgeToleranceMm} mm`
         ],
+        ...checkDenseInteriors ? [
+          `${filledColumns} dense column interiors checked at 90 dpi for blank bands over ${denseInternalBandLimitMm.toFixed(1)} mm`
+        ] : [],
         template.status === "canonical" ? `canonical template ${template.id} SHA-256 ${template.sha256}` : "Historical compatibility: canonical-template adoption is not established",
         `isolated ${texName} compiled`,
         `${recordedInputs} recorded inputs confined to the release workspace and installed TeX distribution`,
@@ -3000,8 +3514,8 @@ async function verifyPortableCheatsheetRelease(input) {
       ]
     };
     if (input.evidenceDestination !== void 0)
-      await writeFile2(
-        join5(input.evidenceDestination, "verification.json"),
+      await writeFile3(
+        join6(input.evidenceDestination, "verification.json"),
         `${JSON.stringify(verification, null, 2)}
 `,
         { flag: "wx" }
@@ -3009,8 +3523,8 @@ async function verifyPortableCheatsheetRelease(input) {
     return verification;
   } catch (error) {
     if (input.evidenceDestination !== void 0)
-      await writeFile2(
-        join5(input.evidenceDestination, "failure.json"),
+      await writeFile3(
+        join6(input.evidenceDestination, "failure.json"),
         JSON.stringify({
           error: error instanceof Error ? error.message : String(error)
         }),
@@ -3025,8 +3539,8 @@ async function verifyPortableCheatsheetRelease(input) {
 // src/cheatsheet/prepare.ts
 import { createHash as createHash2 } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat as lstat2, opendir, realpath as realpath3 } from "node:fs/promises";
-import { extname, join as join6, posix } from "node:path";
+import { lstat as lstat2, opendir, realpath as realpath4 } from "node:fs/promises";
+import { extname, join as join7, posix } from "node:path";
 
 // src/contract/pinned-documents.ts
 var pinnedDocumentPaths = {
@@ -3074,7 +3588,7 @@ var moduleControlPaths = {
 };
 
 // src/conformance/definition-shape.ts
-import { isAbsolute as isAbsolute3, win32 } from "node:path";
+import { isAbsolute as isAbsolute4, win32 } from "node:path";
 
 // src/tasks/do-date.ts
 function isDoDate(value) {
@@ -3306,7 +3820,7 @@ function undeclaredFields(value, location, allowed) {
 }
 function validatePortableValues(value, location = "Definition") {
   if (typeof value === "string") {
-    return isAbsolute3(value) || win32.isAbsolute(value) || value.startsWith("~/") ? [
+    return isAbsolute4(value) || win32.isAbsolute(value) || value.startsWith("~/") ? [
       `${location} contains absolute personal path ${JSON.stringify(value)}.`
     ] : [];
   }
@@ -4299,11 +4813,11 @@ var sourceExtensions = /* @__PURE__ */ new Set([
   ".zip"
 ]);
 async function inventorySources(moduleRoot, mapped) {
-  const root = await realpath3(moduleRoot);
+  const root = await realpath4(moduleRoot);
   const unmappedFiles = [];
   const gaps = [];
   async function visit(relativePath) {
-    const path = join6(root, relativePath);
+    const path = join7(root, relativePath);
     try {
       if (!(await lstat2(path)).isDirectory()) {
         gaps.push(relativePath);
@@ -4311,12 +4825,12 @@ async function inventorySources(moduleRoot, mapped) {
       }
       for await (const entry of await opendir(path)) {
         if (entry.name.startsWith(".")) continue;
-        const relative4 = posix.join(relativePath, entry.name);
-        if (relative4 === "70 Learning/templates") continue;
-        if (entry.isDirectory()) await visit(relative4);
-        else if (entry.isSymbolicLink()) gaps.push(relative4);
-        else if (entry.isFile() && !mapped.has(relative4) && sourceExtensions.has(extname(entry.name).toLowerCase())) {
-          unmappedFiles.push(relative4);
+        const relative5 = posix.join(relativePath, entry.name);
+        if (relative5 === "70 Learning/templates") continue;
+        if (entry.isDirectory()) await visit(relative5);
+        else if (entry.isSymbolicLink()) gaps.push(relative5);
+        else if (entry.isFile() && !mapped.has(relative5) && sourceExtensions.has(extname(entry.name).toLowerCase())) {
+          unmappedFiles.push(relative5);
         }
       }
     } catch {
@@ -4402,20 +4916,32 @@ async function prepareCheatsheet(input) {
   const assessments = (exactMatches.length > 0 ? exactMatches : rows.slice(2).filter((row) => componentName(row).includes(requested))).map(
     (row) => Object.fromEntries(header.map((key, index) => [key, row[index] ?? ""]))
   );
+  const unknownAssessmentFields = new Set(
+    assessments.flatMap(
+      (row) => Object.entries(row).filter(
+        ([field, cell]) => /\bunknown\b/iu.test(cell) && !(field === "Weight" && /^unknown$/iu.test(cell.trim()))
+      ).map(([field]) => field)
+    )
+  );
   const unresolved = [
     ...controlFindings.filter(({ status }) => status !== "pass" && status !== "not-applicable").map(({ ruleId, evidence }) => `${ruleId}: ${evidence}`),
     ...assessments.length === 1 ? [] : [
       `Assessment request matches ${assessments.length} Profile rows; select the assessment.`
     ],
-    ...assessments.some(
-      (row) => Object.values(row).some((cell) => /\bunknown\b/iu.test(cell))
-    ) ? [
-      "Assessment has explicit unknown facts; resolve those affecting scope or exam constraints."
+    ...unknownAssessmentFields.size > 0 ? [
+      `Assessment has unknown facts in ${[...unknownAssessmentFields].join(", ")}; resolve those affecting scope or exam constraints.`
     ] : [],
     ...observed.unresolved
   ];
   return {
     status: unresolved.length > 0 ? "needs-choice" : "context-discovered",
+    unresolved,
+    advisories: [
+      ...assessments.some(
+        ({ Weight }) => /^unknown$/iu.test(Weight?.trim() ?? "")
+      ) ? ["Assessment Weight is unknown."] : [],
+      ...observed.advisories
+    ],
     module: identity,
     assessmentRequest: input.assessment,
     assessments,
@@ -4431,7 +4957,6 @@ async function prepareCheatsheet(input) {
     },
     candidates,
     inventory: observed.inventory,
-    unresolved,
     limits: [...preparationLimits]
   };
 }
@@ -4442,6 +4967,11 @@ var preparationLimits = [
 ];
 async function observeSources(moduleRoot, candidates, controlPaths) {
   const digests = /* @__PURE__ */ new Map();
+  const nonHistoricalPaths = new Set(
+    candidates.filter(({ historicalReference }) => !historicalReference).map(({ path }) => path)
+  );
+  const unavailable = /* @__PURE__ */ new Set();
+  const historicalGaps = /* @__PURE__ */ new Set();
   for (const candidate of candidates) {
     try {
       let digest2 = digests.get(candidate.path);
@@ -4456,6 +4986,11 @@ async function observeSources(moduleRoot, candidates, controlPaths) {
       candidate.availability = "observed";
     } catch (error) {
       candidate.reason = error instanceof Error ? error.message : String(error);
+      if (candidate.historicalReference && !nonHistoricalPaths.has(candidate.path) && error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "EACCES" || error.code === "EPERM")) {
+        historicalGaps.add(candidate.path);
+      } else {
+        unavailable.add(candidate.path);
+      }
     }
   }
   const inventory = await inventorySources(
@@ -4464,11 +4999,15 @@ async function observeSources(moduleRoot, candidates, controlPaths) {
   );
   const unresolved = [
     ...candidates.length === 0 ? ["Source Map has no candidate sources."] : [],
-    ...candidates.some(({ availability }) => availability === "unavailable") ? [
-      "Some mapped sources are unreadable; resolve required-source gaps before authoring."
-    ] : []
+    ...[...unavailable].map(
+      (path) => `Mapped source unavailable: ${path}. Resolve if required for the assessment.`
+    ),
+    ...unavailable.size === 0 && historicalGaps.size > 0 && digests.size === 0 ? ["Source Map has no readable candidate sources."] : []
   ];
-  return { inventory, unresolved };
+  const advisories = [...historicalGaps].map(
+    (path) => `Historical reference unavailable: ${path}.`
+  );
+  return { inventory, unresolved, advisories };
 }
 function declaredCandidates({
   unit,
@@ -4492,7 +5031,8 @@ function declaredCandidates({
           path,
           locator: "whole file",
           role,
-          missing: []
+          missing: [],
+          ...role === "historical_reference" ? { historicalReference: true } : {}
         }));
       case "tutorials":
         return source.tutorials.flatMap(
@@ -4726,16 +5266,16 @@ function formatCheatsheetReferences(input) {
 
 // src/cheatsheet/review-package.ts
 import { randomUUID } from "node:crypto";
-import { lstat as lstat4, mkdir as mkdir4, readFile as readFile10, rm as rm2, writeFile as writeFile4 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname5, join as join8 } from "node:path";
+import { lstat as lstat4, mkdir as mkdir5, readFile as readFile11, rm as rm2, writeFile as writeFile5 } from "node:fs/promises";
+import { basename as basename4, dirname as dirname6, join as join9 } from "node:path";
 
 // src/cheatsheet/package-publication.ts
-import { mkdir as mkdir3, readFile as readFile9, readdir as readdir3, realpath as realpath4 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname4, join as join7, resolve as resolve4 } from "node:path";
+import { mkdir as mkdir4, readFile as readFile10, readdir as readdir3, realpath as realpath5 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname5, join as join8, resolve as resolve4 } from "node:path";
 
 // src/mounted/seed-file.ts
-import { lstat as lstat3, mkdir as mkdir2, readFile as readFile8, writeFile as writeFile3 } from "node:fs/promises";
-import { dirname as dirname3, isAbsolute as isAbsolute4, relative as relative3, resolve as resolve3 } from "node:path";
+import { lstat as lstat3, mkdir as mkdir3, readFile as readFile9, writeFile as writeFile4 } from "node:fs/promises";
+import { dirname as dirname4, isAbsolute as isAbsolute5, relative as relative4, resolve as resolve3 } from "node:path";
 
 // src/operational-error.ts
 var OperationalError = class extends Error {
@@ -4774,19 +5314,19 @@ function isCanonicalBase64(source) {
 }
 
 // src/mounted/ensure-materialized.ts
-import { execFile as execFile3 } from "node:child_process";
-import { promisify as promisify3 } from "node:util";
-var executeFile = promisify3(execFile3);
+import { execFile as execFile4 } from "node:child_process";
+import { promisify as promisify4 } from "node:util";
+var executeFile = promisify4(execFile4);
 
 // src/mounted/seed-file.ts
 async function createSeedOperation(root, operation) {
   const path = containedSeedPath(root, operation.path);
   if (operation.kind === "directory") {
-    await mkdir2(path);
+    await mkdir3(path);
     return;
   }
-  await mkdir2(dirname3(path), { recursive: true });
-  await writeFile3(path, seedFileBytes(operation), { flag: "wx" });
+  await mkdir3(dirname4(path), { recursive: true });
+  await writeFile4(path, seedFileBytes(operation), { flag: "wx" });
 }
 async function optionalLstat(path) {
   try {
@@ -4798,8 +5338,8 @@ async function optionalLstat(path) {
 }
 function containedSeedPath(root, operationPath) {
   const candidate = resolve3(root, operationPath);
-  const pathFromRoot = relative3(root, candidate);
-  if (pathFromRoot === "" || pathFromRoot === ".." || pathFromRoot.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) || isAbsolute4(pathFromRoot)) {
+  const pathFromRoot = relative4(root, candidate);
+  if (pathFromRoot === "" || pathFromRoot === ".." || pathFromRoot.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) || isAbsolute5(pathFromRoot)) {
     throw new OperationalError(
       "out-of-root",
       `Seed operation escapes its target root: ${operationPath}.`
@@ -4814,8 +5354,8 @@ function isNodeError(error) {
 // src/cheatsheet/package-publication.ts
 async function publishCheatsheetPackage(staging, destination, checkpoint) {
   const requested = resolve4(destination);
-  const root = join7(await realpath4(dirname4(requested)), basename2(requested));
-  await mkdir3(root);
+  const root = join8(await realpath5(dirname5(requested)), basename3(requested));
+  await mkdir4(root);
   const identities = /* @__PURE__ */ new Map();
   try {
     const claim = await recordDirectoryIdentity(root, identities);
@@ -4841,7 +5381,7 @@ async function publishCheatsheetPackage(staging, destination, checkpoint) {
   }
 }
 async function copyTree(staging, destination, path, identities) {
-  for (const entry of (await readdir3(join7(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of (await readdir3(join8(staging, path), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
     const child = path === "" ? entry.name : `${path}/${entry.name}`;
     await verifyDirectories(identities);
     let operation;
@@ -4850,7 +5390,7 @@ async function copyTree(staging, destination, path, identities) {
       operation = {
         kind: "file",
         path: child,
-        contentsBase64: (await readFile9(join7(staging, child))).toString(
+        contentsBase64: (await readFile10(join8(staging, child))).toString(
           "base64"
         )
       };
@@ -4859,7 +5399,7 @@ async function copyTree(staging, destination, path, identities) {
     await verifyDirectories(identities);
     await createSeedOperation(destination, operation);
     if (operation.kind === "directory") {
-      await recordDirectoryIdentity(join7(destination, child), identities);
+      await recordDirectoryIdentity(join8(destination, child), identities);
       await copyTree(staging, destination, child, identities);
     }
     await verifyDirectories(identities);
@@ -4867,7 +5407,7 @@ async function copyTree(staging, destination, path, identities) {
 }
 async function recordDirectoryIdentity(path, identities) {
   const metadata = await optionalLstat(path);
-  if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || await realpath4(path) !== path)
+  if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || await realpath5(path) !== path)
     throw new Error(
       "Package directory identity is unavailable or traverses a symbolic link."
     );
@@ -4878,7 +5418,7 @@ async function recordDirectoryIdentity(path, identities) {
 async function verifyDirectories(identities) {
   for (const [path, expected] of identities) {
     const metadata = await optionalLstat(path);
-    if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || metadata.dev !== expected.device || metadata.ino !== expected.inode || await realpath4(path) !== path)
+    if (metadata === void 0 || !metadata.isDirectory() || metadata.isSymbolicLink() || metadata.dev !== expected.device || metadata.ino !== expected.inode || await realpath5(path) !== path)
       throw new Error(
         "Package directory identity changed; publication refused."
       );
@@ -4887,11 +5427,11 @@ async function verifyDirectories(identities) {
 
 // src/cheatsheet/review-package.ts
 async function addFile(input) {
-  const destination = join8(input.root, input.path);
-  await mkdir4(dirname5(destination), { recursive: true });
-  await writeFile4(destination, input.bytes);
+  const destination = join9(input.root, input.path);
+  await mkdir5(dirname6(destination), { recursive: true });
+  await writeFile5(destination, input.bytes);
   input.checksums.push(
-    `${sha256Bytes(await readFile10(destination))}  ${input.path}`
+    `${sha256Bytes(await readFile11(destination))}  ${input.path}`
   );
 }
 async function verifyChecksums(root, checksums) {
@@ -4899,7 +5439,7 @@ async function verifyChecksums(root, checksums) {
     const separator = line.indexOf("  ");
     const expected = line.slice(0, separator);
     const path = line.slice(separator + 2);
-    if (sha256Bytes(await readFile10(join8(root, path))) !== expected) {
+    if (sha256Bytes(await readFile11(join9(root, path))) !== expected) {
       throw new Error(`Packaged checksum failed for ${path}.`);
     }
   }
@@ -4917,14 +5457,14 @@ async function createCheatsheetReviewPackage(input) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const parent = dirname5(input.destination);
-  await mkdir4(parent, { recursive: true });
-  const staging = join8(parent, `.cheatsheet-review-${randomUUID()}`);
-  await mkdir4(staging);
+  const parent = dirname6(input.destination);
+  await mkdir5(parent, { recursive: true });
+  const staging = join9(parent, `.cheatsheet-review-${randomUUID()}`);
+  await mkdir5(staging);
   try {
     const checksums = [];
-    const texName = basename3(evidence.manifest.artifact.releaseTex);
-    const pdfName = basename3(evidence.manifest.artifact.releasePdf);
+    const texName = basename4(evidence.manifest.artifact.releaseTex);
+    const pdfName = basename4(evidence.manifest.artifact.releasePdf);
     await addFile({
       root: staging,
       path: texName,
@@ -4953,12 +5493,12 @@ async function createCheatsheetReviewPackage(input) {
     const sourceFiles = [];
     const sourceProvenance = [];
     for (const [index, source] of evidence.manifest.sources.entries()) {
-      const bytes = await readFile10(
+      const bytes = await readFile11(
         await resolveModuleFile(input.moduleRoot, source.path)
       );
       if (sha256Bytes(bytes) !== source.sha256)
         throw new Error(`${source.path} changed before packaging.`);
-      const packagedPath = `evidence/sources/${String(index + 1).padStart(4, "0")}/${basename3(source.path)}`;
+      const packagedPath = `evidence/sources/${String(index + 1).padStart(4, "0")}/${basename4(source.path)}`;
       await addFile({ root: staging, path: packagedPath, bytes, checksums });
       sourceFiles.push(packagedPath);
       sourceProvenance.push({ ...source, packagedPath });
@@ -4976,7 +5516,7 @@ async function createCheatsheetReviewPackage(input) {
           evidence.manifest.artifact.support.length + 1
         );
         const bundlePath = `authoring/${relativeFragment}`;
-        const bytes = await readFile10(
+        const bytes = await readFile11(
           await resolveModuleFile(input.moduleRoot, fragment.path)
         );
         if (sha256Bytes(bytes) !== fragment.sha256) {
@@ -5000,12 +5540,12 @@ async function createCheatsheetReviewPackage(input) {
         construction.recipe,
         ...construction.inputs
       ].entries()) {
-        const bytes = await readFile10(
+        const bytes = await readFile11(
           await resolveModuleFile(input.moduleRoot, inputFile.path)
         );
         if (sha256Bytes(bytes) !== inputFile.sha256)
           throw new Error(`${inputFile.path} changed before packaging.`);
-        const packagedPath = `construction/${String(index).padStart(4, "0")}/${basename3(inputFile.path)}`;
+        const packagedPath = `construction/${String(index).padStart(4, "0")}/${basename4(inputFile.path)}`;
         await addFile({ root: staging, path: packagedPath, bytes, checksums });
         authoringFiles.push(packagedPath);
         packagedInputs.push({
@@ -5027,10 +5567,10 @@ async function createCheatsheetReviewPackage(input) {
     const verification = await verifyPortableCheatsheetRelease({
       requireCanonicalTemplate: input.requireCanonicalTemplate ?? true,
       source: decodeCheatsheetText(
-        await readFile10(join8(staging, texName)),
+        await readFile11(join9(staging, texName)),
         texName
       ),
-      releasedPdf: await readFile10(join8(staging, pdfName)),
+      releasedPdf: await readFile11(join9(staging, pdfName)),
       filename: texName,
       constraints: evidence.manifest.constraints,
       requiredLabels: evidence.coverage.flatMap(
@@ -5046,15 +5586,15 @@ async function createCheatsheetReviewPackage(input) {
       checksums
     });
     checksums.sort();
-    await writeFile4(
-      join8(staging, "SHA256SUMS"),
+    await writeFile5(
+      join9(staging, "SHA256SUMS"),
       `${checksums.join("\n")}
 `,
       "utf8"
     );
     await verifyChecksums(staging, checksums);
-    await writeFile4(
-      join8(staging, "README.md"),
+    await writeFile5(
+      join9(staging, "README.md"),
       `# Cheatsheet review package
 
 This exact package passed isolated compilation and release comparison. Recompile its single dependency-free top-level release source from this directory:
@@ -5099,6 +5639,7 @@ var usage = `Usage:
   cheatsheet-tool template --mode dense|open-book
   cheatsheet-tool doctor
   cheatsheet-tool prepare --module-root <absolute-path> --module-code <code> --assessment <name>
+  cheatsheet-tool locate --module-root <absolute-path> (--manifest <module-relative-path> | --pdf <module-relative-pdf> --pdf-sha256 <digest>) --query <printed-label> [--crop-directory <new-external-scratch-directory> [--crop-context page]]
   cheatsheet-tool audit --module-root <absolute-path> --manifest <module-relative-path> [--template canonical|historical]
   cheatsheet-tool fit --module-root <absolute-path> --manifest <module-relative-path> --measurements <json-path>
   cheatsheet-tool verify --module-root <absolute-path> --manifest <module-relative-path> [--evidence-directory <new-module-relative-support-directory>] [--template canonical|historical]
@@ -5116,6 +5657,15 @@ var inputSchema = {
     doctor: [],
     template: ["--mode"],
     prepare: ["--module-root", "--module-code", "--assessment"],
+    locate: [
+      "--module-root",
+      "--manifest",
+      "--pdf",
+      "--pdf-sha256",
+      "--query",
+      "--crop-directory",
+      "--crop-context"
+    ],
     audit: ["--module-root", "--manifest", "--template"],
     fit: ["--module-root", "--manifest", "--measurements"],
     verify: [
@@ -5188,14 +5738,14 @@ var inputSchema = {
   measurements: cheatsheetMeasurementSchema
 };
 async function doctor() {
-  const run3 = promisify4(execFile4);
+  const run4 = promisify5(execFile5);
   const executables = await Promise.all(
     cheatsheetExecutables.map(async (name) => {
       const path = findCheatsheetExecutable(name);
       if (path === void 0) return { name, status: "missing" };
       try {
         const arguments_ = name === "latexmk" ? ["-norc", "-version"] : name === "kpsewhich" ? ["--version"] : ["-v"];
-        const result = await run3(path, arguments_, {
+        const result = await run4(path, arguments_, {
           encoding: "utf8",
           timeout: 15e3,
           env: { ...process.env, PATH: cheatsheetExecutablePath() }
@@ -5225,7 +5775,7 @@ async function doctor() {
   };
   const ready = nodeReady && executables.every(({ status }) => status === "available");
   process.stdout.write(
-    `${JSON.stringify({ schemaVersion: 1, status: ready ? "ready" : "incomplete", entrypointSha256: sha256Bytes(await readFile11(fileURLToPath(import.meta.url))), node, executables }, null, 2)}
+    `${JSON.stringify({ schemaVersion: 1, status: ready ? "ready" : "incomplete", entrypointSha256: sha256Bytes(await readFile12(fileURLToPath(import.meta.url))), node, executables }, null, 2)}
 `
   );
   if (!ready) process.exitCode = 2;
@@ -5253,7 +5803,7 @@ async function main() {
   const [operation, ...rest] = process.argv.slice(2);
   if (operation === "schema" && rest.length === 0) {
     process.stdout.write(
-      `${JSON.stringify({ ...inputSchema, entrypointSha256: sha256Bytes(await readFile11(fileURLToPath(import.meta.url))) }, null, 2)}
+      `${JSON.stringify({ ...inputSchema, entrypointSha256: sha256Bytes(await readFile12(fileURLToPath(import.meta.url))) }, null, 2)}
 `
     );
     return;
@@ -5262,7 +5812,7 @@ async function main() {
     await doctor();
     return;
   }
-  if (operation !== "template" && operation !== "prepare" && operation !== "audit" && operation !== "fit" && operation !== "verify" && operation !== "present-references" && operation !== "preservation" && operation !== "regeneration-check" && operation !== "package-review") {
+  if (operation !== "template" && operation !== "prepare" && operation !== "locate" && operation !== "audit" && operation !== "fit" && operation !== "verify" && operation !== "present-references" && operation !== "preservation" && operation !== "regeneration-check" && operation !== "package-review") {
     throw new Error(usage);
   }
   const parsed = flags(rest);
@@ -5294,6 +5844,27 @@ async function main() {
     process.stdout.write(`${JSON.stringify(result2, null, 2)}
 `);
     if (result2.status === "needs-choice") process.exitCode = 2;
+    return;
+  }
+  if (operation === "locate") {
+    const manifestPath2 = parsed.get("--manifest");
+    const pdfPath = parsed.get("--pdf");
+    const pdfSha256 = parsed.get("--pdf-sha256");
+    const cropDirectory = parsed.get("--crop-directory");
+    const cropContext = parsed.get("--crop-context");
+    if (cropContext !== void 0 && cropContext !== "page")
+      throw new Error("--crop-context must be page.");
+    const result2 = await locateCheatsheet({
+      moduleRoot,
+      query: requiredFlag(parsed, "--query"),
+      ...manifestPath2 === void 0 ? {} : { manifestPath: manifestPath2 },
+      ...pdfPath === void 0 ? {} : { pdfPath },
+      ...pdfSha256 === void 0 ? {} : { pdfSha256 },
+      ...cropDirectory === void 0 ? {} : { cropDirectory },
+      ...cropContext === void 0 ? {} : { cropContext }
+    });
+    process.stdout.write(`${JSON.stringify(result2, null, 2)}
+`);
     return;
   }
   if (operation === "present-references") {

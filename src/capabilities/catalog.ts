@@ -805,6 +805,29 @@ export function capabilityIndex(actionId?: string) {
     });
   }
   actions.push({
+    id: "cheatsheet locate",
+    surface: "cheatsheet",
+    invocation:
+      "node skills/cheatsheet/scripts/cheatsheet-tool.mjs locate (see schema for arguments)",
+    prerequisites: [
+      "Node.js 24 or later and the installed cheatsheet helper",
+      "pdfinfo and pdftotext, plus pdftoppm for PNGs",
+      "synthetic fixture or explicitly authorized Module",
+    ],
+    reads: ["PDF at expected SHA-256 and optional release manifest"],
+    writes: [
+      "optional exclusive crop in new explicitly supplied external scratch directory",
+    ],
+    riskFlags: ["academic-content"],
+    preview: null,
+    implementation: "src/cheatsheet/locate.ts",
+    tests: ["test/cheatsheet/locate.test.ts"],
+    status: "supported",
+    health: "not-observed",
+    result:
+      "JSON; extracted-text matches with page and available column. Review the printed method in the source PDF.",
+  });
+  actions.push({
     id: "academic_finish",
     surface: "mcp",
     invocation: "MCP tools/call academic_finish with request_json",

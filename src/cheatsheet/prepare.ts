@@ -30,6 +30,7 @@ export type CheatsheetCandidate = (
   role: string;
   missing: string[];
   availability: "observed" | "unavailable";
+  historicalReference?: true;
   sha256?: string;
   reason?: string;
 };
@@ -185,6 +186,17 @@ export async function prepareCheatsheet(input: {
   ).map((row) =>
     Object.fromEntries(header.map((key, index) => [key, row[index] ?? ""])),
   );
+  const unknownAssessmentFields = new Set(
+    assessments.flatMap((row) =>
+      Object.entries(row)
+        .filter(
+          ([field, cell]) =>
+            /\bunknown\b/iu.test(cell) &&
+            !(field === "Weight" && /^unknown$/iu.test(cell.trim())),
+        )
+        .map(([field]) => field),
+    ),
+  );
   const unresolved = [
     ...controlFindings
       .filter(({ status }) => status !== "pass" && status !== "not-applicable")
@@ -194,17 +206,24 @@ export async function prepareCheatsheet(input: {
       : [
           `Assessment request matches ${assessments.length} Profile rows; select the assessment.`,
         ]),
-    ...(assessments.some((row) =>
-      Object.values(row).some((cell) => /\bunknown\b/iu.test(cell)),
-    )
+    ...(unknownAssessmentFields.size > 0
       ? [
-          "Assessment has explicit unknown facts; resolve those affecting scope or exam constraints.",
+          `Assessment has unknown facts in ${[...unknownAssessmentFields].join(", ")}; resolve those affecting scope or exam constraints.`,
         ]
       : []),
     ...observed.unresolved,
   ];
   return {
     status: unresolved.length > 0 ? "needs-choice" : "context-discovered",
+    unresolved,
+    advisories: [
+      ...(assessments.some(({ Weight }) =>
+        /^unknown$/iu.test(Weight?.trim() ?? ""),
+      )
+        ? ["Assessment Weight is unknown."]
+        : []),
+      ...observed.advisories,
+    ],
     module: identity,
     assessmentRequest: input.assessment,
     assessments,
@@ -220,7 +239,6 @@ export async function prepareCheatsheet(input: {
     },
     candidates,
     inventory: observed.inventory,
-    unresolved,
     limits: [...preparationLimits],
   };
 }
@@ -237,6 +255,13 @@ async function observeSources(
   controlPaths: string[],
 ) {
   const digests = new Map<string, string>();
+  const nonHistoricalPaths = new Set(
+    candidates
+      .filter(({ historicalReference }) => !historicalReference)
+      .map(({ path }) => path),
+  );
+  const unavailable = new Set<string>();
+  const historicalGaps = new Set<string>();
   for (const candidate of candidates) {
     try {
       let digest = digests.get(candidate.path);
@@ -251,6 +276,19 @@ async function observeSources(
       candidate.availability = "observed";
     } catch (error) {
       candidate.reason = error instanceof Error ? error.message : String(error);
+      if (
+        candidate.historicalReference &&
+        !nonHistoricalPaths.has(candidate.path) &&
+        error instanceof Error &&
+        "code" in error &&
+        (error.code === "ENOENT" ||
+          error.code === "EACCES" ||
+          error.code === "EPERM")
+      ) {
+        historicalGaps.add(candidate.path);
+      } else {
+        unavailable.add(candidate.path);
+      }
     }
   }
   const inventory = await inventorySources(
@@ -261,13 +299,18 @@ async function observeSources(
     ...(candidates.length === 0
       ? ["Source Map has no candidate sources."]
       : []),
-    ...(candidates.some(({ availability }) => availability === "unavailable")
-      ? [
-          "Some mapped sources are unreadable; resolve required-source gaps before authoring.",
-        ]
+    ...[...unavailable].map(
+      (path) =>
+        `Mapped source unavailable: ${path}. Resolve if required for the assessment.`,
+    ),
+    ...(unavailable.size === 0 && historicalGaps.size > 0 && digests.size === 0
+      ? ["Source Map has no readable candidate sources."]
       : []),
   ];
-  return { inventory, unresolved };
+  const advisories = [...historicalGaps].map(
+    (path) => `Historical reference unavailable: ${path}.`,
+  );
+  return { inventory, unresolved, advisories };
 }
 
 function declaredCandidates({
@@ -293,6 +336,9 @@ function declaredCandidates({
           locator: "whole file",
           role,
           missing: [],
+          ...(role === "historical_reference"
+            ? { historicalReference: true }
+            : {}),
         }));
       case "tutorials":
         return source.tutorials.flatMap((tutorial) =>

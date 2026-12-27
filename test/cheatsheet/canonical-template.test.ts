@@ -480,6 +480,68 @@ it("keeps the raw authoring skeleton outside mounted Module workspace seeds", as
   );
 });
 
+it("rejects a compiled blank interior and accepts plotted ink without text in that band", {
+  skip: !cheatsheetExecutables.every((name) => findCheatsheetExecutable(name)),
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "dense-interior-control-"));
+  try {
+    await mkdir(join(root, "aux"));
+    const template = renderCanonicalCheatsheetTemplate("dense");
+    let blankText: string | undefined;
+    for (const kind of ["blank", "bars"] as const) {
+      const lines = Array.from({ length: 7 }, (_, index) =>
+        kind === "blank" || (index >= 2 && index <= 4)
+          ? String.raw`\strut`
+          : String.raw`\strut$\overline{\phantom{${"x".repeat(index + 1)}}}$`,
+      );
+      const source = template.replace(
+        /^For a relation [^\n]+/mu,
+        [
+          "For a relation, compare these cases.",
+          ...lines,
+          "This closes the comparison.",
+        ].join("\\\\\n"),
+      );
+      const filename = `${kind}.tex`;
+      await writeFile(join(root, filename), source);
+      await compilePortableSource(root, filename);
+      const pdf = join(root, `${kind}.pdf`);
+      const { stdout } = await run(requireCheatsheetExecutable("pdftotext"), [
+        "-layout",
+        pdf,
+        "-",
+      ]);
+      const text = stdout.replace(/\s+/gu, " ").trim();
+      const result = verifyPortableCheatsheetRelease({
+        source,
+        filename,
+        releasedPdf: await readFile(pdf),
+        constraints: constraints("dense"),
+      });
+      if (kind === "blank") {
+        blankText = text;
+        await assert.rejects(
+          result,
+          /Dense page 1 column 1 has an unoccupied body band \d+\.\d–\d+\.\d mm from the page top/u,
+        );
+      } else {
+        assert.equal(
+          text,
+          blankText,
+          "The bars add ink and no extracted words.",
+        );
+        assert(
+          (await result).evidence.includes(
+            "8 dense column interiors checked at 90 dpi for blank bands over 5.3 mm",
+          ),
+        );
+      }
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it("refuses a compiled bottom gap and furniture that can enter the body band", {
   skip: !cheatsheetExecutables.every((name) => findCheatsheetExecutable(name)),
 }, async () => {

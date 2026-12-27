@@ -21,7 +21,10 @@ npm run cheatsheet-runtime:check > "$aos_proof/teaching-runtime-check.txt" 2>&1
 bin/academic-os capabilities verify --workflow teaching --json --log "$aos_proof/teaching.json"
 ```
 
-Require the compiled suite and shipped cheatsheet journey to pass. For the shipped
+Require the compiled suite and shipped cheatsheet journey to pass. In the
+copied cheatsheet helper, require unknown permission and missing possibly
+required sources to block preparation. Require unrelated historical gaps
+and unknown assessment weights to remain visible in advisories. For the shipped
 `learn` reader, run `npm run learn-runtime:check` and inspect the Source Map
 tests for ordered units, ambiguous inputs and missing sources. Run
 `node --test dist/test/skills/learn-{source-map,boundary}.test.js` on macOS.
@@ -84,7 +87,11 @@ synthetic journey leaves mathematical and rendered-page review to the reviewer.
 
 For rendered navigation evidence, require the `cheatsheet-navigation` fixture under
 TeX and Poppler. It checks every column start and both normal and continuation
-placement across the two-page specimen.
+placement across the two-page specimen. Use the copied helper's `locate`
+fixture to check literal matches and same-column formula context in an exact
+published PDF. In `canonical-template`, require the portable verifier to refuse
+the compiled dense interior blank band by page, column and position. Require
+its paired non-text ink case and the original open-book specimen to pass.
 
 ## Evidence
 
@@ -136,3 +143,5 @@ For PDF grading, run both [scope variants](../native-evaluation.md#grade-from-is
 Require complete marks, the visual orientation cue, the saved attempt and prior
 result, and a trace that excludes the Q2 key. Native trials run separately from
 the compiled suite.
+
+For existing-sheet teaching, run the [printed-entry dialogue](../native-evaluation.md#look-up-a-printed-cheatsheet-entry).

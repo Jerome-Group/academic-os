@@ -297,21 +297,23 @@ supersedes: NNNN
 ```
 
 For a complete lecture or exercise-set record, cite a mapped source with its locator and digest even when the whole target was used. Use the whole target as the locator when appropriate. Omit `supersedes` for a new record.
-For a module-level exercise set, replace `unit` with `units: [<exact declared keys>]`; `target` is
-the exact block. Record a question subset in `sources[].locator` and the body; completing a subset
-does not complete the whole set. Existing single-unit records stay unchanged.
-The body says what was covered, produced, demonstrated, unresolved, and worth revisiting.
-Keep the next subpart and source page. For a repaired mistake, retain the original
-inference, its correction and the cue that makes the method reusable.
-Keep the original plan and identify actual study time as measured, reported, estimated, or
-unknown. Record preparation, rendering, and verification elapsed separately when evidenced.
-Keep the exact bound Task ID and observed state with the record or Finish receipt. Keep the
-frontmatter and prior records compatible.
+For a module-level exercise set, use `units: [<exact declared keys>]` instead of
+`unit` and the exact block as `target`. Keep single-unit records intact. Identify
+subsets in both `sources[].locator` and the body. A subset cannot close the whole set.
 
-`kind: session` records coverage. `kind: understanding` requires the body to name what the Owner
-demonstrated unaided and the exact scope of that evidence. `status` reports whether the requested
-target finished; it does not assert mastery. A record's existence alone proves neither completion
-nor understanding. Replacements append and leave the superseded record intact.
+Record coverage, outputs, demonstrated work, open points, revisits and the next
+subpart and page. Retain the mistaken inference, its repair and a reusable cue.
+For requested sheet changes, mark **Cheatsheet candidate**, citing the source,
+example, printed location and missing decision or worked step.
+
+Keep planned and actual study time separate. Mark actual time measured, reported,
+estimated or unknown. Separate evidenced preparation, rendering and verification
+time. Keep the exact Task ID and observed state in the record or Finish receipt.
+Preserve frontmatter compatibility. Supersede by appending.
+
+`kind: session` records coverage. For `kind: understanding`, name the exact scope
+demonstrated unaided. Set `status` by completion of the requested target.
+A record alone proves neither completion nor mastery.
 
 ### 7. Close out
 

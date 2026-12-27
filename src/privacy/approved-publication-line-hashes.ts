@@ -13,8 +13,6 @@ export const approvedPublicationLineHashes: Readonly<
   ],
   "test/cheatsheet/prepare.test.ts": [
     "547d03909da2753ed07891e50751612371b06687e1f160f675e68354fe7d5788",
-    "7660571b59d6c133b4015ea1f58178ba4bd61b114a158b21e89f79a84353cd8c",
-    "0e6b2a494ac2c1c7aa7b72d817891a0fefef330a139c54ab1f51692e8568b7c5",
   ],
   "test/cli/calendar-propose-cli.test.ts": [
     "2285ec86dfe67d00515aeabd5b2498625fdf679f98dc2b275145d673ecf93733",

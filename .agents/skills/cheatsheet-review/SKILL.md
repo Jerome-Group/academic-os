@@ -70,10 +70,25 @@ checksum ledger. Rebuild the package using its documented command and compare th
 text and render with the original.
 
 Run `node --test dist/test/cheatsheet/prepare.test.js` to exercise the copied helper,
-including refusal of invalid Definition evidence dates.
+including refusal of invalid Definition evidence dates. Require historical-reference availability
+and unknown assessment weight advisories to leave context discovery open. Require an unknown
+permission or an unavailable file also mapped as a tutorial source to block it.
 Run `node scripts/synthetic-cheatsheet-journey.mjs` to check preparation from a seeded Module,
 the Source Map path and digest, the issued source and the exact manifest hash. The older layouts
 exercise `--template historical` with the same JSON reader.
+
+## Published-sheet lookup
+
+Run `node --test dist/test/cheatsheet/locate.test.js`. The copied helper reads a two-page
+release with distinct columns. Require a rounded origin to resolve to column
+one and a phrase crossing two columns to miss. Check that the rendered passage
+retains the heading, conditions and formula in its column, including with a
+digest-only PDF. Check that repeated gutter evidence isolates a dense historical
+sheet without asserting column numbers. On the sparse page require a cross-gutter
+phrase to miss. Check the displayed dimensions, position and legibility of the
+rotated passage. Replay a repeated label, an absent decision phrase and a wrong
+PDF digest. Compare the release and manifest bytes after all calls. Read the
+rendered passage to assess the printed method.
 
 ## Dense layout
 
@@ -84,3 +99,6 @@ in an owned copy. Require the exact template gate to refuse it. Inspect the two 
 against the approved references and keep the rendered pages and exact source together.
 Check the actual body fills for each legend swatch and inspect the tutorial badges and worked
 solutions. The dense fixture refuses explicit display math and exercises consecutive run-in results.
+The compiled `blank interior` control preserves filled edges and introduces an unoccupied body
+band. Require portable verification to name the page, column and coordinates. Run its paired
+non-text ink case to confirm that printed traces can occupy the same text-free band.

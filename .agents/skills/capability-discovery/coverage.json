@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceHashes": {
     "scripts/check-contract-tests.mjs": "22137346a0d1a41e1273ca4d10091611986149357ce8e2bfb62c30de697b6e7e",
-    "src/capabilities/catalog.ts": "47229b52fc4bbe3f7daa42aaa20b1ff7bd244b182d518891da0ad871ac5cf445",
+    "src/capabilities/catalog.ts": "96264c83e0a0901f3eaed12f2271ec367f524a22e877f0b93c063fc20ff28017",
     "src/capabilities/checks.ts": "d9f6cd26c09e224a4ab151982868f541234208ecb582961a3949b39e3ca6b0e7",
     "src/capabilities/command.ts": "d8663aa9c1dfaec67bea40b9f02b1e99092dd78c17dc0a5eaf6d2a481ce6e3d5",
     "src/capabilities/teaching-journey-evidence.ts": "8db863e7779e57534ac2f678b52e3c3529d919ef518c9bf2abc05c831cc09840",
@@ -11,7 +11,7 @@
     "src/commands/tasks-operate-command.ts": "25dd19e46de6ed8b37f286759104ee63922ac8ec8d175c812230b4192433c6ea",
     "src/commands/usage.ts": "28d98b37efa6ce57bdb8e69cc727237ba325ec4d49f3dd953c8be5fe2513ae3c",
     "test/capabilities/build-provenance.test.ts": "034bb0a893205eadc107a0342664a3f19754a992039d2876e4dbb5a593293e1a",
-    "test/capabilities/capabilities.test.ts": "260a6f4c6cdf7a11cef3e17835cf09bbc3c17db7be2354ca2741fc9c8e868cad",
+    "test/capabilities/capabilities.test.ts": "c274b57de818090bb35d3382aa2116662290a6db174033394c968a4880f15497",
     "test/capabilities/workflow-checks.test.ts": "f2c712557bf3de86eb57768f2cb628d53833359047c0eaddb4721466df847066",
     "test/cli/calendar-refresh-forward-cli.test.ts": "b97511420d37bd0a48183aa2c341a94769142afabf6ab142fdfc202eb08cf31d",
     "test/cli/module-inspect-cli.test.ts": "5bc4a1418ebd604b7342dd73dc17cc9020e58f40fe363648fc54328b606221ae",

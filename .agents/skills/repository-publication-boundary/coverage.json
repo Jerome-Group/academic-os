@@ -6,7 +6,7 @@
     "seed-templates/cheatsheet/mathematics-cheatsheet-finals.template.tex": "e79e791571518d5bbd0f5a9ea979e6b5ee5f96f81499762b0a715b3ce8f48f79",
     "skills/cheatsheet/assets/mathematics-cheatsheet-finals-specimen.tex": "c1efdcb1afcd53a831412ac14ad99cb210a924041297c1aee95132d33685f270",
     "skills/cheatsheet/assets/mathematics-cheatsheet-finals.tex": "e79e791571518d5bbd0f5a9ea979e6b5ee5f96f81499762b0a715b3ce8f48f79",
-    "src/privacy/approved-publication-line-hashes.ts": "647b86ee55389df9e031205a627b76e2d0f1e965fc516d0a6dff46bdd5800387",
+    "src/privacy/approved-publication-line-hashes.ts": "e9214690060a8e9c0b481af70a8eb009cba35529bdd5f02d41730ff9c4887159",
     "test/privacy/scan-publication-candidates.ts": "0f7404e4be87e90bd857b96b044b225dbb923d756f5cf4cec5ed66e02b08cb24",
     "src/privacy/find-publication-boundary-violations.ts": "efc21b0163fdb851614793b6ab3ae494efad31d76e77a54fe1b9d1e4a7202402",
     "test/privacy/publication-boundary.test.ts": "43bcba35c0002fdeed4282862467b638a17a3c34cc1d4a75bba9a2a355083074"

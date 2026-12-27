@@ -31,6 +31,10 @@ For an inspected TeX/PDF pair include both files and mark the PDF
 `inspected: true`. Include Research Source IDs where applicable. Cite mapped
 Module material in `sources`. Use role `notes` for the learner's own notes.
 Use `outstanding` for missing requirements or remaining work.
+For a future sheet change, put **Cheatsheet candidate** in `record.covered`
+with the selected gap, source and precise cue or example. Retain any verified
+sheet location. Respect a named destination and avoid duplicate notes.
+A candidate alone leaves the release, study status and Tasks unchanged.
 
 On the configured host, use the same executable and configuration as startup.
 Use fresh private output paths for `commit_request` and `commit_report`.

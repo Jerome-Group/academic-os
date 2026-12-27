@@ -8,7 +8,14 @@ argument-hint: '[module code | "absolute teaching-folder path"] [what to work on
 # Learn
 
 For an authorized workflow audit, use [Finish history](../finish/references/history.md).
-If installed separately, locate Finish in the skill catalog.
+Resolve separately installed Finish and Cheatsheet skills from the skill catalog.
+
+For a published cheatsheet or issued formula sheet, read
+[Find an entry during study](../cheatsheet/SKILL.md#find-an-entry-during-study)
+with the Module rules, Profile and current `10 Learning Materials/30 Personal Notes/support/*/manifest.json`
+paths in one call. If Cheatsheet is unavailable, compare the selected PDF to
+its manifest or recorded digest, inspect the printed page and show the actual
+crop when requested. Teach from the verified passage.
 
 For a named lecture, practice question or grade in an established Module, use
 its resolved absolute root and exact unit or block (`Practice A` for `Practice A Q4`).

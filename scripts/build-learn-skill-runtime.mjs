@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { build } from "esbuild";
+import { stockTeaching } from "../src/contract/stock-teaching.ts";
 
 const target = "skills/learn/scripts/read-source-map.js";
 const macos = resolve("src/learn/macos.mjs");
@@ -9,6 +10,13 @@ const procedure = await readFile(
   "seed-templates/docs/20 Teaching Procedure.template.md",
   "utf8",
 );
+if (
+  createHash("sha256").update(procedure).digest("hex") !==
+  stockTeaching.procedure
+)
+  throw new Error(
+    "Review the current Teaching Procedure for Learn and Finish, then update src/contract/stock-teaching.ts.",
+  );
 const boundary = procedure.indexOf("\n## Activity targets\n");
 if (boundary < 0)
   throw new Error("Teaching procedure is missing Activity targets.");
@@ -26,13 +34,14 @@ const stockControlsCoveredByChatRules = {
   router: {
     codeAt: 2,
     hashes: [
-      "c9eec991e0732feb6a70ed7ed4594a33941efe626362a1fb768a38404208f2d6",
+      stockTeaching.router,
       "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
     ],
   },
   procedure: {
     codeAt: 31,
     hashes: [
+      stockTeaching.procedure,
       "5650c61e107e2eddbf297f8174d678562e9dc42c1a284790df09b9fc19baedfe",
       "6dd5849a1727c7416910a3bc772fd22599b49e40495e83afc758dc4634a1d90e",
       "7db90310e7ff1e3bfa4e1c9e4866b6d00d05f7be0e04c2fabec11802cd21796e",
@@ -42,9 +51,7 @@ const stockControlsCoveredByChatRules = {
     ],
   },
   preferences: {
-    hashes: [
-      "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
-    ],
+    hashes: [stockTeaching.preferences],
   },
 };
 const { metafile, outputFiles } = await build({

@@ -1,13 +1,14 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "scripts/build-learn-skill-runtime.mjs": "3e3386024da73883575297a64b51aa2d92e35f02",
+    "src/contract/stock-teaching.ts": "5a1667c3121451623f9350119a7bdaa095031371",
+    "scripts/build-learn-skill-runtime.mjs": "a02b87cf66b8818f02e93c1ca6f266b2c960d679",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
     "seed-templates/AGENTS.template.md": "604dfc4531d9c076d69e837c925b74de097fa3f8",
-    "seed-templates/docs/20 Teaching Procedure.template.md": "34222a295f1072a32d59765021c645dc7bd18bed",
-    "skills/learn/SKILL.md": "618a14439c3cb2a5471352033b8c561b7322ae69",
+    "seed-templates/docs/20 Teaching Procedure.template.md": "95e35ad14afd38c42ab12b1726f73e8ec6ee695c",
+    "skills/learn/SKILL.md": "6d8a9789bddd1bdf328cd930ba6eaf19172323f1",
     "skills/learn/routes.md": "fbc5230de11c8c7fb2583c41d988802540134ac8",
-    "skills/learn/scripts/read-source-map.js": "9665feac86240543d2d78e19f5cd58e55fb19c9b",
+    "skills/learn/scripts/read-source-map.js": "c3f4c2faef10b7e92446d35beacde91e51270312",
     "src/commands/learning-exercise-command.ts": "dc1baf43a4c9c2d574572643f7e5b3eab40a6be3",
     "src/commands/learning-materials-command.ts": "1aa72560de211d0a16ce6bc21c6c88014c52a2ae",
     "src/conformance/definition-shape.ts": "69644158e857dd6fe8f8339e18950360595e4a55",
@@ -35,11 +36,13 @@
     "src/learn/prior-work.mjs": "e3eaf30ea7413b150f175611a65c624ff39bde3d",
     "src/contract/final-paper-identity.ts": "e5438fbced1e1a588841fcd220cbd85fee73b337",
     "test/conformance/source-map.test.ts": "da495ad80d601fc12ebc99c2fa56a3a84436b984",
-    "scripts/evaluation-cases.mjs": "e13ffd8a1ea684bbee66edfe68b64e472ab16848",
-    "scripts/native-evaluation.mjs": "dcc7f60f7a9103a770419f4d28ce88b029bad1f9",
-    "scripts/pdf-assessment.mjs": "b8d654145fa5d3ffb536004b87514655647884ee",
+    "skills/cheatsheet/references/manifest-example.json": "dbfbebdddb3388ed7fb2586e867d07ad085f0d11",
+    "scripts/cheatsheet-entry-lookup.mjs": "100b0437ed531708103e3f9f8e23db6d5e353e07",
+    "scripts/evaluation-cases.mjs": "c90f6e17aec0ef00b5edfd9eb9572938cff76189",
+    "scripts/native-evaluation.mjs": "ea1992f34cf47a228a6e9d4d0b3a0275c7667f34",
+    "scripts/pdf-assessment.mjs": "d9bb8346e54ab0ae9845b0574d1da72e5cc96858",
     "scripts/teaching-dialogues.mjs": "9c1f0eed94b83bcb99e6a738bb1531aafc6befe5",
     "scripts/teaching-scenarios.mjs": "e66f098eead5cb88d2b99bb161242c84a2299e8e",
-    "test/verification/native-evaluation.test.ts": "9003f7a1ebd85007d49950869189bea7b0a69e99"
+    "test/verification/native-evaluation.test.ts": "4f29a0d9cde4b9785d3b654089db464044224da9"
   }
 }

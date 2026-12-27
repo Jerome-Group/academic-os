@@ -50,7 +50,7 @@ import {
   clearPublishedTaskTimingHandoff,
   taskTimingHandoffPage,
 } from "./task-timing-handoff.js";
-import { type Planned, plannedSchema } from "./time.js";
+import { type Planned, storedPlanSchema } from "./time.js";
 
 const evidenceText = z
   .string()
@@ -88,7 +88,7 @@ export type Receipt = {
   intent: FinishIntent;
   digest: string;
   revision: number;
-  plan: Planned;
+  plan: Planned | null;
   previousRecord?: PublishedRecord;
   record?: PublishedRecord;
   taskPlan?: TaskExecutionPlan;
@@ -278,7 +278,7 @@ function readStored(row: Row): Stored {
       intent,
       digest,
       revision,
-      plan: plannedSchema.parse(JSON.parse(text(row, "plan"))),
+      plan: storedPlanSchema.parse(JSON.parse(text(row, "plan"))),
       ...(previousRecord === undefined ? {} : { previousRecord }),
       ...(record === undefined ? {} : { record }),
       ...(taskPlan === undefined ? {} : { taskPlan }),
@@ -392,7 +392,7 @@ function effectivePlan(
     database
       .prepare(
         `SELECT plan, plan_origin FROM revisions AS r WHERE phase = 'done' AND task_list = ? AND task_id = ?
-         AND revision = (
+         AND json_type(plan) <> 'null' AND revision = (
            SELECT max(revision) FROM revisions WHERE phase = 'done'
              AND target = r.target AND session = r.session AND activity = r.activity
          )
@@ -400,7 +400,7 @@ function effectivePlan(
       )
       .get(link.listId, link.taskId);
   const sharedPlan =
-    shared && plannedSchema.parse(JSON.parse(text(shared, "plan")));
+    shared && storedPlanSchema.parse(JSON.parse(text(shared, "plan")));
   const currentPlan = current?.receipt.plan;
   const sharedOrigin = shared && integer(shared, "plan_origin");
   if (intent.plan?.kind === "historical-unknown") {
@@ -433,7 +433,7 @@ function effectivePlan(
     sharedOrigin === current?.planOrigin
       ? sharedPlan
       : (currentPlan ?? sharedPlan);
-  const origin = current?.planOrigin ?? sharedOrigin;
+  const origin = currentPlan ? current?.planOrigin : sharedOrigin;
   const scheduling =
     intent.action === "plan" ||
     effect?.name === "create" ||
@@ -469,6 +469,7 @@ function effectivePlan(
       };
     }
   }
+  if (!scheduling) return { plan: null, origin: null };
   const date = doDate ?? intent.date;
   return {
     plan: estimatePlan(
@@ -613,7 +614,7 @@ function clockReceipt(
         const previous = readStored(row).receipt;
         if (plansClock(previous)) {
           if (
-            previous.plan.kind !== "intervals" ||
+            previous.plan?.kind !== "intervals" ||
             !isDeepStrictEqual(receipt.taskLink, previous.taskLink)
           )
             continue;
@@ -654,7 +655,7 @@ function clockReceipt(
     ...receipt,
     ...(plannedSurplus?.length && { plannedSurplus }),
     ...(knownMissing &&
-      receipt.plan.kind === "minutes" &&
+      receipt.plan?.kind === "minutes" &&
       !plansClock(receipt) && { plan: knownMissing }),
     clockSlots: clock.read(receipt.digest),
     clockRoute,
@@ -800,7 +801,7 @@ function sessionJournal(database: DatabaseSync): SessionJournal {
             targetKey(target),
             sessionId,
             clock.observedPlans(undefined, true),
-            proposed && receipt.plan.kind === "minutes" && plansClock(receipt)
+            proposed && receipt.plan?.kind === "minutes" && plansClock(receipt)
               ? {
                   activityId: effortActivityId(...activityKey(receipt.intent)),
                   interval: proposed,

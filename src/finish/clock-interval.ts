@@ -138,12 +138,12 @@ export type ClockRequirement = {
 export function clockRequirement(
   effort: Effort,
   scheduling: boolean,
-  plan: Planned,
+  plan: Planned | null,
   requestedDay?: string,
   preserveDuration = false,
   establishedSlots: readonly NativeInterval[] = [],
 ): ClockRequirement {
-  if (scheduling && plan.kind === "minutes") {
+  if (scheduling && plan?.kind === "minutes") {
     if (!preserveDuration && !Number.isInteger(plan.minutes))
       return {
         grade: "planned",

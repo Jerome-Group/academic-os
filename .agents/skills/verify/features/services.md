@@ -74,7 +74,14 @@ The startup case drives the same scoped inspect through the CLI with `--start`
 and Operations with `workspace_context: "start"`. Require the same exact Task and
 receipts, stock excerpts from exact templates, and the original mounted record.
 Check that control drift and local preferences return the full procedure and that
-linked control content stays excluded. On the configured host, run the copied
+linked control content stays excluded. Run the copied startup helper from a
+separate client mount. Require the canonical inspection on both surfaces with
+no client path in the request. Change only the client Definition bytes and
+require both surfaces to refuse before returning Task or record observations.
+Repeat the same inspect without startup. Require the same observations and
+digest check without returning the controls. Refuse linked client Definitions,
+selectors without an exact cursor and selectors on write or resume requests.
+On the configured host, run the copied
 skill's first-call CLI snippet with private files. Confirm its first display
 includes both stock excerpts and full customized controls when applicable, and
 the saved report retains effort histories and the exact exit status reaches
@@ -93,7 +100,7 @@ In the split closeout fixture, an open same-title Task cannot stand in for the
 selected ID when its row is completed. Restore the exact open row and require
 both effort intervals and their evidence basis in the mounted Markdown. Check
 for the exact association, unchanged register bytes, no Task settlement or
-clock, and identical record replay after a later register edit.
+clock, absent plan and zero planned minutes, and identical record replay after a later register edit.
 Pass the copied placement helper's approved 25-hour plan to configured Finish.
 Require both native prepares and unchanged Task statuses. Check that adjacent
 measured pieces of a new supported overnight span prepare as one slot. Shorten

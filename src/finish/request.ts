@@ -59,6 +59,12 @@ const targetSchema = z.union([
   z.strictObject({ researchProject: component }),
 ]);
 
+const startupTarget = z.union([
+  targetSchema,
+  z.strictObject({ module: component, definitionSha256: sha256 }),
+  z.strictObject({ researchProject: component, definitionSha256: sha256 }),
+]);
+
 const taskEffectSchema = z.discriminatedUnion("name", [
   z.strictObject({
     name: z.enum(["complete", "track"]),
@@ -431,7 +437,7 @@ export const finishRequestSchema = z.discriminatedUnion("action", [
   clockRequestSchema,
   z.strictObject({
     action: z.literal("inspect"),
-    target: targetSchema,
+    target: startupTarget,
     forecast: forecastSchema.optional(),
     sessionId: id.optional(),
     recentOffset: z
@@ -481,6 +487,11 @@ export type TaskEffect = z.infer<typeof taskEffectSchema>;
 export type SessionRecord = z.infer<typeof sessionRecordSchema>;
 export type FinishIntent = z.infer<typeof finishIntentSchema>;
 export type FinishRequest = z.infer<typeof finishRequestSchema>;
+export type StartupTarget = z.infer<typeof startupTarget>;
+export type BoundFinishRequest =
+  | Exclude<FinishRequest, { action: "inspect" }>
+  | (Extract<FinishRequest, { action: "inspect" }> & { target: Target });
+
 export type ClockRequest = z.infer<typeof clockRequestSchema>;
 
 export function parseFinishRequest(value: unknown): FinishRequest {

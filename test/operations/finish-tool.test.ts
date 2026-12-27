@@ -12,7 +12,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Ajv } from "ajv";
@@ -439,6 +439,8 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
   );
   assert.equal(applied.report.task, undefined);
   assert.equal(applied.report.receipt.taskLink, undefined);
+  assert.equal(applied.report.receipt.plan, undefined);
+  assert.equal(applied.report.effort.plannedMinutes, 0);
   assert.equal(applied.report.clock, undefined);
   assert.equal(
     await readFile(join(f.moduleRoot, registerPath), "utf8"),
@@ -469,6 +471,8 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
 
   const fresh = await f.cliRequest(inspect);
   assert.equal(fresh.report.effort.estimatedMinutes, 9);
+  assert.equal(fresh.report.effort.plannedMinutes, 0);
+  assert.equal(fresh.report.recent[0].plan, undefined);
   assert.equal(fresh.report.effort.measuredMinutes, 0);
   assert.deepEqual(
     fresh.report.effort.intervals.map(
@@ -1124,6 +1128,141 @@ test("Finish startup batches exact Module and Research context through CLI and O
     research.workspace.sourceRegister,
     "00 Project Admin/20 Source Register.json",
   );
+  const clientRoot = join(f.root, "Alternate Client Mount");
+  const copiedHelper = join(clientRoot, "inspect.mjs");
+  await mkdir(clientRoot);
+  await copyFile("skills/finish/scripts/inspect.mjs", copiedHelper);
+  const fromWorkspace = (path: string, cursor: unknown, taskId?: string) =>
+    spawnSync(
+      process.execPath,
+      [copiedHelper, path, JSON.stringify(cursor), ...(taskId ? [taskId] : [])],
+      { encoding: "utf8", timeout: 4_000 },
+    );
+  for (const [folder, path, exact, expected] of [
+    [
+      f.moduleRoot,
+      "00 Module Admin/10 Module Definition.json",
+      moduleRequest,
+      module,
+    ],
+    [
+      projectRoot,
+      "00 Project Admin/10 Project Definition.json",
+      researchRequest,
+      research,
+    ],
+  ] as const) {
+    const selection = join(clientRoot, basename(folder));
+    const clientDefinition = join(selection, path);
+    await mkdir(dirname(clientDefinition), { recursive: true });
+    await copyFile(join(folder, path), clientDefinition);
+    const taskId = "taskId" in exact ? exact.taskId : undefined;
+    const result = fromWorkspace(selection, exact.recordCursor, taskId);
+    assert.equal(result.status, 0, result.stderr);
+    const request = JSON.parse(result.stdout);
+    assert.deepEqual(request.target, {
+      ...("module" in exact.target
+        ? { module: exact.target.module }
+        : { researchProject: exact.target.researchProject }),
+      definitionSha256: expected.definitionSha256,
+    });
+    assert(!result.stdout.includes(clientRoot));
+    assert.deepEqual(await start(request), expected);
+    const { workspace: _controls, ...inspected } = expected;
+    assert.deepEqual(await f.cliRequest(request), {
+      status: 0,
+      report: inspected,
+    });
+    assert.equal(
+      (await f.mcpRequest({ ...request, recordCursor: undefined })).report
+        .failure.code,
+      "invalid-arguments",
+    );
+    assert.equal(
+      (
+        await f.mcpRequest({
+          action: "resume",
+          target: request.target,
+          sessionId: "s",
+          activityId: "a",
+        })
+      ).report.failure.code,
+      "invalid-arguments",
+    );
+
+    await writeFile(
+      clientDefinition,
+      Buffer.concat([await readFile(clientDefinition), Buffer.from("\n")]),
+    );
+    const stale = fromWorkspace(selection, exact.recordCursor, taskId);
+    assert.equal(stale.status, 0, stale.stderr);
+    await writeFile(f.requestPath, stale.stdout);
+    const rejected = f.cli(
+      "--config",
+      f.configPath,
+      "--request",
+      f.requestPath,
+      "--start",
+    );
+    assert.equal(rejected.status, 2, rejected.stderr);
+    const conflict = JSON.parse(rejected.stdout);
+    assert.equal(conflict.issue.code, "definition-changed");
+    assert.equal(conflict.definitionSha256, undefined);
+    assert.equal(conflict.tasks, undefined);
+    assert.equal(conflict.latestRecord, undefined);
+    assert.equal(conflict.pending, undefined);
+    assert.deepEqual(conflict.workspace.documents, []);
+    const operations = await f.mcp({
+      request_json: stale.stdout,
+      workspace_context: "start",
+    });
+    assert.equal(operations.isError, true);
+    assert.deepEqual(JSON.parse(operations.content[0].text), conflict);
+
+    const { workspace: _empty, ...refused } = conflict;
+    const readback = await f.mcpRequest(JSON.parse(stale.stdout));
+    assert.equal(readback.failed, true);
+    assert.deepEqual(readback.report, refused);
+
+    await writeFile(clientDefinition, "private-definition-content");
+    const malformed = fromWorkspace(selection, exact.recordCursor, taskId);
+    assert.equal(malformed.status, 2);
+    assert.equal(malformed.stdout, "");
+    assert.match(malformed.stderr, /invalid JSON/u);
+    assert.doesNotMatch(malformed.stderr, /private/u);
+
+    await rm(clientDefinition);
+    await symlink(join(folder, path), clientDefinition);
+    const linked = fromWorkspace(selection, exact.recordCursor, taskId);
+    assert.equal(linked.status, 2);
+    assert.equal(linked.stdout, "");
+  }
+
+  const originalConfig = await readFile(f.configPath, "utf8");
+  const config = JSON.parse(originalConfig);
+  config.semesters.Y1S1 = {
+    root: "Other Semester",
+    status: "past",
+    modules: [target.module],
+  };
+  await writeFile(f.configPath, JSON.stringify(config));
+  const duplicate = await f.mcp({
+    workspace_context: "start",
+    request_json: JSON.stringify({
+      ...moduleRequest,
+      target: {
+        module: target.module,
+        definitionSha256: module.definitionSha256,
+      },
+    }),
+  });
+  assert.equal(duplicate.isError, true);
+  assert.equal(
+    JSON.parse(duplicate.content[0].text).failure.code,
+    "ambiguous-target",
+  );
+  await writeFile(f.configPath, originalConfig);
+
   for (const [path, text] of [
     [meetingNote, projectFiles[meetingNote]],
     [researchRecord, researchPrior],

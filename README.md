@@ -115,6 +115,8 @@ clocks, including compressed rollouts when a trusted Zstandard decoder is
 installed. Use `read_thread` when local evidence is incomplete.
 Mounted records preserve actual work intervals and their evidence basis. A partial closeout
 can retain the exact open Task from the mounted register for the next session.
+A closeout without a supplied or previously recorded plan reports actual effort
+without inventing a planned duration.
 Pass a known `taskId` to return only its
 Task entry while checking freshness across the full register. Check estimated duration and existing
 reservations before placing new work or moving a witnessed Task. Adjacent slots
@@ -137,6 +139,11 @@ and timing for already-completed Tasks. Recover a create with unknown identity
 only after confirming the exact Task ID.
 For exercise sets, include the mapped issued questions and any lecture or textbook
 sources used from the set’s declared units.
+For a selected Module or Research folder, the copied Finish skill builds the
+startup inspect request from its local Definition and exact work cursor.
+CLI and Operations match its digest to the configured copy and return the
+canonical target. Reuse that inspect request for readback without reloading
+the controls. Client mount paths stay local.
 For a single request shape, send `{"action":"schema","for":"commit"}` as the
 Operations tool's `request_json`, or run `academic-os finish --schema --action commit`.
 Omit `--action` for the full draft-7 schema with local references. Use

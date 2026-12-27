@@ -32,7 +32,7 @@ export function createFinishTool(configPath: string): OperationTool {
         name: "workspace_context",
         maxLength: 5,
         description:
-          'Set to "start" on the first exact inspect request with a work cursor. Returns live workspace controls and matching prior record. Leave omitted on other calls.',
+          'Set to "start" for an inspect with a work cursor. A target with module or researchProject plus definitionSha256 binds the selected local Definition without sending its path. Returns the configured target, live controls and matching prior record.',
       },
     ],
     call: async (input) => {

@@ -113,6 +113,8 @@ export const plannedSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("historical-unknown") }),
 ]);
 
+export const storedPlanSchema = plannedSchema.nullable();
+
 const unplaced = {
   date: finishDateSchema,
   timezone,

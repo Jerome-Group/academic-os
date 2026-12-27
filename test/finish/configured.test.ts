@@ -1279,7 +1279,7 @@ test("configured Research closes under the record owner and supports the same Ta
   );
   assert.equal(settled.task?.doDate, "2026-12-27");
   assert.equal(
-    settled.receipt?.plan.kind === "minutes" && settled.receipt.plan.date,
+    settled.receipt?.plan?.kind === "minutes" && settled.receipt.plan.date,
     "2026-12-27",
   );
   assert.equal(f.provider.writes().length, 1);
@@ -3921,8 +3921,28 @@ test("historical correction removes only the inherited synthetic placeholder", a
     },
   } satisfies FinishIntent;
   const original = await f.run(intent);
-  assert.equal(original.effort?.plannedMinutes, 90);
+  assert.equal(original.effort?.plannedMinutes, 0);
+  assert.equal(original.receipt?.plan, undefined);
   assert(original.receipt);
+  const ledger = new DatabaseSync(
+    join(f.stateRoot, "finish-journal", "ledger.sqlite"),
+  );
+  try {
+    assert.equal(
+      ledger.prepare("UPDATE revisions SET plan = ? WHERE digest = ?").run(
+        JSON.stringify({
+          kind: "minutes",
+          date: base.date,
+          minutes: 90,
+          basis: "default",
+        }),
+        original.receipt.digest,
+      ).changes,
+      1,
+    );
+  } finally {
+    ledger.close();
+  }
   const split = {
     ...intent,
     sessionId: "another-origin",

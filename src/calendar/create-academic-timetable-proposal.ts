@@ -1,19 +1,19 @@
 import { OperationalError } from "../operational-error.js";
 import { calendarEventIdFor } from "./calendar-idempotency.js";
-import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import { calendarTimetableMapVersion } from "./calendar-occupancy.js";
+import type { ParsedCalendarAcademicTimetableProposalInput } from "./calendar-proposal-input.js";
 import { calendarStateDigest } from "./calendar-state-digest.js";
+import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
+import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import type {
   CalendarBulkCreateItem,
   CalendarBulkCreateProposalCandidate,
-  CalendarProposeReport,
   CalendarProposalReader,
   CalendarProposalStore,
+  CalendarProposeReport,
   OwnedCalendarMirrorStore,
   OwnedCalendarWorkspace,
 } from "./types.js";
-import type { ParsedCalendarAcademicTimetableProposalInput } from "./calendar-proposal-input.js";
-import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
 
 export async function createAcademicTimetableProposal(input: {
   value: ParsedCalendarAcademicTimetableProposalInput;
@@ -90,6 +90,7 @@ export async function createAcademicTimetableProposal(input: {
     proposal,
     workspace: input.workspace,
     mirrors,
+    previewCalendars: calendars,
     reader: input.reader,
     proposalStore: input.proposalStore,
   });

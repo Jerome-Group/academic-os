@@ -1,5 +1,11 @@
-import { assessCalendarProposal } from "./calendar-occupancy.js";
+import { randomBytes } from "node:crypto";
+import { OperationalError } from "../operational-error.js";
+import {
+  assessCalendarProposal,
+  hasExactUnpublishedPreimage,
+} from "./calendar-occupancy.js";
 import type {
+  CalendarListEntry,
   CalendarProposalCandidate,
   CalendarProposalReader,
   CalendarProposalStore,
@@ -13,11 +19,36 @@ export async function saveAssessedCalendarProposal(input: {
   workspace: OwnedCalendarWorkspace;
   reader: CalendarProposalReader;
   mirrors: OwnedCalendarMirror[];
+  previewCalendars?: CalendarListEntry[];
   proposalStore: CalendarProposalStore;
 }): Promise<CalendarProposeReport> {
-  const assessment = await assessCalendarProposal(input);
+  const admission = await input.proposalStore.readRecentAdmission(
+    input.proposal.idempotencyKey,
+  );
+  if (
+    admission !== undefined &&
+    !(await hasExactUnpublishedPreimage({ ...input, proposal: admission }))
+  )
+    throw new OperationalError(
+      "invalid-target",
+      "That Calendar intent already has an unfinished admitted publication; reconcile its retained evidence.",
+    );
+  const candidate = {
+    ...input.proposal,
+    id: `proposal-${randomBytes(12).toString("hex")}`,
+    ...(admission === undefined ? {} : { supersedes: admission.id }),
+  };
+  const assessment = await assessCalendarProposal({
+    ...input,
+    proposal: candidate,
+  });
+  if (admission !== undefined && assessment.acceptedStepCount > 0)
+    throw new OperationalError(
+      "invalid-target",
+      "Calendar state changed during re-preview; reconcile the retained admission.",
+    );
   if (assessment.outcome !== "ready") {
-    const proposal = { ...input.proposal };
+    const proposal = { ...candidate };
     delete proposal.status;
     return {
       schemaVersion: 1,
@@ -44,7 +75,7 @@ export async function saveAssessedCalendarProposal(input: {
           ).toISOString(),
         };
   const proposal = {
-    ...input.proposal,
+    ...candidate,
     status: "ready" as const,
     review: assessment.review,
   };

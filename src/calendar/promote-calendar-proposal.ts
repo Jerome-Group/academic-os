@@ -1,24 +1,28 @@
 import { OperationalError } from "../operational-error.js";
 import {
-  assessCalendarProposal,
-  calendarContentMatches,
-  type CalendarAssessment,
-} from "./calendar-occupancy.js";
-import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
-import {
   eventContainsPatch,
   restorableEvent,
 } from "./calendar-event-helpers.js";
 import { calendarEventIdFor } from "./calendar-idempotency.js";
+import { isMissingCalendarEvent } from "./calendar-mutation-state.js";
+import {
+  assessCalendarProposal,
+  type CalendarAssessment,
+  calendarContentMatches,
+} from "./calendar-occupancy.js";
+import { calendarStateDigest } from "./calendar-state-digest.js";
+import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
 import type {
   CalendarEvent,
-  CalendarStoredProposal,
-  CalendarProposalReader,
-  CalendarProposalStore,
   CalendarPromotionJournal,
-  CalendarRefreshReport,
+  CalendarPromotionRecord,
   CalendarPromotionReport,
   CalendarPromotionWriter,
+  CalendarProposalReader,
+  CalendarProposalStore,
+  CalendarRefreshReport,
+  CalendarStoredProposal,
+  OwnedCalendarMirror,
   OwnedCalendarMirrorStore,
   OwnedCalendarWorkspaceReader,
 } from "./types.js";
@@ -43,6 +47,12 @@ export async function promoteCalendarProposal(
       "invalid-target",
       "Calendar Promote requires an existing ready Proposal ID.",
     );
+  if (proposal.supersededBy !== undefined)
+    return refused(
+      proposal.id,
+      "stale",
+      `Review replacement Calendar Proposal ${proposal.supersededBy} before promoting.`,
+    );
   const recorded = await input.journal.find(proposal.id);
   if (
     recorded !== undefined &&
@@ -62,6 +72,25 @@ export async function promoteCalendarProposal(
       proposal.id,
       "Legacy Calendar Proposal requires re-preview. Its saved intervals, digest and counts cannot authorize publication.",
     );
+  if (
+    proposal.operation === "cancel" &&
+    proposal.recurrenceScope === "entire-series" &&
+    proposal.review?.inventories.length === 0
+  ) {
+    if (recorded !== undefined)
+      return await reconcileLegacySeriesCancellation(input, proposal, recorded);
+    if (proposal.admittedPlanDigest !== undefined)
+      return refused(
+        proposal.id,
+        "blocked",
+        "An admitted cancellation lacks its reviewed series inventory; reconcile its existing effects.",
+      );
+    return stale(
+      input,
+      proposal.id,
+      "Calendar series cancellation requires re-preview for complete source inventory.",
+    );
+  }
   const deletionInvalidatedBeforeRefresh =
     proposal.status === "stale" && proposal.staleReason === "live-item-deleted";
   if (
@@ -105,16 +134,21 @@ export async function promoteCalendarProposal(
     input.mirrorStore,
     workspace,
   );
-  if (
+  const unrecordedSingularCancellation =
     recorded === undefined &&
     proposal.operation === "cancel" &&
-    proposal.recurrenceScope !== "this-and-future" &&
-    !mirrors.some(
-      (mirror) =>
-        mirror.calendarId === proposal.sourceItem.calendarId &&
-        mirror.items.some(
-          ({ event }) => event.id === proposal.sourceItem.eventId,
-        ),
+    proposal.recurrenceScope !== "this-and-future"
+      ? proposal
+      : undefined;
+  const sourceMirror = mirrors.find(
+    ({ calendarId }) => calendarId === proposal.target.calendarId,
+  );
+  if (
+    unrecordedSingularCancellation !== undefined &&
+    proposal.admittedPlanDigest === undefined &&
+    !sourceMirror?.items.some(
+      ({ event }) =>
+        event.id === unrecordedSingularCancellation.sourceItem.eventId,
     )
   )
     return stale(
@@ -147,11 +181,82 @@ export async function promoteCalendarProposal(
       "stale",
       "A deleted dependency requires re-preview unless current provider state proves an exact accepted plan prefix.",
     );
+  if (
+    unrecordedSingularCancellation !== undefined &&
+    assessment.outcome === "ready" &&
+    assessment.acceptedStepCount > 0
+  ) {
+    if (proposal.admittedPlanDigest === undefined)
+      return stale(
+        input,
+        proposal.id,
+        "The live item was deleted before an unrecorded cancellation; reconcile the retained tombstone.",
+      );
+    if (
+      !hasExactCancellationTombstone(
+        sourceMirror,
+        unrecordedSingularCancellation,
+      )
+    )
+      return refused(
+        proposal.id,
+        "blocked",
+        "An admitted cancellation requires its exact retained tombstone before recovery.",
+        assessment,
+      );
+  }
+  let admitted = proposal.admittedPlanDigest !== undefined;
+  let firstWriteRejected = proposal.firstWriteRejected === true;
+  if (
+    recorded === undefined &&
+    !admitted &&
+    proposal.supersedes !== undefined &&
+    assessment.outcome === "ready" &&
+    assessment.acceptedStepCount > 0
+  )
+    return refused(
+      proposal.id,
+      "blocked",
+      "Provider state changed after the rejected admission was replaced; reconcile the existing effects.",
+      assessment,
+    );
+  if (recorded === undefined && admitted && assessment.outcome === "ready") {
+    if (assessment.acceptedStepCount === 0 && !firstWriteRejected)
+      return refused(
+        proposal.id,
+        "blocked",
+        "The first admitted write has an indeterminate outcome; reconcile its retained evidence.",
+        assessment,
+      );
+    if (assessment.acceptedStepCount > 0 && firstWriteRejected)
+      return refused(
+        proposal.id,
+        "blocked",
+        "Provider state changed despite rejecting the first admitted write; reconcile the existing effects.",
+        assessment,
+      );
+  }
   while (assessment.outcome === "ready" && assessment.remainingStepCount > 0) {
     const accepted = assessment.acceptedStepCount;
+    if (!admitted || firstWriteRejected) {
+      await input.proposalStore.markAdmitted(
+        proposal.id,
+        assessment.review.planDigest,
+      );
+      admitted = true;
+      firstWriteRejected = false;
+    }
+    let execution: Awaited<ReturnType<typeof assessment.executeNext>>;
     try {
-      await assessment.executeNext(input.writer);
+      execution = await assessment.executeNext(input.writer);
     } catch (error) {
+      if (accepted === 0 && isDefinitiveWriteRejection(error)) {
+        await input.proposalStore.markFirstWriteRejected(proposal.id);
+        throw new OperationalError(
+          "operational-failure",
+          "Calendar provider rejected the first admitted write; recheck the exact original state before retrying or re-previewing.",
+        );
+      }
       const afterFailure = await assess();
       if (afterFailure.outcome !== "ready")
         return {
@@ -169,6 +274,18 @@ export async function promoteCalendarProposal(
       assessment = afterFailure;
       continue;
     }
+    if (
+      execution === "missing" &&
+      unrecordedSingularCancellation !== undefined
+    ) {
+      await input.proposalStore.markStale(proposal.id, "live-item-deleted");
+      return refused(
+        proposal.id,
+        "stale",
+        "The source disappeared before the provider accepted the cancellation.",
+        assessment,
+      );
+    }
     assessment = await assess();
     if (assessment.outcome === "stale")
       return {
@@ -185,33 +302,54 @@ export async function promoteCalendarProposal(
         proposal.id,
         "blocked",
         "Provider did not accept the assessed write; no further steps were attempted.",
+        assessment,
       );
   }
   if (assessment.outcome !== "ready") {
-    if (assessment.outcome === "stale" && assessment.acceptedStepCount === 0)
+    if (recorded !== undefined && assessment.outcome === "stale")
+      return refused(
+        proposal.id,
+        "blocked",
+        `Completed receipt requires reconciliation. ${assessment.reason}`,
+        assessment,
+      );
+    if (
+      !admitted &&
+      assessment.outcome === "stale" &&
+      assessment.acceptedStepCount === 0
+    )
       await input.proposalStore.markStale(proposal.id, "live-version-changed");
     return assessmentReport(proposal.id, assessment);
   }
-  if (
-    recorded !== undefined &&
-    (recorded.eventIds ?? [recorded.eventId]).join("\0") !==
-      assessment.results.map(({ eventId }) => eventId).join("\0") &&
-    proposal.operation !== "cancel"
-  )
-    return refused(
-      proposal.id,
-      "blocked",
-      "Completed receipt event identities do not match the approved plan.",
-    );
-  const verifiedEvents: CalendarEvent[] = [];
-  for (const ref of assessment.results)
-    verifiedEvents.push(await input.writer.readEvent(ref));
   const eventIds = assessment.results.map(({ eventId }) => eventId);
   const eventId =
     eventIds[0] ??
     (proposal.operation === "cancel"
       ? proposal.sourceItem.eventId
       : proposal.id);
+  if (
+    recorded !== undefined &&
+    (recorded.eventIds ?? [recorded.eventId]).join("\0") !==
+      (eventIds.length === 0 ? [eventId] : eventIds).join("\0")
+  )
+    return refused(
+      proposal.id,
+      "blocked",
+      "Completed receipt event identities do not match the approved plan.",
+      assessment,
+    );
+  const verifiedEvents: CalendarEvent[] = [];
+  for (const { matches, ...ref } of assessment.results) {
+    const event = await input.writer.readEvent(ref);
+    if (!matches(event))
+      return refused(
+        proposal.id,
+        "blocked",
+        "Final provider read differs from the exact approved plan.",
+        assessment,
+      );
+    verifiedEvents.push(event);
+  }
   const appended =
     recorded === undefined
       ? await input.journal.appendOnce({
@@ -231,16 +369,16 @@ export async function promoteCalendarProposal(
       proposal.id,
       "blocked",
       "Approved effects were read back but the final Refresh is incomplete.",
+      assessment,
     );
   const mirror = await input.mirrorStore.read(proposal.target.calendarRole);
   if (
-    mirror === undefined ||
-    verifiedEvents.some(
-      (event) =>
+    mirror?.freshness !== "fresh" ||
+    mirror.calendarId !== proposal.target.calendarId ||
+    assessment.results.some(
+      (result) =>
         !mirror.items.some(
-          (item) =>
-            item.event.id === event.id &&
-            calendarContentMatches(item.event, event),
+          (item) => item.access === "owned" && result.matches(item.event),
         ),
     )
   )
@@ -248,6 +386,7 @@ export async function promoteCalendarProposal(
       proposal.id,
       "blocked",
       "Approved provider effects are missing from the refreshed Owned mirror.",
+      assessment,
     );
   if (proposal.operation === "cancel") {
     if (proposal.recurrenceScope === "this-and-future") {
@@ -268,15 +407,22 @@ export async function promoteCalendarProposal(
             },
           ],
         });
-    } else if (
-      !mirror.tombstones.some(
-        ({ event }) => event.id === proposal.sourceItem.eventId,
-      )
-    )
+    } else if (!hasExactCancellationTombstone(mirror, proposal))
       return refused(
         proposal.id,
         "blocked",
         "Cancellation is not retained in the refreshed Calendar tombstones.",
+        assessment,
+      );
+    if (
+      proposal.recurrenceScope === "entire-series" &&
+      !(await verifySeriesAbsence(input.reader, mirror, proposal))
+    )
+      return refused(
+        proposal.id,
+        "blocked",
+        "The cancelled series or one of its members remains in Calendar after Refresh.",
+        assessment,
       );
   }
   await input.proposalStore.markPromoted(proposal.id);
@@ -291,6 +437,136 @@ export async function promoteCalendarProposal(
         ? {}
         : { verifiedEvent: verifiedEvents[0] }),
   };
+}
+
+async function reconcileLegacySeriesCancellation(
+  input: PromotionInput,
+  proposal: Extract<CalendarStoredProposal, { operation: "cancel" }>,
+  recorded: CalendarPromotionRecord,
+): Promise<CalendarPromotionReport> {
+  const { calendarRole, calendarId, eventId, versionDigest } =
+    proposal.sourceItem;
+  const original = proposal.review?.originals.find(
+    ({ ref }) => ref.calendarId === calendarId && ref.eventId === eventId,
+  )?.event;
+  if (
+    recorded.schemaVersion !== 1 ||
+    recorded.calendarId !== calendarId ||
+    recorded.eventId !== eventId ||
+    (recorded.eventIds !== undefined &&
+      (recorded.eventIds.length !== 1 || recorded.eventIds[0] !== eventId)) ||
+    calendarId !== proposal.target.calendarId ||
+    calendarRole !== proposal.target.calendarRole ||
+    original?.recurrence === undefined ||
+    original.recurringEventId !== undefined ||
+    (original.organizer !== undefined && original.organizer.self !== true) ||
+    versionDigest !== calendarStateDigest(original) ||
+    versionDigest !== calendarStateDigest(proposal.preview.event)
+  )
+    return refused(
+      proposal.id,
+      "blocked",
+      "Legacy cancellation receipt does not bind the exact Owned recurring master.",
+    );
+  const workspace = await input.workspaceReader.read();
+  const calendars = await input.reader.listCalendars();
+  if (
+    workspace.ownedCalendarIds[calendarRole] !== calendarId ||
+    calendars.filter(({ id }) => id === calendarId).length !== 1 ||
+    calendars.find(({ id }) => id === calendarId)?.accessRole !== "owner"
+  )
+    return refused(
+      proposal.id,
+      "blocked",
+      "Legacy cancellation requires current Owned calendar access.",
+    );
+
+  const refresh = await input.refresh();
+  if (refresh.calendars.some(({ freshness }) => freshness === "stale"))
+    return refused(
+      proposal.id,
+      "blocked",
+      "Legacy cancellation Refresh is incomplete.",
+    );
+  const mirror = await input.mirrorStore.read(calendarRole);
+  const retained = hasExactCancellationTombstone(mirror, proposal);
+  if (
+    mirror?.freshness !== "fresh" ||
+    !retained ||
+    !(await verifySeriesAbsence(input.reader, mirror, proposal))
+  )
+    return refused(
+      proposal.id,
+      "blocked",
+      "Legacy cancellation requires its exact Owned tombstone and complete read-only series absence.",
+    );
+
+  await input.proposalStore.markPromoted(proposal.id);
+  return {
+    schemaVersion: 1,
+    command: "calendar promote",
+    outcome: "retry",
+    proposalId: proposal.id,
+  };
+}
+
+async function verifySeriesAbsence(
+  reader: CalendarProposalReader,
+  mirror: OwnedCalendarMirror,
+  proposal: Extract<CalendarStoredProposal, { operation: "cancel" }>,
+): Promise<boolean> {
+  const { calendarId, eventId } = proposal.sourceItem;
+  const remains = (event: CalendarEvent) =>
+    event.status !== "cancelled" &&
+    (event.id === eventId || event.recurringEventId === eventId);
+  if (
+    mirror.items.some(({ event }) => remains(event)) ||
+    reader.listStoredEvents === undefined ||
+    reader.readEvent === undefined
+  )
+    return false;
+  try {
+    const stored = await reader.listStoredEvents({ calendarId });
+    if (stored.some(remains)) return false;
+    try {
+      const master = await reader.readEvent({ calendarId, eventId });
+      return master.id === eventId && master.status === "cancelled";
+    } catch (error) {
+      return isMissingCalendarEvent(error);
+    }
+  } catch {
+    return false;
+  }
+}
+
+function isDefinitiveWriteRejection(error: unknown): boolean {
+  const { response } = (error ?? {}) as { response?: { status?: unknown } };
+  return (
+    response?.status === 400 ||
+    response?.status === 412 ||
+    response?.status === 429
+  );
+}
+
+function hasExactCancellationTombstone(
+  mirror: OwnedCalendarMirror | undefined,
+  proposal: Extract<CalendarStoredProposal, { operation: "cancel" }>,
+): boolean {
+  const { eventId, calendarId } = proposal.sourceItem;
+  const original = proposal.review?.originals.find(
+    ({ ref }) => ref.calendarId === calendarId && ref.eventId === eventId,
+  );
+  return (
+    original !== undefined &&
+    mirror?.calendarId === calendarId &&
+    !mirror.items.some(({ event }) => event.id === eventId) &&
+    mirror.tombstones.some(
+      ({ access, event }) =>
+        access !== "invited-read-only" &&
+        event.id === eventId &&
+        calendarStateDigest(event) === calendarStateDigest(original.event),
+    )
+  );
 }
 
 async function finalizeLegacyReceipt(
@@ -402,6 +678,10 @@ function refused(
   proposalId: string,
   outcome: "blocked" | "stale",
   reason: string,
+  progress?: Pick<
+    CalendarAssessment,
+    "acceptedStepCount" | "remainingStepCount"
+  >,
 ): CalendarPromotionReport {
   return {
     schemaVersion: 1,
@@ -409,5 +689,11 @@ function refused(
     outcome,
     proposalId,
     reason,
+    ...(progress === undefined
+      ? {}
+      : {
+          acceptedStepCount: progress.acceptedStepCount,
+          remainingStepCount: progress.remainingStepCount,
+        }),
   };
 }

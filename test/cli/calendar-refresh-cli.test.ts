@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -237,6 +237,9 @@ describe("academic-os calendar refresh", () => {
     assert.equal(result.exitCode, 2, JSON.stringify(result));
     const report = JSON.parse(result.stdout);
     assert.equal(report.outcome, "partially-refreshed");
+    const academic = await readMirror(fixture, "academic");
+    const commitments = await readMirror(fixture, "commitments");
+    const routine = await readMirror(fixture, "routine");
     assert.deepEqual(
       report.calendars.map(
         ({
@@ -253,7 +256,7 @@ describe("academic-os calendar refresh", () => {
         {
           role: "Academic",
           freshness: "fresh",
-          lastSuccessfulRefresh: report.calendars[0].lastSuccessfulRefresh,
+          lastSuccessfulRefresh: academic.lastSuccessfulRefresh,
         },
         {
           role: "Commitments",
@@ -263,14 +266,11 @@ describe("academic-os calendar refresh", () => {
         {
           role: "Routine",
           freshness: "fresh",
-          lastSuccessfulRefresh: report.calendars[2].lastSuccessfulRefresh,
+          lastSuccessfulRefresh: routine.lastSuccessfulRefresh,
         },
       ],
     );
 
-    const academic = await readMirror(fixture, "academic");
-    const commitments = await readMirror(fixture, "commitments");
-    const routine = await readMirror(fixture, "routine");
     assert.equal(academic.syncToken, "academic-sync-2");
     assert.equal(academic.items.length, 4);
     assert.equal(commitments.freshness, "stale");

@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  CalendarSyncTokenExpiredError,
   CALENDAR_LIST_READONLY_SCOPE,
   CALENDAR_PROPERTIES_WRITE_SCOPE,
-  createGoogleCalendarRefreshReader,
-  createGoogleCalendarPromotionWriter,
-  createGoogleCalendarProposalReader,
-  createGoogleCalendarSetupReader,
-  createGoogleCalendarSetupWriter,
   type CalendarHttpRequest,
   type CalendarRequester,
+  CalendarSyncTokenExpiredError,
+  createGoogleCalendarPromotionWriter,
+  createGoogleCalendarProposalReader,
+  createGoogleCalendarRefreshReader,
+  createGoogleCalendarSetupReader,
+  createGoogleCalendarSetupWriter,
 } from "../../src/calendar/index.js";
 
 describe("Google Calendar setup adapter", () => {
@@ -117,11 +117,13 @@ describe("Google Calendar Promotion adapter", () => {
       {
         url: "https://www.googleapis.com/calendar/v3/calendars/source%2Fid/events/event%2Fid",
         method: "PATCH",
+        retry: false,
         data: { summary: "Changed" },
       },
       {
         url: "https://www.googleapis.com/calendar/v3/calendars/source%2Fid/events/rich%2Fevent",
         method: "PATCH",
+        retry: false,
         data: {
           attachments: [{ fileUrl: "https://example.invalid/file" }],
           conferenceData: { createRequest: { requestId: "conference" } },
@@ -131,6 +133,7 @@ describe("Google Calendar Promotion adapter", () => {
       {
         url: "https://www.googleapis.com/calendar/v3/calendars/source%2Fid/events/event%2Fid/move",
         method: "POST",
+        retry: false,
         params: { destination: "target/id" },
       },
     ]);
@@ -138,7 +141,7 @@ describe("Google Calendar Promotion adapter", () => {
 });
 
 describe("Google Calendar Refresh adapter", () => {
-  it("maps full and incremental pagination and publishes only the final sync token", async () => {
+  it("maps incremental pagination and publishes only the final sync token", async () => {
     const requests: CalendarHttpRequest[] = [];
     const requester: CalendarRequester = {
       request: async <T>(request: CalendarHttpRequest) => {

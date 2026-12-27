@@ -63,7 +63,7 @@
     "test/tasks/task-restore.test.ts": "628e870045d4232fd67722f4acf72960d7cb18cb44e43e60b37ae88a92bdb1b4"
   },
   "sourceBlobs": {
-    "scripts/repository-runtime-controls.test.mjs": "67a5bea507f03abf2f27e598ee8e6464c9a5d3e4",
+    "scripts/repository-runtime-controls.test.mjs": "ba6f7a3bea36c0bc220a028391c372f469bc05e6",
     "test/cli/tasks-recovery-cli.test.ts": "3c94ae56af6c90da065ccb95b6e90f3e971dfb11",
     "src/google-user-requester.ts": "f60069e0da11492e28ccd37b2a5c68d2f239a923",
     "test/tasks/google-user-credentials.test.ts": "cd1fb06893579f1280d736e33c4272a1c57b0f0d",

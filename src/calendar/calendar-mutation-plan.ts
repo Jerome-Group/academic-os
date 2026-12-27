@@ -5,14 +5,14 @@ import {
   restorableEvent,
   sortedRecurrence,
 } from "./calendar-event-helpers.js";
+import { calendarEventIdFor } from "./calendar-idempotency.js";
 import {
+  type CalendarOccurrence,
   calendarGeometry,
   expandCalendarEvent,
   originalCalendarStart,
   validateCalendarGeometry,
-  type CalendarOccurrence,
 } from "./calendar-occurrences.js";
-import { calendarEventIdFor } from "./calendar-idempotency.js";
 import { parseCalendarAcademicTimetableProposalInput } from "./calendar-proposal-input.js";
 import {
   futureCalendarRecurrence,
@@ -323,6 +323,8 @@ function compileChange(
       }
       plan.results.push(ref);
     } else {
+      if (whole && inventory === undefined)
+        unsupported("complete stored source-series inventory is required");
       plan.steps.push({
         kind: "delete",
         ref,
@@ -387,23 +389,18 @@ function compileChange(
     const futureMembers = members.filter(
       (member) => atOrAfter(member, boundary) && member.id !== selected.id,
     );
+    const originalEnd = endAtOriginal(
+      event,
+      selected.originalStartTime,
+      sourceZone,
+    );
     const preservedGeometry =
       proposal.patch.recurrence === undefined &&
       sameSchedule(
         {
           ...event,
           start: selected.originalStartTime,
-          ...(endAtOriginal(event, selected.originalStartTime, sourceZone) ===
-          undefined
-            ? {}
-            : {
-                end:
-                  endAtOriginal(
-                    event,
-                    selected.originalStartTime,
-                    sourceZone,
-                  ) ?? {},
-              }),
+          ...(originalEnd === undefined ? {} : { end: originalEnd }),
         },
         futureEvent,
         sourceZone,
@@ -510,6 +507,8 @@ function compileChange(
     plan.results.push(newRef);
     if (
       preservedGeometry &&
+      (event.transparency !== "transparent" ||
+        futureEvent.transparency === "transparent") &&
       proposal.target.calendarRole !== "Routine" &&
       proposal.sourceItem.calendarRole !== "Routine"
     ) {

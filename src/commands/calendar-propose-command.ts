@@ -1,12 +1,13 @@
 import { readFile } from "node:fs/promises";
 
 import {
+  type CalendarProposeReport,
   createCalendarProposal,
   createFileCalendarProposalStore,
   createFileOwnedCalendarMirrorStore,
   createFileOwnedCalendarWorkspaceReader,
   createGoogleCalendarProposalReader,
-  type CalendarProposeReport,
+  withCalendarStateOwner,
 } from "../calendar/index.js";
 import { loadLocalConfig, resolveCalendarConfig } from "../config/index.js";
 import { OperationalError } from "../operational-error.js";
@@ -25,15 +26,19 @@ export async function runCalendarProposeCommand(
     readProposalInput(parsed.inputPath),
   ]);
   const calendar = await resolveCalendarConfig(config);
-  const report = await createCalendarProposal({
-    value,
-    reader: createGoogleCalendarProposalReader(
-      calendar.credentials.scheduledRead,
-    ),
-    workspaceReader: createFileOwnedCalendarWorkspaceReader(calendar.stateRoot),
-    mirrorStore: createFileOwnedCalendarMirrorStore(calendar.stateRoot),
-    proposalStore: createFileCalendarProposalStore(calendar.stateRoot),
-  });
+  const report = await withCalendarStateOwner(calendar.stateRoot, () =>
+    createCalendarProposal({
+      value,
+      reader: createGoogleCalendarProposalReader(
+        calendar.credentials.scheduledRead,
+      ),
+      workspaceReader: createFileOwnedCalendarWorkspaceReader(
+        calendar.stateRoot,
+      ),
+      mirrorStore: createFileOwnedCalendarMirrorStore(calendar.stateRoot),
+      proposalStore: createFileCalendarProposalStore(calendar.stateRoot),
+    }),
+  );
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : `${renderHuman(report)}\n`,
   );

@@ -1,20 +1,20 @@
 import { isDeepStrictEqual } from "node:util";
 import { sortedRecurrence } from "./calendar-event-helpers.js";
-import { originalCalendarStart } from "./calendar-occurrences.js";
-import { calendarStateDigest } from "./calendar-state-digest.js";
 import {
-  originalEvent,
-  sameGeometry,
-  sameOriginal,
-  refKey,
-  unsupported,
   type EventRef,
-  type Ref,
   type Original,
+  originalEvent,
+  type Plan,
+  type Ref,
+  refKey,
   type SeriesInventory,
   type State,
-  type Plan,
+  sameGeometry,
+  sameOriginal,
+  unsupported,
 } from "./calendar-mutation-plan.js";
+import { originalCalendarStart } from "./calendar-occurrences.js";
+import { calendarStateDigest } from "./calendar-state-digest.js";
 import type {
   CalendarEvent,
   CalendarProposalCandidate,
@@ -114,7 +114,9 @@ export async function observeInventories(
       change.recurrenceScope !== "this-and-future" &&
       !(
         change.recurrenceScope === "entire-series" &&
-        (temporal || proposal.operation === "move")
+        (temporal ||
+          change.operation === "move" ||
+          change.operation === "cancel")
       )
     )
       continue;
@@ -284,7 +286,7 @@ async function readRef(
         });
         if (master.status === "cancelled") return null;
       } catch (error) {
-        if (missing(error)) return null;
+        if (isMissingCalendarEvent(error)) return null;
         throw error;
       }
     }
@@ -311,12 +313,15 @@ async function readRef(
   try {
     return await reader.readEvent(ref);
   } catch (error) {
-    if (missing(error)) return null;
+    if (isMissingCalendarEvent(error)) return null;
     throw error;
   }
 }
 
-function stateMatches(actual: CalendarEvent | null, state: State): boolean {
+export function stateMatches(
+  actual: CalendarEvent | null,
+  state: State,
+): boolean {
   if (
     actual !== null &&
     "eventId" in state.ref &&
@@ -432,7 +437,7 @@ function mirroredEvent(
     .find(({ calendarId }) => calendarId === ref?.calendarId)
     ?.items.find(({ event }) => event.id === ref?.eventId)?.event;
 }
-function missing(error: unknown): boolean {
+export function isMissingCalendarEvent(error: unknown): boolean {
   return (
     isRecord(error) &&
     (error.code === 404 ||

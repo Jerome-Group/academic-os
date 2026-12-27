@@ -1,6 +1,7 @@
 import {
-  createFileCalendarProposalStore,
+  type CalendarPromotionReport,
   createFileCalendarPromotionJournal,
+  createFileCalendarProposalStore,
   createFileOwnedCalendarMirrorStore,
   createFileOwnedCalendarWorkspaceReader,
   createGoogleCalendarPromotionWriter,
@@ -8,7 +9,7 @@ import {
   createGoogleCalendarRefreshReader,
   promoteCalendarProposal,
   refreshOwnedCalendars,
-  type CalendarPromotionReport,
+  withCalendarStateOwner,
 } from "../calendar/index.js";
 import { loadLocalConfig, resolveCalendarConfig } from "../config/index.js";
 import { OperationalError } from "../operational-error.js";
@@ -29,31 +30,33 @@ export async function runCalendarPromoteCommand(
     calendar.stateRoot,
   );
   const mirrorStore = createFileOwnedCalendarMirrorStore(calendar.stateRoot);
-  const report = await promoteCalendarProposal({
-    proposalId,
-    proposalStore,
-    writer: createGoogleCalendarPromotionWriter(
-      calendar.credentials.interactiveWrite,
-    ),
-    journal: createFileCalendarPromotionJournal(calendar.stateRoot),
-    reader: createGoogleCalendarProposalReader(
-      calendar.credentials.scheduledRead,
-    ),
-    workspaceReader,
-    mirrorStore,
-    refresh: async () => {
-      return await refreshOwnedCalendars({
-        managementHorizon: calendar.managementHorizon,
-        reader: createGoogleCalendarRefreshReader(
-          calendar.credentials.scheduledRead,
-        ),
-        workspaceReader,
-        mirrorStore,
-        proposalStore,
-        refreshedAt: new Date().toISOString(),
-      });
-    },
-  });
+  const report = await withCalendarStateOwner(calendar.stateRoot, () =>
+    promoteCalendarProposal({
+      proposalId,
+      proposalStore,
+      writer: createGoogleCalendarPromotionWriter(
+        calendar.credentials.interactiveWrite,
+      ),
+      journal: createFileCalendarPromotionJournal(calendar.stateRoot),
+      reader: createGoogleCalendarProposalReader(
+        calendar.credentials.scheduledRead,
+      ),
+      workspaceReader,
+      mirrorStore,
+      refresh: async () => {
+        return await refreshOwnedCalendars({
+          managementHorizon: calendar.managementHorizon,
+          reader: createGoogleCalendarRefreshReader(
+            calendar.credentials.scheduledRead,
+          ),
+          workspaceReader,
+          mirrorStore,
+          proposalStore,
+          refreshedAt: new Date().toISOString(),
+        });
+      },
+    }),
+  );
   process.stdout.write(
     json ? `${JSON.stringify(report, null, 2)}\n` : renderHuman(report),
   );
@@ -96,5 +99,10 @@ function renderHuman(report: CalendarPromotionReport): string {
       `Verified event: ${JSON.stringify(report.verifiedEvent ?? null)}`,
     );
   }
+  if (report.reason !== undefined) lines.push(`Reason: ${report.reason}`);
+  if (report.acceptedStepCount !== undefined)
+    lines.push(`Accepted steps: ${report.acceptedStepCount}`);
+  if (report.remainingStepCount !== undefined)
+    lines.push(`Remaining steps: ${report.remainingStepCount}`);
   return `${lines.join("\n")}\n`;
 }

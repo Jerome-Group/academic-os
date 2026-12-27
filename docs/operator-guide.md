@@ -225,10 +225,24 @@ classes and exams, no-class dates, locations and conflicts before promoting any 
 academic-os calendar promote "$proposal_id" --config "$config" --json
 ```
 
-Approve the exact ready ID. Promote refreshes, rechecks availability and provider versions, applies
-the reviewed effects and verifies the provider result. A stale or blocked Proposal requires fresh
-review. Preserve the original Proposal and journal on an uncertain response. Reconcile before
-retrying or replacing it.
+Every ready preview has a fresh approval ID. Approve the ID from the review you inspected.
+Promote refreshes, rechecks availability and provider versions, and
+verifies the approved effects against the provider and the refreshed Owned mirror. Setup apply,
+Refresh, Propose and Promote take turns using the same workspace. If another Calendar command
+currently owns it, retry after that command finishes.
+
+Promotion retains the admitted plan before a provider write. On interruption, retry the same
+Proposal ID to reconcile the exact accepted effects. A different preview can be saved while
+the admitted Proposal remains available for recovery. Read the reason and step counts on a
+blocked or stale result. Reconcile ambiguous effects before approving changes to those events.
+
+If the provider definitively rejects the first write and a fresh read still matches
+the exact original state, run Propose again with the same input. This retains the
+earlier admission, retires its ID, and returns a replacement ID to review before
+promotion. Retrying after an indeterminate first write requires an exact accepted
+effect or manual reconciliation. If the intent already has a receipt, retry the retained
+Proposal ID, including after previewing other work. For an older receipt whose
+review is missing, reconcile the receipt and provider state.
 
 ### Availability and recovery limits
 
@@ -241,7 +255,11 @@ mirror horizon. Calendar writes have no provider transaction spanning availabili
 
 Recovery verifies the original state or exact accepted prefix and reassesses each remaining effect.
 Keep accepted effects intact. Ask for reconciliation when exact outcome or cancellation identity
-cannot be established. Historical Proposals without current review evidence need a fresh preview.
+cannot be established. Entire-series cancellation checks the refreshed mirror and
+the complete live inventory for surviving members. Retrying a completed schema-v2
+series cancellation with no saved inventory uses provider reads to reconcile the
+exact Owned master, tombstone and series absence. Historical unrecorded Proposals
+without the required inventory need a fresh preview.
 
 ## Tasks provision and refresh
 

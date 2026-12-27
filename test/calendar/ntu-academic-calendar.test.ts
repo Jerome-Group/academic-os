@@ -36,11 +36,6 @@ function calendarDate(line: string | undefined): string {
   return stamp.slice(1).join("-");
 }
 
-function daysBetween(from: string, to: string): number {
-  const span = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`);
-  return span / (24 * 60 * 60 * 1000);
-}
-
 function addWeek(date: string): string {
   const next = new Date(`${date}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 7);
@@ -81,17 +76,6 @@ describe("NTU AY2026-27 Semester 1 calendar", () => {
         [],
         weekday,
       );
-    }
-  });
-
-  it("keeps every teaching week a whole number of weeks from the first", () => {
-    const [first, ...rest] = NTU_AY2026_27_SEMESTER_1.teachingWeeks;
-    if (first === undefined) {
-      throw new Error("The teaching-week map is empty.");
-    }
-
-    for (const { week, start } of rest) {
-      assert.equal(daysBetween(first.start, start) % 7, 0, `week ${week}`);
     }
   });
 

@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "node:test";
+import type { NtuWeekSelection } from "../../src/calendar/ntu-academic-calendar.js";
 import { parseStoredCalendarProposal } from "../../src/calendar/parse-stored-calendar-proposal.js";
 import type {
   CalendarEvent,
@@ -11,7 +12,6 @@ import type {
   CalendarListEntry,
   CalendarStoredProposal,
 } from "../../src/calendar/types.js";
-import type { NtuWeekSelection } from "../../src/calendar/ntu-academic-calendar.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
 const roots: string[] = [];
@@ -243,7 +243,7 @@ it("refuses overlapping timetable peers and preserves a nonoverlap/adjacency con
   }
 });
 
-it("checks a timetable's later peer occurrences from its recipe and ignores forged saved geometry", async () => {
+it("refuses a forged timetable payload against its canonical recipe", async () => {
   const fixture = await setup();
   const value = timetable("11:00");
   const firstClass = value.classes[0];
@@ -257,12 +257,49 @@ it("checks a timetable's later peer occurrences from its recipe and ignores forg
     assert.ok(item);
     assert.ok("dateTime" in item.intendedEvent.start);
     item.intendedEvent.start.dateTime = "2026-10-20T10:30:00+08:00";
-    item.occupiedIntervals = [];
-    proposal.relevantAvailabilityVersion.intervals = [];
   });
   const publication = await promote(fixture, preview.report.proposal.id);
-  assert.notEqual(publication.report.outcome, "promoted");
+  assert.equal(publication.exitCode, 2, JSON.stringify(publication));
+  assert.match(
+    publication.report.error.message,
+    /timetable payload differs from canonical recipe/u,
+  );
   assert.equal(writes(await provider(fixture)), 0);
+});
+
+it("rechecks later timetable occupancy when saved interval summaries are empty", async () => {
+  const fixture = await setup();
+  const preview = await propose(
+    fixture,
+    timetable("11:00", { from: 10, to: 11 }),
+  );
+  assert.equal(preview.report.outcome, "ready", JSON.stringify(preview));
+  await alterProposal(fixture, (proposal) => {
+    assert.ok(proposal.operation === "bulk-create");
+    for (const item of proposal.items) item.occupiedIntervals = [];
+    proposal.relevantAvailabilityVersion.intervals = [];
+  });
+  const blockerId = "later-timetable-blocker";
+  await mutate(fixture, (state) => {
+    state.events.observed.push(
+      event(
+        blockerId,
+        "2026-10-27T10:30:00+08:00",
+        "2026-10-27T11:00:00+08:00",
+      ),
+    );
+  });
+  const blocked = await promote(fixture, preview.report.proposal.id);
+  assert.equal(blocked.report.outcome, "blocked", JSON.stringify(blocked));
+  assert.match(blocked.report.reason, /conflicts with Calendar availability/u);
+  assert.equal(blocked.report.acceptedStepCount, 0);
+  assert.equal(writes(await provider(fixture)), 0);
+  await mutate(fixture, (state) => {
+    state.events.observed = [];
+  });
+  const ready = await promote(fixture, preview.report.proposal.id);
+  assert.equal(ready.report.outcome, "promoted", JSON.stringify(ready));
+  assert.equal(writes(await provider(fixture)), 2);
 });
 
 it("covers every finite occurrence and blocks the second week as well as its anchor control", async () => {
@@ -595,7 +632,7 @@ it("binds empty-calendar membership even when the number of selected calendars i
   assert.equal(writes(await provider(fixture)), 0);
 });
 
-it("checks UTC and Singapore all-day exclusive geometry and refuses historical Singapore recurrence", async () => {
+it("blocks restored UTC all-day occupancy until its exclusive end", async () => {
   const fixture = await setup({
     tombstones: [
       {
@@ -624,6 +661,23 @@ it("checks UTC and Singapore all-day exclusive geometry and refuses historical S
     eventId: "all-day",
   });
   assert.equal(preview.report.outcome, "blocked", JSON.stringify(preview));
+  assert.equal(preview.report.conflicts[0].eventId, "last-hour");
+  await mutate(fixture, (state) => {
+    state.events.observed = [
+      event("after-end", "2026-10-06T00:00:00Z", "2026-10-06T01:00:00Z"),
+    ];
+  });
+  const adjacent = await propose(fixture, {
+    operation: "restore",
+    calendarRole: "Academic",
+    eventId: "all-day",
+  });
+  assert.equal(adjacent.report.outcome, "ready", JSON.stringify(adjacent));
+  assert.deepEqual(adjacent.report.conflicts, []);
+  assert.equal(writes(await provider(fixture)), 0);
+});
+
+it("refuses recurrence across a historical Singapore offset", async () => {
   const old = {
     ...master(),
     start: point("1981-12-30T10:00:00+07:30"),
@@ -721,6 +775,115 @@ it("reassesses an interrupted move before its remaining PATCH", async () => {
     (await provider(fixture)).events.commitments[0]?.start?.dateTime,
     start,
   );
+});
+
+it("checks newly blocking future occurrences before trimming a transparent original", async () => {
+  const laterBlocker = event(
+    "blocking-later-week",
+    "2026-10-19T10:00:00+08:00",
+    "2026-10-19T11:00:00+08:00",
+  );
+  const fixture = await setup({
+    academic: [
+      { ...master(), transparency: "transparent" },
+      { ...second(), transparency: "transparent" },
+    ],
+    observed: [laterBlocker],
+  });
+  const input = change(
+    "selected",
+    { transparency: "opaque" },
+    "this-and-future",
+  );
+  const blocked = await propose(fixture, input);
+  assert.equal(blocked.report.outcome, "blocked", JSON.stringify(blocked));
+  assert.partialDeepStrictEqual(blocked.report.conflicts, [
+    {
+      severity: "block",
+      eventId: laterBlocker.id,
+      start: "2026-10-19T02:00:00.000Z",
+      end: "2026-10-19T03:00:00.000Z",
+    },
+  ]);
+  assert.equal(writes(await provider(fixture)), 0);
+
+  await mutate(fixture, (state) => {
+    state.events.observed = [];
+  });
+  const available = await propose(fixture, input);
+  assert.equal(available.report.outcome, "ready", JSON.stringify(available));
+  assert.equal(available.report.proposal.review.coverage.occurrences.length, 2);
+  await mutate(fixture, (state) => {
+    state.events.observed = [laterBlocker];
+  });
+  const refused = await promote(fixture, available.report.proposal.id);
+  assert.equal(refused.report.outcome, "blocked", JSON.stringify(refused));
+  assert.equal(refused.report.acceptedStepCount, 0);
+  assert.equal(writes(await provider(fixture)), 0);
+});
+
+it("trims and splits a valid RRULE whose COUNT appears first", async () => {
+  const fixture = await setup({
+    academic: [
+      { ...master(), recurrence: ["RRULE:COUNT=3;FREQ=WEEKLY"] },
+      second(),
+    ],
+  });
+  const reviewed = await propose(
+    fixture,
+    change("selected", { summary: "future summary" }, "this-and-future"),
+  );
+  assert.equal(reviewed.report.outcome, "ready", JSON.stringify(reviewed));
+  const published = await promote(fixture, reviewed.report.proposal.id);
+  assert.equal(published.report.outcome, "promoted", JSON.stringify(published));
+  const { events } = await provider(fixture);
+  assert.deepEqual(
+    events.academic.find(({ id }) => id === "series")?.recurrence,
+    ["RRULE:FREQ=WEEKLY;UNTIL=20261012T015959Z"],
+  );
+  assert.deepEqual(
+    events.academic.find(({ id }) => id === published.report.verifiedEvent.id)
+      ?.recurrence,
+    ["RRULE:COUNT=2;FREQ=WEEKLY"],
+  );
+});
+
+it("keeps entire-series cancellation incomplete while a stored detached event survives", async () => {
+  const fixture = await setup({ academic: [master(), second()] });
+  const reviewed = await propose(fixture, {
+    operation: "cancel",
+    calendarRole: "Academic",
+    eventId: "series",
+    recurrenceScope: "entire-series",
+  });
+  assert.equal(reviewed.report.outcome, "ready", JSON.stringify(reviewed));
+  assert.deepEqual(
+    reviewed.report.proposal.review.inventories[0].events.map(
+      ({ id }: CalendarEvent) => id,
+    ),
+    ["selected", "series"],
+  );
+  await mutate(fixture, (state) => {
+    state.preserveDetachedOnDelete = true;
+  });
+  const incomplete = await promote(fixture, reviewed.report.proposal.id);
+  assert.equal(
+    incomplete.report.outcome,
+    "blocked",
+    JSON.stringify(incomplete),
+  );
+  assert.deepEqual(
+    (await provider(fixture)).events.academic.map(({ id }) => id),
+    ["selected"],
+  );
+  assert.equal(writes(await provider(fixture)), 1);
+  await assert.rejects(
+    readFile(join(fixture.calendarRoot, "promotions.jsonl")),
+    { code: "ENOENT" },
+  );
+  const retry = await promote(fixture, reviewed.report.proposal.id);
+  assert.equal(retry.report.outcome, "stale", JSON.stringify(retry));
+  assert.equal(writes(await provider(fixture)), 1);
 });
 
 it("counts cancelled original positions and refuses uncertain future exception remapping before trimming", async () => {
@@ -1594,6 +1757,7 @@ interface ProviderState {
   eventCreateFailures?: string[];
   patchFailures?: string[];
   deleteFailures?: string[];
+  preserveDetachedOnDelete?: boolean;
   instanceEvents?: Record<string, CalendarEvent[]>;
 }
 

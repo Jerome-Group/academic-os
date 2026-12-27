@@ -7,7 +7,6 @@ import {
   parseCalendarChangeProposalInput,
   parseCalendarProposalInput,
 } from "./calendar-proposal-input.js";
-import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import { calendarStateDigest } from "./calendar-state-digest.js";
 import { createAcademicTimetableProposal } from "./create-academic-timetable-proposal.js";
 import { readCurrentCalendarMirrors } from "./read-current-calendar-mirrors.js";
@@ -15,6 +14,7 @@ import {
   detectVisibleResearchProjectEvidenceStatus,
   validateResearchProjectMilestonePolicy,
 } from "./research-project-milestone-policy.js";
+import { saveAssessedCalendarProposal } from "./save-assessed-calendar-proposal.js";
 import type {
   CalendarChangeProposalCandidate,
   CalendarEvent,
@@ -88,6 +88,7 @@ export async function createCalendarProposal(input: {
     );
   }
 
+  // Travel buffers are assessed in the review and do not change the provider event.
   const intentDigest = calendarStateDigest({
     operation: "create",
     source: parsed.source,
@@ -136,6 +137,7 @@ export async function createCalendarProposal(input: {
     proposal,
     workspace,
     mirrors,
+    previewCalendars: calendars,
     reader: input.reader,
     proposalStore: input.proposalStore,
   });

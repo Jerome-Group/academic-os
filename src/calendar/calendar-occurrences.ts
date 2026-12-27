@@ -6,6 +6,7 @@ export const CALENDAR_OCCURRENCE_LIMIT = 10_000;
 const ITERATION_LIMIT = 100_000;
 const DAY = 86_400_000;
 const weekdays = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+const formattersByZone = new Map<string | undefined, Intl.DateTimeFormat>();
 
 export interface CalendarOccurrence {
   originalStart: string;
@@ -373,16 +374,20 @@ function validateZoneBoundary(instant: string, zone: string | undefined): void {
     refuse(
       "Singapore recurrence/all-day dates before 1982-01-01 are unsupported",
     );
-  const formatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: zone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
+  let formatter = formattersByZone.get(zone);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    formattersByZone.set(zone, formatter);
+  }
   const parts = Object.fromEntries(
     formatter
       .formatToParts(new Date(instant))

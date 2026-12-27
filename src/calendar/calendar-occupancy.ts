@@ -1,44 +1,46 @@
 import { restorableEvent } from "./calendar-event-helpers.js";
 import {
-  calendarGeometry,
-  originalCalendarStart,
-  CALENDAR_EXPANSION_VERSION,
-} from "./calendar-occurrences.js";
-import { calendarStateDigest } from "./calendar-state-digest.js";
-import {
-  compilePlan,
-  sameOriginal,
   atOrAfter,
-  refKey,
-  unsupported,
+  compilePlan,
   type EventRef,
-  type Original,
-  type SeriesInventory,
   type Occupant,
+  type Original,
+  type Plan,
+  refKey,
+  type SeriesInventory,
   type State,
   type Step,
-  type Plan,
+  sameOriginal,
+  unsupported,
 } from "./calendar-mutation-plan.js";
 import {
-  observeOriginals,
-  observeInventories,
-  observeProgress,
   calendarContentMatches,
+  observeInventories,
+  observeOriginals,
+  observeProgress,
+  stateMatches,
 } from "./calendar-mutation-state.js";
+import {
+  CALENDAR_EXPANSION_VERSION,
+  calendarGeometry,
+  originalCalendarStart,
+} from "./calendar-occurrences.js";
+import { calendarStateDigest } from "./calendar-state-digest.js";
 import type {
   CalendarEvent,
   CalendarInterval,
   CalendarListEntry,
   CalendarOverlap,
+  CalendarPromotionWriter,
   CalendarProposalCandidate,
   CalendarProposalReader,
-  CalendarPromotionWriter,
   OwnedCalendarMirror,
   OwnedCalendarWorkspace,
 } from "./types.js";
 import { OWNED_CALENDAR_ROLES } from "./types.js";
-export { calendarContentMatches } from "./calendar-mutation-state.js";
+
 export { calendarTimetableMapVersion } from "./calendar-mutation-plan.js";
+export { calendarContentMatches } from "./calendar-mutation-state.js";
 
 export interface CalendarAssessmentReview {
   schemaVersion: 2;
@@ -66,8 +68,10 @@ export type CalendarAssessment =
       checkedCalendarCount: number;
       acceptedStepCount: number;
       remainingStepCount: number;
-      results: EventRef[];
-      executeNext: (writer: CalendarPromotionWriter) => Promise<void>;
+      results: Array<EventRef & { matches(event: CalendarEvent): boolean }>;
+      executeNext: (
+        writer: CalendarPromotionWriter,
+      ) => Promise<"accepted" | "missing">;
     }
   | {
       outcome: "blocked" | "stale";
@@ -78,14 +82,21 @@ export type CalendarAssessment =
       remainingStepCount: number;
     };
 
-export async function assessCalendarProposal(input: {
-  proposal: CalendarProposalCandidate;
-  workspace: OwnedCalendarWorkspace;
-  reader: CalendarProposalReader;
-  mirrors: OwnedCalendarMirror[];
-  promotion?: boolean;
-  completed?: boolean;
-}): Promise<CalendarAssessment> {
+export async function assessCalendarProposal(
+  input: {
+    proposal: CalendarProposalCandidate;
+    workspace: OwnedCalendarWorkspace;
+    reader: CalendarProposalReader;
+    mirrors: OwnedCalendarMirror[];
+  } & (
+    | {
+        promotion?: false;
+        completed?: never;
+        previewCalendars?: CalendarListEntry[];
+      }
+    | { promotion: true; completed?: boolean; previewCalendars?: never }
+  ),
+): Promise<CalendarAssessment> {
   const { proposal, workspace, reader } = input;
   const saved = proposal.review;
   if (proposal.operation === "restore") {
@@ -118,7 +129,7 @@ export async function assessCalendarProposal(input: {
       "stale",
       "Legacy Calendar Proposal requires re-preview; saved intervals cannot authorize publication.",
     );
-  const calendars = await reader.listCalendars();
+  const calendars = input.previewCalendars ?? (await reader.listCalendars());
   validateCalendarMembership(workspace, calendars, proposal);
   const originals =
     saved?.originals ??
@@ -226,6 +237,12 @@ export async function assessCalendarProposal(input: {
       warnings,
     };
   const next = plan.steps[progress.accepted];
+  const completedStates =
+    next === undefined
+      ? new Map(
+          progress.acceptedStates.map((state) => [refKey(state.ref), state]),
+        )
+      : undefined;
   let used = false;
   return {
     outcome: "ready",
@@ -238,16 +255,61 @@ export async function assessCalendarProposal(input: {
         : participants(workspace, calendars).length,
     acceptedStepCount: progress.accepted,
     remainingStepCount: plan.steps.length - progress.accepted,
-    results: plan.results,
+    results:
+      completedStates === undefined
+        ? []
+        : plan.results.map((ref) => {
+            const state = completedStates.get(refKey(ref));
+            return {
+              ...ref,
+              matches: (event) =>
+                state !== undefined &&
+                state.event !== null &&
+                stateMatches(event, state),
+            };
+          }),
     executeNext: async (writer) => {
       if (used || next === undefined || input.completed)
         throw new Error(
           "Calendar assessment has no remaining write authority.",
         );
       used = true;
-      await executeStep(next, writer, progress.resolvedIds);
+      return await executeStep(next, writer, progress.resolvedIds);
     },
   };
+}
+
+export async function hasExactUnpublishedPreimage(input: {
+  proposal: CalendarProposalCandidate;
+  workspace: OwnedCalendarWorkspace;
+  reader: CalendarProposalReader;
+  mirrors: OwnedCalendarMirror[];
+  previewCalendars?: CalendarListEntry[];
+}): Promise<boolean> {
+  const { proposal, workspace, reader, mirrors } = input;
+  const saved = proposal.review;
+  if (
+    saved === undefined ||
+    reader.readEvent === undefined ||
+    proposal.firstWriteRejected !== true ||
+    proposal.admittedPlanDigest !== saved.planDigest ||
+    saved.intentDigest !== calendarStateDigest(proposalIntent(proposal))
+  )
+    return false;
+  const calendars = input.previewCalendars ?? (await reader.listCalendars());
+  validateCalendarMembership(workspace, calendars, proposal);
+  const plan = compilePlan(
+    proposal,
+    workspace,
+    calendars,
+    saved.originals,
+    saved.inventories,
+  );
+  if (calendarStateDigest(plan) !== saved.planDigest) return false;
+  return (
+    (await observeProgress(plan, saved.inventories, reader, mirrors))
+      ?.accepted === 0
+  );
 }
 
 async function assessExternal(
@@ -420,7 +482,7 @@ async function executeStep(
   step: Step,
   writer: CalendarPromotionWriter,
   resolved: Map<string, string>,
-): Promise<void> {
+): Promise<"accepted" | "missing"> {
   const eventId =
     "eventId" in step.ref ? step.ref.eventId : resolved.get(refKey(step.ref));
   if (eventId === undefined)
@@ -440,14 +502,19 @@ async function executeStep(
       eventId,
       patch: step.patch,
     });
-  else if (step.kind === "delete")
-    await writer.deleteEvent({ calendarId: step.ref.calendarId, eventId });
-  else
+  else if (step.kind === "delete") {
+    const result = await writer.deleteEvent({
+      calendarId: step.ref.calendarId,
+      eventId,
+    });
+    return result === "deleted" ? "accepted" : "missing";
+  } else
     await writer.moveEvent({
       sourceCalendarId: step.ref.calendarId,
       targetCalendarId: step.targetCalendarId,
       eventId,
     });
+  return "accepted";
 }
 
 function intersects(left: CalendarInterval, right: CalendarInterval): boolean {
@@ -518,6 +585,9 @@ function proposalIntent(proposal: CalendarProposalCandidate): unknown {
     review: _review,
     status: _status,
     staleReason: _staleReason,
+    admittedPlanDigest: _admittedPlanDigest,
+    firstWriteRejected: _firstWriteRejected,
+    supersededBy: _supersededBy,
     liveVersions: _liveVersions,
     relevantAvailabilityVersion: _availability,
     conflictSummary: _conflicts,

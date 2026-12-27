@@ -4,7 +4,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { calendarStateDigest } from "../../src/calendar/index.js";
+import {
+  calendarStateDigest,
+  withCalendarStateOwner,
+} from "../../src/calendar/index.js";
 import { reviewCalendarProposalFixture } from "../support/review-calendar-proposal-fixture.js";
 import { runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -228,10 +231,20 @@ describe("academic-os calendar promote", () => {
     const fixture = await setupFixture();
 
     const first = await runPromote(fixture, "proposal-ready", "--json");
+    assert.equal(first.exitCode, 0, JSON.stringify(first));
+    const journalPath = join(fixture.calendarRoot, "promotions.jsonl");
+    const firstJournal = await readFile(journalPath, "utf8").catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT")
+          assert.fail(
+            "promotion receipt is missing at the expected journal path",
+          );
+        throw error;
+      },
+    );
     const firstProvider = await readProvider(fixture);
     const retry = await runPromote(fixture, "proposal-ready", "--json");
 
-    assert.equal(first.exitCode, 0, JSON.stringify(first));
     assert.equal(retry.exitCode, 0, JSON.stringify(retry));
     const report = JSON.parse(first.stdout);
     assert.equal(report.outcome, "promoted");
@@ -296,9 +309,8 @@ describe("academic-os calendar promote", () => {
           method === "GET" && url.endsWith(`/events/${fixture.eventId}`),
       ),
     );
-    const journal = (
-      await readFile(join(fixture.calendarRoot, "promotions.jsonl"), "utf8")
-    )
+    assert.equal(await readFile(journalPath, "utf8"), firstJournal);
+    const journal = firstJournal
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
@@ -584,7 +596,11 @@ describe("academic-os calendar promote", () => {
 
     const result = await runPromote(fixture, "proposal-ready", "--json");
 
-    assert.equal(result.exitCode, 3, JSON.stringify(result));
+    assert.equal(
+      result.exitCode,
+      3,
+      `missing refreshed Calendar event was accepted: ${JSON.stringify(result)}`,
+    );
     assert.equal(JSON.parse(result.stdout).outcome, "blocked");
     assert.equal((await readProposal(fixture)).status, "ready");
 
@@ -607,7 +623,7 @@ describe("academic-os calendar promote", () => {
     );
   });
 
-  it("patches only intended fields, preserves provider data, and becomes stale after a live edit", async () => {
+  it("patches only intended fields, preserves provider data, and skips writes on retry", async () => {
     const fixture = await setupChangeFixture("Academic");
     const first = await runPromote(fixture, "proposal-change", "--json");
     const retry = await runPromote(fixture, "proposal-change", "--json");
@@ -1035,6 +1051,403 @@ describe("academic-os calendar promote", () => {
     );
   });
 
+  it("recovers a cancellation interrupted after provider DELETE without sending twice", async () => {
+    const fixture = await setupCancellationFixture();
+    await mutateProvider(fixture, (provider) => {
+      provider.exitAfterDelete = "owned-event";
+    });
+
+    const interrupted = await runPromote(fixture, "proposal-cancel", "--json");
+    assert.equal(interrupted.exitCode, 98, JSON.stringify(interrupted));
+    const pendingPath = join(fixture.calendarRoot, "pending-proposals.json");
+    const admitted = await readFile(pendingPath, "utf8");
+    const proposal = JSON.parse(admitted).proposals[0];
+    assert.equal(
+      proposal.admittedPlanDigest,
+      proposal.review.planDigest,
+      "admitted plan digest was absent or changed after provider DELETE",
+    );
+    assert.deepEqual((await readProvider(fixture)).events["academic-id"], []);
+    const journal = join(fixture.calendarRoot, "promotions.jsonl");
+    await assert.rejects(readFile(journal), { code: "ENOENT" });
+
+    const inputPath = await writeBufferedInput(fixture, 0);
+    const replacement = await runCalendarPropose(fixture, inputPath, "--json");
+    assert.equal(replacement.exitCode, 0, JSON.stringify(replacement));
+    const replacementId = JSON.parse(replacement.stdout).proposal.id;
+    const afterReplacement = JSON.parse(
+      await readFile(pendingPath, "utf8"),
+    ).proposals;
+    assert.deepEqual(afterReplacement, [
+      JSON.parse(replacement.stdout).proposal,
+      proposal,
+    ]);
+
+    const resumed = await runPromote(fixture, "proposal-cancel", "--json");
+    assert.equal(resumed.exitCode, 0, JSON.stringify(resumed));
+    assert.equal(JSON.parse(resumed.stdout).outcome, "promoted");
+    const reconciled = JSON.parse(
+      await readFile(pendingPath, "utf8"),
+    ).proposals;
+    assert.equal(
+      reconciled.find((item: { id: string }) => item.id === proposal.id).status,
+      "promoted",
+    );
+    assert.equal(
+      reconciled.find((item: { id: string }) => item.id === replacementId)
+        .status,
+      "ready",
+    );
+    assert.equal(
+      (await readProvider(fixture)).requests.filter(
+        ({ method }) => method === "DELETE",
+      ).length,
+      1,
+    );
+    assert.equal(
+      (await readFile(journal, "utf8")).trim().split("\n").length,
+      1,
+    );
+  });
+
+  it("does not claim a cancellation when the provider reports its source was already missing", async () => {
+    const fixture = await setupCancellationFixture();
+    await mutateProvider(fixture, (provider) => {
+      provider.deleteAlreadyMissing = "owned-event";
+    });
+    const first = await runPromote(fixture, "proposal-cancel", "--json");
+    assert.equal(first.exitCode, 3, JSON.stringify(first));
+    assert.match(
+      JSON.parse(first.stdout).reason,
+      /disappeared before the provider accepted/u,
+    );
+    const retry = await runPromote(fixture, "proposal-cancel", "--json");
+    assert.equal(retry.exitCode, 3, JSON.stringify(retry));
+    assert.equal(JSON.parse(retry.stdout).outcome, "stale");
+    await assert.rejects(
+      readFile(join(fixture.calendarRoot, "promotions.jsonl")),
+      { code: "ENOENT" },
+    );
+    assert.equal(
+      (await readProvider(fixture)).requests.filter(
+        ({ method }) => method === "DELETE",
+      ).length,
+      1,
+    );
+  });
+
+  it("rejects a final provider and mirror edit even when both report the same content", async () => {
+    const fixture = await setupFixture();
+    await mutateProvider(fixture, (provider) => {
+      provider.changeOnFinalRead = fixture.eventId;
+    });
+
+    const report = await runPromote(fixture, "proposal-ready");
+    assert.equal(report.exitCode, 3, JSON.stringify(report));
+    assert.match(
+      report.stdout,
+      /Reason: Final provider read differs from the exact approved plan/u,
+    );
+    assert.match(report.stdout, /^Accepted steps: 1$/mu);
+    assert.match(report.stdout, /^Remaining steps: 0$/mu);
+    const provider = await readProvider(fixture);
+    assert.equal(
+      provider.requests.filter(({ method }) => method === "POST").length,
+      1,
+    );
+    assert.partialDeepStrictEqual(provider.events["academic-id"]?.[0], {
+      description: "Externally edited during final read",
+    });
+    await assert.rejects(
+      readFile(join(fixture.calendarRoot, "promotions.jsonl")),
+      { code: "ENOENT" },
+    );
+    assert.equal((await readProposal(fixture)).status, "ready");
+  });
+
+  for (const rejected of [true, false]) {
+    it(`re-previews an admitted create only after a definitive rejection (${rejected})`, async () => {
+      const fixture = await setupFixture();
+      const input = await writeBufferedInput(fixture, 5);
+      const journal = join(fixture.calendarRoot, "promotions.jsonl");
+      const initial = await runCalendarPropose(fixture, input, "--json");
+      assert.equal(initial.exitCode, 0, JSON.stringify(initial));
+      const { proposal } = JSON.parse(initial.stdout);
+      const eventId = `a${crypto.createHash("sha256").update(proposal.idempotencyKey).digest("hex").slice(0, 31)}`;
+      await mutateProvider(fixture, (provider) => {
+        if (rejected) provider.rejectCreateOnce = eventId;
+        else provider.eventCreateFailures = [eventId];
+      });
+      const first = await runPromote(fixture, proposal.id, "--json");
+      assert.equal(first.exitCode, 2, JSON.stringify(first));
+      const admitted = await readProposal(fixture);
+      assert.equal(admitted.admittedPlanDigest, proposal.review.planDigest);
+
+      if (!rejected) {
+        const fenced = await runPromote(fixture, proposal.id, "--json");
+        assert.equal(fenced.exitCode, 3, JSON.stringify(fenced));
+        assert.match(JSON.parse(fenced.stdout).reason, /indeterminate/u);
+      }
+      await mutateProvider(fixture, (provider) => {
+        const calendar = provider.calendars[0];
+        assert.ok(calendar);
+        calendar.etag = "calendar-list-version-updated";
+      });
+      const stale = await runPromote(fixture, proposal.id, "--json");
+      assert.equal(stale.exitCode, 3, JSON.stringify(stale));
+      assert.equal(JSON.parse(stale.stdout).acceptedStepCount, 0);
+      await writeBufferedInput(fixture, 10);
+      const preview = await runCalendarPropose(fixture, input, "--json");
+      assert.deepEqual((await readProvider(fixture)).events["academic-id"], []);
+      await assert.rejects(readFile(journal), { code: "ENOENT" });
+      if (!rejected) {
+        assert.equal(preview.exitCode, 2, JSON.stringify(preview));
+        assert.match(preview.stdout, /unfinished admitted publication/u);
+        assert.deepEqual(await readProposal(fixture), admitted);
+        assert.equal(
+          (await readProvider(fixture)).requests.filter(
+            ({ method }) => method !== "GET",
+          ).length,
+          1,
+        );
+        return;
+      }
+
+      assert.equal(preview.exitCode, 0, JSON.stringify(preview));
+      const replacement = JSON.parse(preview.stdout).proposal;
+      assert.notEqual(replacement.id, proposal.id);
+      assert.equal(replacement.idempotencyKey, proposal.idempotencyKey);
+      assert.notEqual(
+        replacement.review.planDigest,
+        proposal.review.planDigest,
+      );
+      assert.equal(replacement.supersedes, proposal.id);
+      const pending = JSON.parse(
+        await readFile(
+          join(fixture.calendarRoot, "pending-proposals.json"),
+          "utf8",
+        ),
+      );
+      assert.deepEqual(pending.proposals, [
+        replacement,
+        { ...admitted, supersededBy: replacement.id },
+      ]);
+      const retired = await runPromote(fixture, proposal.id, "--json");
+      assert.equal(retired.exitCode, 3, JSON.stringify(retired));
+      assert.equal(
+        (await readProvider(fixture)).requests.filter(
+          ({ method }) => method !== "GET",
+        ).length,
+        1,
+      );
+      await mutateProvider(fixture, (provider) => {
+        const calendar = provider.calendars[0];
+        assert.ok(calendar);
+        calendar.etag = "changed-after-replacement";
+      });
+      const staleReplacement = await runPromote(
+        fixture,
+        replacement.id,
+        "--json",
+      );
+      assert.equal(
+        staleReplacement.exitCode,
+        3,
+        JSON.stringify(staleReplacement),
+      );
+      const renewedPreview = await runCalendarPropose(fixture, input, "--json");
+      assert.equal(renewedPreview.exitCode, 0, JSON.stringify(renewedPreview));
+      const renewed = JSON.parse(renewedPreview.stdout).proposal;
+      assert.notEqual(renewed.id, replacement.id);
+      assert.notEqual(renewed.review.binding, replacement.review.binding);
+      assert.equal(renewed.idempotencyKey, proposal.idempotencyKey);
+      assert.equal(renewed.supersedes, proposal.id);
+      const obsolete = await runPromote(fixture, replacement.id, "--json");
+      assert.equal(obsolete.exitCode, 2, JSON.stringify(obsolete));
+      assert.equal(
+        (await readProvider(fixture)).requests.filter(
+          ({ method }) => method !== "GET",
+        ).length,
+        1,
+      );
+
+      const approved = await runPromote(fixture, renewed.id, "--json");
+      assert.equal(approved.exitCode, 0, JSON.stringify(approved));
+      assert.equal(JSON.parse(approved.stdout).outcome, "promoted");
+      const otherInput = await writeBufferedInput(fixture, 5, 13);
+      const other = await runCalendarPropose(fixture, otherInput, "--json");
+      assert.equal(other.exitCode, 0, JSON.stringify(other));
+      const retry = await runPromote(fixture, renewed.id, "--json");
+      assert.equal(retry.exitCode, 0, JSON.stringify(retry));
+      assert.equal(JSON.parse(retry.stdout).outcome, "retry");
+      const sameInput = await writeBufferedInput(fixture, 5);
+      const published = await runCalendarPropose(fixture, sameInput, "--json");
+      assert.equal(published.exitCode, 2, JSON.stringify(published));
+      assert.match(
+        published.stdout,
+        new RegExp(`Retry Proposal ${renewed.id}`, "u"),
+      );
+      assert.equal(
+        (await readProvider(fixture)).requests.filter(
+          ({ method }) => method !== "GET",
+        ).length,
+        2,
+      );
+      assert.equal(
+        JSON.parse(await readFile(journal, "utf8")).proposalId,
+        renewed.id,
+      );
+    });
+  }
+
+  it("keeps evicted Calendar approval IDs unusable after re-preview", async () => {
+    const fixture = await setupFixture();
+    const input = await writeBufferedInput(fixture, 0);
+    const initial = await runCalendarPropose(fixture, input, "--json");
+    assert.equal(initial.exitCode, 0, JSON.stringify(initial));
+    const { proposal } = JSON.parse(initial.stdout);
+    await writeBufferedInput(fixture, 5);
+    const other = await runCalendarPropose(fixture, input, "--json");
+    assert.equal(other.exitCode, 0, JSON.stringify(other));
+
+    await mutateProvider(fixture, (provider) => {
+      const calendar = provider.calendars[0];
+      assert.ok(calendar);
+      calendar.etag = "changed-after-eviction";
+    });
+    await writeBufferedInput(fixture, 0);
+    const fresh = await runCalendarPropose(fixture, input, "--json");
+    assert.equal(fresh.exitCode, 0, JSON.stringify(fresh));
+    const renewed = JSON.parse(fresh.stdout).proposal;
+    assert.equal(renewed.idempotencyKey, proposal.idempotencyKey);
+    assert.notEqual(renewed.review.binding, proposal.review.binding);
+    assert.notEqual(renewed.id, proposal.id);
+    const obsolete = await runPromote(fixture, proposal.id, "--json");
+    assert.equal(obsolete.exitCode, 2, JSON.stringify(obsolete));
+    assert.deepEqual((await readProvider(fixture)).events["academic-id"], []);
+    assert.equal(
+      (await readProvider(fixture)).requests.some(
+        ({ method }) => method !== "GET",
+      ),
+      false,
+    );
+    const approved = await runPromote(fixture, renewed.id, "--json");
+    assert.equal(approved.exitCode, 0, JSON.stringify(approved));
+    assert.equal(JSON.parse(approved.stdout).outcome, "promoted");
+  });
+
+  it("binds different travel buffers to distinct approvals for one provider event", async () => {
+    const fixture = await setupFixture();
+    const inputPath = await writeBufferedInput(fixture, 5);
+    const initial = await runCalendarPropose(fixture, inputPath, "--json");
+    assert.equal(initial.exitCode, 0, JSON.stringify(initial));
+    await writeBufferedInput(fixture, 10);
+    const next = await runCalendarPropose(fixture, inputPath, "--json");
+    assert.equal(next.exitCode, 0, JSON.stringify(next));
+    const { proposal: first } = JSON.parse(initial.stdout);
+    const { proposal: second } = JSON.parse(next.stdout);
+    assert.notEqual(first.id, second.id);
+    assert.equal(first.idempotencyKey, second.idempotencyKey);
+    assert.notEqual(first.review.binding, second.review.binding);
+    assert.equal(
+      first.review.coverage.occurrences[0].interval.start,
+      "2026-08-21T01:55:00.000Z",
+    );
+    assert.equal(
+      second.review.coverage.occurrences[0].interval.start,
+      "2026-08-21T01:50:00.000Z",
+    );
+    const obsolete = await runPromote(fixture, first.id, "--json");
+    assert.equal(obsolete.exitCode, 2, JSON.stringify(obsolete));
+    assert.equal(
+      (await readProvider(fixture)).requests.some(
+        ({ method }) => method === "POST",
+      ),
+      false,
+    );
+    assert.equal(
+      JSON.parse(
+        await readFile(
+          join(fixture.calendarRoot, "pending-proposals.json"),
+          "utf8",
+        ),
+      ).proposals[0].id,
+      second.id,
+    );
+  });
+
+  it("refuses another Routine publication after only the travel buffer changes", async () => {
+    const fixture = await setupFixture();
+    await mutateProvider(fixture, (provider) => {
+      const routine = provider.calendars[2];
+      assert.ok(routine);
+      routine.etag = "routine-version";
+    });
+    const input = await writeBufferedInput(fixture, 5, 10, "Routine");
+    const initial = await runCalendarPropose(fixture, input, "--json");
+    assert.equal(initial.exitCode, 0, JSON.stringify(initial));
+    const { proposal } = JSON.parse(initial.stdout);
+    const promoted = await runPromote(fixture, proposal.id, "--json");
+    assert.equal(promoted.exitCode, 0, JSON.stringify(promoted));
+    assert.equal(JSON.parse(promoted.stdout).outcome, "promoted");
+
+    for (const beforeMinutes of [10, 0]) {
+      await writeBufferedInput(fixture, beforeMinutes, 10, "Routine");
+      const duplicate = await runCalendarPropose(fixture, input, "--json");
+      assert.equal(duplicate.exitCode, 2, JSON.stringify(duplicate));
+      assert.match(
+        duplicate.stdout,
+        new RegExp(`Retry Proposal ${proposal.id}`, "u"),
+      );
+    }
+    const retry = await runPromote(fixture, proposal.id, "--json");
+    assert.equal(retry.exitCode, 0, JSON.stringify(retry));
+    assert.equal(JSON.parse(retry.stdout).outcome, "retry");
+    const provider = await readProvider(fixture);
+    assert.equal(provider.events["routine-id"]?.length, 1);
+    assert.equal(
+      provider.requests.filter(({ method }) => method === "POST").length,
+      1,
+    );
+    const journal = await readFile(
+      join(fixture.calendarRoot, "promotions.jsonl"),
+      "utf8",
+    );
+    assert.equal(JSON.parse(journal).proposalId, proposal.id);
+  });
+
+  it("refuses scheduled Refresh and competing Propose while Calendar state is owned", async () => {
+    const fixture = await setupFixture();
+    const inputPath = await writeBufferedInput(fixture, 0);
+    const pendingPath = join(fixture.calendarRoot, "pending-proposals.json");
+    const before = await readFile(pendingPath, "utf8");
+    await withCalendarStateOwner(join(fixture.calendarRoot, ".."), async () => {
+      const refresh = await runCliWithEnvironment(
+        {
+          ACADEMIC_OS_FAKE_CALENDAR_STATE: fixture.providerPath,
+          NODE_OPTIONS: `--import=${fakeCalendarPreload}`,
+        },
+        "calendar",
+        "refresh",
+        "--config",
+        fixture.configPath,
+        "--json",
+      );
+      const propose = await runCalendarPropose(fixture, inputPath, "--json");
+      for (const result of [refresh, propose]) {
+        assert.equal(result.exitCode, 2, JSON.stringify(result));
+        assert.match(
+          result.stdout,
+          /Another Calendar command owns this workspace/u,
+        );
+      }
+    });
+    assert.deepEqual((await readProvider(fixture)).requests ?? [], []);
+    assert.equal(await readFile(pendingPath, "utf8"), before);
+    const released = await runCalendarPropose(fixture, inputPath, "--json");
+    assert.equal(released.exitCode, 0, JSON.stringify(released));
+  });
+
   it("cancels exactly once, retains a tombstone, retries safely, and explicitly restores", async () => {
     const fixture = await setupCancellationFixture();
 
@@ -1119,7 +1532,11 @@ describe("academic-os calendar promote", () => {
 
     for (const attempt of ["first", "retry"]) {
       const result = await runPromote(fixture, "proposal-cancel", "--json");
-      assert.equal(result.exitCode, 3, `${attempt}: ${JSON.stringify(result)}`);
+      assert.equal(
+        result.exitCode,
+        3,
+        `missing refreshed Calendar tombstone was accepted: ${attempt}: ${JSON.stringify(result)}`,
+      );
       const report = JSON.parse(result.stdout);
       assert.equal(report.outcome, "blocked");
       assert.equal(
@@ -1152,6 +1569,47 @@ describe("academic-os calendar promote", () => {
     assert.equal(receipt.proposalId, "proposal-cancel");
     assert.equal(receipt.eventId, "owned-event");
   });
+
+  for (const evidence of ["changed", "unowned"]) {
+    const title =
+      evidence === "changed"
+        ? "keeps cancellation blocked with changed tombstone content"
+        : "keeps cancellation blocked with an unowned tombstone";
+    it(title, async () => {
+      const fixture = await setupCancellationFixture();
+      const completed = await runPromote(fixture, "proposal-cancel", "--json");
+      assert.equal(completed.exitCode, 0, JSON.stringify(completed));
+      assert.equal(JSON.parse(completed.stdout).outcome, "promoted");
+      const mirrorPath = join(fixture.calendarRoot, "mirrors", "academic.json");
+      const mirror = JSON.parse(await readFile(mirrorPath, "utf8"));
+      assert.equal(mirror.tombstones.length, 1);
+      const [tombstone] = mirror.tombstones;
+      assert.equal(tombstone.event.id, "owned-event");
+      if (evidence === "changed") tombstone.event.summary = "Different title";
+      else tombstone.access = "invited-read-only";
+      await writeFile(mirrorPath, JSON.stringify(mirror));
+      const journal = join(fixture.calendarRoot, "promotions.jsonl");
+      const retained = await readFile(journal, "utf8");
+
+      const retry = await runPromote(fixture, "proposal-cancel", "--json");
+      assert.equal(
+        retry.exitCode,
+        3,
+        `${evidence} tombstone was accepted on retry: ${JSON.stringify(retry)}`,
+      );
+      assert.equal(
+        JSON.parse(retry.stdout).reason,
+        "Cancellation is not retained in the refreshed Calendar tombstones.",
+      );
+      assert.equal(await readFile(journal, "utf8"), retained);
+      assert.equal(
+        (await readProvider(fixture)).requests.filter(
+          ({ method }) => method === "DELETE",
+        ).length,
+        1,
+      );
+    });
+  }
 
   it("honours manual deletion precedence without issuing another delete", async () => {
     const fixture = await setupCancellationFixture();
@@ -1359,6 +1817,126 @@ describe("academic-os calendar promote", () => {
       }
     }
   });
+
+  for (const mirrored of [true, false]) {
+    const location = mirrored ? "mirror" : "provider inventory";
+    it(`blocks an entire-series cancellation when a member reappears during final Refresh in the ${location}`, async () => {
+      const fixture = await setupEntireSeriesCancellationFixture();
+      await mutateProvider(fixture, (provider) => {
+        const detached = provider.events["academic-id"]?.[2] as Record<
+          string,
+          unknown
+        >;
+        assert.ok(detached);
+        provider.appearOnCancellationRefresh = {
+          event: { ...detached, id: "late-series-member" },
+          mirrored,
+        };
+      });
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const result = await runPromote(
+          fixture,
+          "proposal-recurring",
+          "--json",
+        );
+        assert.equal(result.exitCode, 3, JSON.stringify(result));
+        assert.equal(JSON.parse(result.stdout).outcome, "blocked");
+        assert.equal((await readProposal(fixture)).status, "ready");
+      }
+      const provider = await readProvider(fixture);
+      assert.partialDeepStrictEqual(provider.events["academic-id"], [
+        { id: "late-series-member", recurringEventId: "weekly-class" },
+      ]);
+      assert.equal(
+        provider.requests.filter(({ method }) => method === "DELETE").length,
+        1,
+      );
+    });
+  }
+
+  for (const evidence of [
+    "exact",
+    "detached",
+    "unowned",
+    "changed",
+    "missing",
+    "wrong-receipt",
+    "unrecorded",
+  ]) {
+    it(`reconciles a schema-v2 series cancellation read-only with ${evidence} evidence`, async () => {
+      const fixture = await setupEntireSeriesCancellationFixture();
+      const statePath = join(fixture.calendarRoot, "pending-proposals.json");
+      const state = JSON.parse(await readFile(statePath, "utf8"));
+      const [proposal] = state.proposals;
+      const mirrorPath = join(fixture.calendarRoot, "mirrors", "academic.json");
+      const mirror = JSON.parse(await readFile(mirrorPath, "utf8"));
+      const [master, , detached] = mirror.items;
+      proposal.review.inventories = [];
+      proposal.review.originals = proposal.review.originals.filter(
+        ({ ref }: { ref: { eventId: string } }) =>
+          ref.eventId === master.event.id,
+      );
+      await writeFile(statePath, JSON.stringify(state));
+      const journal = join(fixture.calendarRoot, "promotions.jsonl");
+      if (evidence !== "unrecorded") {
+        const receipt = {
+          schemaVersion: 1,
+          proposalId: proposal.id,
+          idempotencyKey: proposal.idempotencyKey,
+          calendarId: "academic-id",
+          eventId:
+            evidence === "wrong-receipt" ? detached.event.id : master.event.id,
+        };
+        await writeFile(journal, `${JSON.stringify(receipt)}\n`);
+        await mutateProvider(fixture, (provider) => {
+          provider.events["academic-id"] =
+            evidence === "detached" ? [detached.event] : [];
+        });
+        mirror.items = [];
+        mirror.tombstones = [
+          {
+            access: evidence === "unowned" ? "invited-read-only" : "owned",
+            deletedAt: "2026-09-30T10:00:00Z",
+            event:
+              evidence === "changed"
+                ? { ...master.event, summary: "Different title" }
+                : evidence === "missing"
+                  ? { ...master.event, id: "unrelated-event" }
+                  : master.event,
+          },
+        ];
+        await writeFile(mirrorPath, JSON.stringify(mirror));
+      }
+      const result = await runPromote(fixture, proposal.id, "--json");
+      const expected =
+        evidence === "exact"
+          ? "retry"
+          : evidence === "unrecorded"
+            ? "stale"
+            : "blocked";
+      assert.equal(
+        result.exitCode,
+        expected === "retry" ? 0 : 3,
+        JSON.stringify(result),
+      );
+      assert.equal(JSON.parse(result.stdout).outcome, expected);
+      assert.equal(
+        ((await readProvider(fixture)).requests ?? []).filter(
+          ({ method }) => method !== "GET",
+        ).length,
+        0,
+      );
+      assert.equal(
+        (await readProposal(fixture)).status,
+        expected === "retry"
+          ? "promoted"
+          : expected === "stale"
+            ? "stale"
+            : "ready",
+      );
+    });
+  }
 
   it("refuses a future cancellation when the provider accepts but ignores the trim", async () => {
     const fixture = await setupRecurringChangeFixture("this-and-future");
@@ -1804,6 +2382,22 @@ async function setupCancellationFixture(): Promise<Fixture> {
   return fixture;
 }
 
+async function setupEntireSeriesCancellationFixture(): Promise<Fixture> {
+  const fixture = await setupRecurringChangeFixture("entire-series");
+  const statePath = join(fixture.calendarRoot, "pending-proposals.json");
+  const state = JSON.parse(await readFile(statePath, "utf8"));
+  const [proposal] = state.proposals;
+  const [master] = (await readProvider(fixture)).events["academic-id"] ?? [];
+  assert.ok(master);
+  proposal.operation = "cancel";
+  proposal.preview = { event: master, recurrenceScope: "entire-series" };
+  delete proposal.patch;
+  delete proposal.review;
+  await writeFile(statePath, JSON.stringify(state));
+  await reviewCalendarProposalFixture(fixture);
+  return fixture;
+}
+
 async function setupRecurringChangeFixture(
   recurrenceScope: "this-occurrence" | "entire-series" | "this-and-future",
   targetRole: "Academic" | "Routine" = "Academic",
@@ -1940,6 +2534,31 @@ async function setupRecurringChangeFixture(
   return fixture;
 }
 
+async function writeBufferedInput(
+  fixture: Fixture,
+  beforeMinutes: number,
+  hour = 10,
+  role: "Academic" | "Routine" = "Academic",
+): Promise<string> {
+  const inputPath = join(fixture.inputRoot, "fixed-event.json");
+  await writeFile(
+    inputPath,
+    JSON.stringify({
+      schemaVersion: 1,
+      source: { kind: "instruction", reference: "buffered-seminar" },
+      item: {
+        kind: role === "Routine" ? "routine-event" : "fixed-event",
+        calendarRole: role,
+        summary: "Topology seminar",
+        start: { dateTime: `2026-08-21T${hour}:00:00+08:00` },
+        end: { dateTime: `2026-08-21T${hour + 1}:00:00+08:00` },
+        travelBuffer: { beforeMinutes, afterMinutes: 0 },
+      },
+    }),
+  );
+  return inputPath;
+}
+
 async function runPromote(
   fixture: Fixture,
   proposalId: string,
@@ -1981,10 +2600,19 @@ async function runCalendarPropose(
 
 async function readProvider(fixture: Fixture): Promise<{
   ambiguousCreateFailures?: string[];
+  exitAfterDelete?: string;
+  deleteAlreadyMissing?: string;
+  changeOnFinalRead?: string;
+  preserveDetachedOnDelete?: boolean;
   calendars: Array<{ etag?: string }>;
   createdEventOverrides?: Record<string, Record<string, unknown>>;
   eventReadFailures?: string[];
   eventCreateFailures?: string[];
+  rejectCreateOnce?: string;
+  appearOnCancellationRefresh?: {
+    event: Record<string, unknown>;
+    mirrored: boolean;
+  };
   events: Record<string, unknown[]>;
   incrementalEvents: Record<string, Record<string, unknown[]>>;
   ignoredPatches?: string[];
@@ -2034,9 +2662,11 @@ async function mutateProvider(
   await writeFile(fixture.providerPath, `${JSON.stringify(provider)}\n`);
 }
 
-async function readProposal(
-  fixture: Fixture,
-): Promise<{ staleReason?: string; status: string }> {
+async function readProposal(fixture: Fixture): Promise<{
+  staleReason?: string;
+  status: string;
+  admittedPlanDigest?: string;
+}> {
   const state = JSON.parse(
     await readFile(
       join(fixture.calendarRoot, "pending-proposals.json"),

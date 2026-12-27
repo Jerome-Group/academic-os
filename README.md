@@ -157,6 +157,13 @@ Stage a synthetic, blinded Module or Research trial with
 The [evaluation guide](.agents/skills/verify/native-evaluation.md)
 covers isolated Research discovery, independent grading, captured evidence, and the Finish replay.
 
+## Publish Calendar proposals
+
+Each ready preview has a fresh approval ID. Review that exact ID. Promotion verifies the provider result and the refreshed
+Owned mirror. Retrying that ID can reconcile verified effects from an interrupted
+publication. A definitively rejected first write can be replaced by a new preview
+when the exact original state still holds. See [Calendar promotion](docs/operator-guide.md#calendar-promote).
+
 ## File saved material
 
 [Configure the private library](docs/import-status-contract.md) once. Run

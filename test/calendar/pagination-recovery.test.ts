@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import {
   createGoogleCalendarRefreshReader,
-  refreshOwnedCalendars,
   OWNED_CALENDAR_ROLES,
   type OwnedCalendarMirror,
-  type CalendarProposalStore,
+  refreshOwnedCalendars,
 } from "../../src/calendar/index.js";
 
 it("retains Calendar state and proposals after cycling pagination and recovers on retry", async () => {
@@ -77,11 +76,15 @@ it("retains Calendar state and proposals after cycling pagination and recovers o
       markStaleForDeletedItems: async (items: unknown[]) => {
         deleted.push(...items);
       },
-    } as CalendarProposalStore,
+    },
   };
   assert.equal((await refreshOwnedCalendars(input)).outcome, "stale");
   assert.equal(calls, 6);
   assert.deepEqual(deleted, []);
+  assert.deepEqual(
+    written.map(({ role }) => role),
+    OWNED_CALENDAR_ROLES,
+  );
   for (const mirror of written) {
     assert.equal(mirror.freshness, "stale");
     assert.deepEqual(mirror.items, prior.get(mirror.role)?.items);
@@ -91,4 +94,16 @@ it("retains Calendar state and proposals after cycling pagination and recovers o
   cycling = false;
   assert.equal((await refreshOwnedCalendars(input)).outcome, "refreshed");
   assert.equal(calls, 9);
+  const recovered = written.slice(OWNED_CALENDAR_ROLES.length);
+  assert.deepEqual(
+    recovered.map(({ role }) => role),
+    OWNED_CALENDAR_ROLES,
+  );
+  for (const mirror of recovered) {
+    assert.equal(mirror.freshness, "fresh");
+    assert.deepEqual(mirror.items, prior.get(mirror.role)?.items);
+    assert.equal(mirror.syncToken, "next");
+    assert.equal(mirror.lastSuccessfulRefresh, input.refreshedAt);
+  }
+  assert.deepEqual(deleted, []);
 });

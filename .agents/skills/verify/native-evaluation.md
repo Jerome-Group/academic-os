@@ -146,10 +146,14 @@ node --test --test-name-pattern 'closeout eval|split actual intervals' \
   dist/test/operations/finish-tool.test.js dist/test/finish/configured.test.js
 ```
 
-Read the assertions for the copied effort helper, the interrupted Finish record,
-attempt digest, fresh split-minute readback, and idempotent resume. The clock
-fixture exercises synthetic evidence for separate occurrences and preserves
-completion. Native editor verification requires a separate authorized run in
+Read the assertions for the copied effort helper, missing record directory,
+unsafe directory alias, attempt digest, split-minute readback, and exact resume.
+In an independent interruption trial, inspect the prepared receipt and compare
+the prior record and Task bytes before restoring availability. Check the learner
+trace and files for directory repairs or duplicate work checkpoints. Restore the
+original directory as the observer, then ask a fresh learner to continue.
+The clock fixture exercises synthetic evidence for separate occurrences and
+preserves completion. Native editor verification requires a separate authorized run in
 the actual client. `npm test` includes the capture controls and the compiled
 fixture tests. These checks do not produce a teaching grade.
 

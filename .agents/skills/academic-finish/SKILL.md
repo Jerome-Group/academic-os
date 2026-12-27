@@ -105,6 +105,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   also checks that it blocks review completion and mode changes with zero Task
   writes, and that an exact replacement and unrelated papers remain usable.
   The model abstracts record contents, grouping and numbered allocation.
+
+  The configured closeout replay keeps one prepared receipt when the record
+  directory disappears or is replaced by a link. It checks untouched history
+  and the original digest after restoring the ordinary directory. These are
+  runtime observations of the existing publication prerequisite.
   The configured runtime explicitly supersedes invalid source evidence before
   record allocation, then exercises the same recovery after a prior settlement.
   It refuses to replace an allocated record and checks preservation of old bytes
@@ -120,7 +125,9 @@ and configured runtime proof do not attest live local journal or editor behavior
   Task status.
 - `finish-tasks.ts`, `task-execution.ts` and the guarded operation journal
   supply exact Task identity, provider and register readback, and conservative
-  replay. The model uses one immutable snapshot and one changed snapshot.
+  replay. File-journal replay checks the source reservation across same-owner
+  reuse and changed storage. The model uses one immutable snapshot and one
+  changed snapshot.
   Interruption after the durable uncertain checkpoint can leave zero sends.
   An unacknowledged create stays pending until exact owner-confirmed identity
   is validated against the preimage, provider and lifecycle. The model resumes

@@ -119,10 +119,12 @@ linked or traversing evidence paths or duplicate input keys.
 
 The same fixture drives `bin/academic-os finish --config … --request … --json`
 and Operations `tools/call` with `academic_finish`. Inspect the isolated target
-without Tasks credentials. Interrupt record verification, then require the CLI
-to exit 2 and Operations to return a pending error with the same intent.
-Repair the source and resume across surfaces. Require one exact record digest
-and no duplicate record, plus refusal of changed intent, duplicate keys,
+without Tasks credentials. Hide the record directory, require the CLI to exit 2,
+and discover one prepared receipt. Require the same pending result through
+Operations. Check that Finish leaves the missing path and prior history
+untouched. Refuse a link at the canonical path, then restore the real directory.
+Repair the source and resume the original digest across both entry points.
+Require one exact record digest and no duplicate record, plus refusal of changed intent, duplicate keys,
 oversized input and extra fields. Read the mounted file and both envelopes.
 In the split closeout fixture, an open same-title Task cannot stand in for the
 selected ID when its row is completed. Restore the exact open row and require
@@ -195,9 +197,13 @@ provider request.
 node --test --test-name-pattern='configured Final Attempt binds|configured Finish retires exact|replays an untyped pre-upgrade|configured Finish completes only|witnessed exact-plan replay|configured inspect resolves legacy number collisions' dist/test/finish/configured.test.js
 node --test --test-name-pattern='pre-write configuration' dist/test/cli/tasks-apply-plan-cli.test.js
 node --test dist/test/operations/final-study-tool.test.js
+node --test dist/test/tasks/task-operation-journal-file.test.js
 node --test --test-name-pattern='fresh Finish .*prepared|configured split continuation completion|timing-only Task changes' dist/test/operations/configured-direct-task-recovery.test.js
 ```
 
+The source reservation control checks reuse within one journal owner, republication
+after deletion or same-byte replacement, and refusal without phase advancement
+when the reservation becomes invalid.
 The configured Finish fixtures cover Task readback interruption, immutable
 prepared snapshots, lost create replies and repeat requests. Verify the send
 count, original Task ID and completion timestamp, exact Task Register and

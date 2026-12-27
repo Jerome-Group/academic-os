@@ -1,6 +1,8 @@
 # Recover an interrupted Finish
 
-Start with [Finish operations](operations.md#inspect). Inspect pending receipts across all sessions for the target, paging only as needed. Match the activity, original intent digest, record allocation and Task effect. Keep independent work moving.
+Use the current report or [inspect](operations.md#inspect) pending receipts across all sessions for the target, paging only as needed. Match the activity, original intent digest, record allocation and Task effect. Keep the receipt privately and continue independent work. A matching durable receipt is the checkpoint. Create a workspace checkpoint only if the original intent and pending effects lack a durable checkpoint.
+
+When the required directory is missing or unsafe, park publication and leave the paths and nearby copies untouched. Wait for the Owner or authorized storage recovery to restore the original directory. Inspect the original coordinates and restored record history, then resume the unchanged receipt.
 
 ```json
 {"action":"resume","target":{"researchProject":"example-project"},"sessionId":"example-session","activityId":"example-learning"}

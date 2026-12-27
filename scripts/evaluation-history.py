@@ -4,18 +4,25 @@ from collections import Counter
 import contextlib
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
+import math
 import os
 from pathlib import Path
 import re
+import select
+import signal
 import sqlite3
 import stat
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "scripts/evaluation-source.py"
 MAX_LINE = 16 * 1024 * 1024
+DEFAULT_TIMEOUT_SECONDS = 300
+MAX_TIMEOUT_SECONDS = 3600
 ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 SHA = re.compile(r"[0-9a-f]{64}")
 PROBLEMS = (ValueError, KeyError, TypeError, OSError, OverflowError, sqlite3.Error, subprocess.SubprocessError)
@@ -93,8 +100,12 @@ def database(folder, action):
             "Use an owner-only directory outside any checkout")
     path = folder / "conversations.sqlite"
     if action == "init":
-        require(not any(folder.iterdir()), "Initialize an empty private directory only")
-        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        if not any(folder.iterdir()):
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        else:
+            require(all(p in (path, path.with_name(path.name + "-journal")) for p in folder.iterdir())
+                    and path.lstat().st_size == 0,
+                    "Only an empty directory or interrupted empty store can be initialized")
     regular_private(path)
     for suffix in ("-journal", "-wal", "-shm"):
         sidecar = path.with_name(path.name + suffix)
@@ -221,8 +232,76 @@ def ingest(db, stream, run, profile, prior, hints):
             "absent": len(pending), "stats": header["stats"]}
 
 
+def timeout_seconds(value):
+    require(type(value) is int and 1 <= value <= MAX_TIMEOUT_SECONDS,
+            f"Use a history reader timeout from 1 to {MAX_TIMEOUT_SECONDS} seconds")
+    return value
+
+
+def remaining_time(deadline):
+    remaining = deadline - time.monotonic()
+    require(remaining > 0, "History reader timed out")
+    return remaining
+
+
+def ready_pipe(fd, event, deadline):
+    poller = select.poll()
+    poller.register(fd, event)
+
+    def wait():
+        require(poller.poll(math.ceil(remaining_time(deadline) * 1000)), "History reader timed out")
+    return wait
+
+
+class ReaderOutput(io.RawIOBase):
+    def __init__(self, fd, deadline):
+        super().__init__()
+        self.fd = fd
+        self.wait = ready_pipe(fd, select.POLLIN, deadline)
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        self.wait()
+        return os.readv(self.fd, [buffer])
+
+
+def read_profile(db, command, seconds, run, profile, prior, hints):
+    deadline = time.monotonic() + seconds
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, start_new_session=True)
+    with proc.stdin, proc.stdout:
+        try:
+            pending = memoryview(encoded({"version": 1, "seen": hints}).encode() + b"\n")
+            fd = proc.stdin.fileno()
+            os.set_blocking(fd, False)
+            writable = ready_pipe(fd, select.POLLOUT, deadline)
+            while pending:
+                writable()
+                pending = pending[os.write(fd, pending):]
+            proc.stdin.close()
+
+            with io.BufferedReader(ReaderOutput(proc.stdout.fileno(), deadline)) as stream:
+                result = ingest(db, stream, run, profile, prior, hints)
+            try:
+                exit_code = proc.wait(timeout=remaining_time(deadline))
+            except subprocess.TimeoutExpired:
+                raise ValueError("History reader timed out") from None
+            require(exit_code == 0, "History reader did not finish cleanly")
+            return result
+        finally:
+            # The direct child keeps this process group ID reserved until reaped.
+            if proc.returncode is None:
+                # Darwin can return EPERM for a group containing only an exited leader.
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait(timeout=2)
+
+
 def refresh(db, args):
     require(LABEL.fullmatch(args.profile) and args.home.is_absolute(), "Specify a stable profile and absolute home")
+    seconds = timeout_seconds(args.timeout_seconds)
     if args.via:
         require(args.via.is_absolute(), "The transport must be explicit")
         command = [str(args.via), args.profile, str(args.home), str(READER)]
@@ -240,21 +319,19 @@ def refresh(db, args):
     hints = {k: v["fingerprint"] for k, v in prior.items()} if same_reader and not args.full else {}
     run = db.execute("INSERT INTO refreshes(profile,binding,observed) VALUES(?,?,?)",
                      (args.profile, binding, now())).lastrowid
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
-        try:
-            proc.stdin.write(encoded({"version": 1, "seen": hints}).encode() + b"\n")
-            proc.stdin.close()
-            result = ingest(db, proc.stdout, run, args.profile, prior, hints)
-            require(proc.wait() == 0 and sha(READER.read_bytes()) == reader, "History reader did not finish cleanly")
-        finally:
-            if proc.poll() is None:
-                proc.kill()
+    result = read_profile(db, command, seconds, run, args.profile, prior, hints)
+    require(sha(READER.read_bytes()) == reader, "History reader changed during the refresh")
     result["reader"] = reader
     db.execute("UPDATE refreshes SET result=? WHERE run=?", (encoded(result), run))
     return result
 
 
-def overview(db):
+def profile_differences(stored, profiles):
+    configured = {spec.profile for spec in profiles}
+    return {"notConfigured": sorted(stored - configured), "missing": sorted(configured - stored)}
+
+
+def overview(db, configured=None):
     profiles = []
     for row in db.execute("""SELECT observed,result FROM refreshes WHERE run IN
                              (SELECT max(run) FROM refreshes GROUP BY profile) ORDER BY profile"""):
@@ -265,15 +342,19 @@ def overview(db):
                                WHERE h.profile=? AND h.present=1 GROUP BY e.kind,e.evidence
                                ORDER BY e.kind,e.evidence""", (profile["profile"],))
         profiles.append({**profile, "observed": row["observed"], "coverage": [dict(c) for c in counts]})
-    return {"version": 1, "profiles": profiles}
+    result = {"version": 1, "profiles": profiles}
+    if configured is not None:
+        result.update(profile_differences({profile["profile"] for profile in profiles}, configured))
+    return result
 
 
 def candidates(db, args):
     filters = ["h.present=1", "h.changed>?"]
     params = [args.after]
-    if not args.all:
+    inventory = getattr(args, "inventory", False)
+    if not args.all and not inventory:
         filters.extend(["e.scope IS NOT NULL", "e.kind IN ('user','companion')", "e.evidence='rollout'"])
-    if args.action == "review" or args.search:
+    if not inventory or args.search:
         filters.append("e.kind IN ('user','companion','agent-created','prompt-log')")
     for key, val in (("e.scope", args.scope), ("h.profile", args.profile)):
         if val is not None:
@@ -321,7 +402,8 @@ def fleet(config):
         if via:
             require(via.is_absolute(), "Use an absolute transport path")
         names.add(name)
-        profiles.append(argparse.Namespace(profile=name, home=home, via=via, full=False))
+        seconds = timeout_seconds(spec.get("timeoutSeconds", DEFAULT_TIMEOUT_SECONDS))
+        profiles.append(argparse.Namespace(profile=name, home=home, via=via, full=False, timeout_seconds=seconds))
     return Path(data["store"]), profiles
 
 
@@ -339,8 +421,9 @@ def review(db, args, profiles):
             failed.append(profile.profile)
     if args.changes:
         args.after = watermark
+    stored = {row[0] for row in db.execute("SELECT DISTINCT profile FROM refreshes")}
     return {"previousRun": watermark, "completed": completed, "staleOrMissing": failed,
-            **candidates(db, args)}
+            **profile_differences(stored, profiles), **candidates(db, args)}
 
 
 def selection(db, args):
@@ -383,10 +466,9 @@ def matched_events(db, row, native, inherited):
             target = (item.get("turn"), item["role"], item.get("phase"), item["text"])
             while index < len(native) and native[index] != target:
                 turn, role, phase, text = native[index]
-                # Only a distinct inherited turn before the local suffix, or
-                # an answer bracketed by two exact anchors in the same turn.
-                require((not previous and inherited and turn != target[0])
-                        or (turn == previous == target[0] and role == "assistant"),
+                inherited_turn = previous is None and inherited and turn != target[0]
+                bracketed_reply = turn == previous == target[0] and role == "assistant"
+                require(inherited_turn or bracketed_reply,
                         "Capture diverged from the stored conversation")
                 yield {"kind": "message", "key": f"read_thread:{index}", "turn": turn,
                        "role": role, "phase": phase, "text": text}
@@ -453,7 +535,6 @@ def show(db, args):
 
 
 def links(db):
-    # Re-evaluate all known generations. A parent can arrive after the child.
     parents = {}
     def root(node):
         while node in parents:
@@ -466,7 +547,7 @@ def links(db):
             if other and root(child) != root(other):
                 parents[root(child)] = root(other)
     pins = [dict(r) for r in db.execute("""
-        SELECT c.name,c.purpose,e.profile,e.thread,e.digest,c.first,c.last,
+        SELECT c.name,c.purpose,e.profile,e.thread,e.digest,c.first,c.last,c.note,
                (h.present AND e.edition=h.edition) AS current
         FROM cases c JOIN editions e USING(edition) JOIN heads h USING(profile,thread)
         ORDER BY c.name,e.edition,c.first,c.last""")]
@@ -592,14 +673,17 @@ def main():
     update.add_argument("home", type=Path)
     update.add_argument("--via", type=Path)
     update.add_argument("--full", action="store_true")
+    update.add_argument("--timeout-seconds", type=int, default=DEFAULT_TIMEOUT_SECONDS,
+                        help=f"Reader deadline in seconds (default {DEFAULT_TIMEOUT_SECONDS})")
     filters = argparse.ArgumentParser(add_help=False)
     filters.add_argument("--profile")
     filters.add_argument("--scope")
     filters.add_argument("--after", type=int, default=0, help="Last successful refresh number already reviewed")
     filters.add_argument("--archived", action="store_true")
-    filters.add_argument("--all", action="store_true", help="Include unscoped, incomplete and excluded entries")
+    filters.add_argument("--all", action="store_true", help="Include unscoped and incomplete conversations and input histories")
     filters.add_argument("--search", action="append", help="Search titles and human inputs for any of these terms")
     listing = actions.add_parser("list", parents=[filters], help="Read the last committed snapshot, no host calls")
+    listing.add_argument("--inventory", action="store_true", help="Include index-only activity and excluded workers")
     reviewing = actions.add_parser("review", parents=[filters], help="Refresh configured profiles before discovery")
     reviewing.add_argument("--changes", action="store_true", help="Only new or changed conversations in this refresh")
     read = actions.add_parser("show")
@@ -630,7 +714,7 @@ def main():
     with database(folder, args.action) as db:
         action = args.action
         if action in {"init", "status"}:
-            result = overview(db)
+            result = overview(db, profiles if action == "status" else None)
         elif action == "review":
             result = review(db, args, profiles)
         elif action == "verify":

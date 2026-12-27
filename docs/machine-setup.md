@@ -114,6 +114,10 @@ transport that validates the host, account, mount and release, streams the
 reader to isolated Python with writes and network denied on the source,
 forwards stdin and stdout unchanged and propagates the exit code. Omit
 `via` for a trusted local reader launched under the appropriate host controls.
+The default per-profile reader deadline is 300 seconds. Set `timeoutSeconds` on a
+profile, or supply `refresh --timeout-seconds`, to use 1–3600 seconds. A timeout
+ends the local reader group and rolls back that profile. Set a remote limit on
+the transport if it can outlive the connection.
 Keep credentials in the host's authentication facility. Never put them in this file.
 Check every profile after installation with the
 [private history journey](../.agents/skills/verify/features/evaluation-history.md).

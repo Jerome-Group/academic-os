@@ -20,9 +20,7 @@ stateDiagram-v2
   s3 --> s1: request a profile refresh
   s4 --> s1: request a profile refresh
   s4 --> s5: pin eligible current evidence
-  s1 --> s6: pin eligible current evidence
   s5 --> s6: request a profile refresh
-  s2 --> s7: pin eligible current evidence
   s3 --> s8: pin eligible current evidence
   s6 --> s7: validate the complete stream and reader exit
   s6 --> s8: discard the failed refresh

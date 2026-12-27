@@ -29,13 +29,14 @@ Module and Research folders. Scope is the exact semester or Research and
 folder pair. Confirm aliases and ownership using the original workspace.
 Search terms match any title or user input with ASCII case folding.
 Use `--all` to include older paths, partial evidence, prompt histories and
-agent-created conversations. Inventory-only entries also appear in unfiltered
-`list --all`. A prompt without a linked conversation cannot prove a response.
+agent-created conversations. Use `list --inventory` to count index-only activity, including excluded workers. A prompt without a linked conversation cannot prove a response.
 
 `status` gives each profile's last successful observation, index, archive,
 evidence and missing-source counts. A failed profile appears in
 `staleOrMissing` and makes review exit 2. Other profiles can advance. Keep
-the prior watermark and retry. Check the expected profile list as well.
+the prior watermark and retry. Compare the expected profile list with
+`missing` and `notConfigured`. Snapshots of removed profiles stay queryable.
+Use only refreshed profiles for current claims.
 Absence in a successful scan retires a head. Prior revisions and their pins
 remain readable. `--full` on a single `refresh` reopens unchanged sources
 instead of reusing a matching fingerprint. Compare the per-profile edition

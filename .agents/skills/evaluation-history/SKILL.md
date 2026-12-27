@@ -28,12 +28,15 @@ and `pin()` records an assessment against a stored revision. Check the
 
 `normal.cfg` explores two profiles, two eligible revision identities per
 profile and a class for revisions with unavailable evidence. The model allows
-one refresh in flight and one pinned case. The publication witness tracks
-complete snapshots independently of the visible view. Missing, partial and
-excluded evidence have the same case admission rule. The model covers profile
-isolation, retries, failures before publication, eligibility and preservation
-of pins. It abstracts individual threads and messages, the transport,
-watermarks and SQLite crash recovery. Runtime replay uses generated data.
+one refresh in flight and one pinned case. Both `refresh()` and `pin()`
+take SQLite's writer lock with `BEGIN IMMEDIATE`. A new pin can publish
+only after the refresh commits or rolls back. The pin admission property
+checks the new pin against the independent complete snapshot and the eligible
+revision class. Missing, partial and excluded evidence share one class.
+The model covers profile isolation, retries, publication and pin preservation.
+It abstracts lock queues and timeouts, individual threads and messages,
+the transport, watermarks and SQLite crash recovery. Runtime replay uses
+generated data.
 
 `publish-interrupted.cfg` must violate `OnlyCompleteProfilesPublish`. The
 shortest counterexample publishes a complete profile, starts a second

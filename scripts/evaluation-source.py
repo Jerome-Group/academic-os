@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 VERSION = 1
-EXTRACTOR_REVISION = 2
+EXTRACTOR_REVISION = 3
 MAX_LINE = 16 * 1024 * 1024
 MAX_MESSAGE = 4 * 1024 * 1024
 PROTOCOL_MESSAGE_BUDGET = MAX_LINE - 8192
@@ -31,6 +31,7 @@ ROLLOUT = re.compile(
     rf"({UUID_PATTERN})(?:_({UUID_PATTERN}))?\.jsonl(?:\.zst)?"
 )
 SAFE_LABEL = re.compile(r"[A-Za-z0-9_.:-]{1,96}")
+MEMORY_CITATION = "<oai-mem-citation>"
 READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 INJECTED_PREFIXES = (
     "Side conversation boundary.\n\nEverything before",
@@ -321,7 +322,7 @@ def decoder():
     raise Unavailable()
 
 
-class BoundedRollout:
+class BoundedFile:
     def __init__(self, handle, size):
         self.handle = handle
         self.remaining = size
@@ -368,7 +369,7 @@ def rollout_stream(path, expected, zstd):
                 if exit_code:
                     raise Unavailable()
         else:
-            stream = BoundedRollout(handle, expected[2])
+            stream = BoundedFile(handle, expected[2])
             yield stream
             if stream.remaining:
                 raise Changed()
@@ -435,8 +436,8 @@ def lineage_from(header):
 
 
 def visible(text, role, parts):
-    if role == "assistant" and isinstance(text, str) and "<oai-mem-citation>" in text:
-        text = text.partition("<oai-mem-citation>")[0]
+    if role == "assistant" and isinstance(text, str):
+        text = text.partition(MEMORY_CITATION)[0]
     if text is None and parts:
         text = ""
     if not isinstance(text, str) or (not text and not parts) or len(text) > MAX_MESSAGE or not valid_unicode(text):
@@ -452,15 +453,17 @@ def visible(text, role, parts):
 
 def text_parts(parts, allowed):
     if not isinstance(parts, list):
-        return None, 0
+        return None, 0, True, None
     texts = []
+    mirror = []
     attachments = 0
+    omitted = False
     skip = 0
     for index, part in enumerate(parts):
         if index < skip:
             continue
         if not isinstance(part, dict):
-            attachments += 1
+            omitted = True
             continue
         kind, text = part.get("type"), part.get("text")
         if kind in allowed and isinstance(text, str):
@@ -472,12 +475,14 @@ def text_parts(parts, allowed):
                 skip = index + 3
             else:
                 texts.append(text)
+                mirror.append(text)
         elif kind in ("input_image", "localImage", "image"):
             attachments += 1
             texts.append("[localImage]" if kind == "localImage" else "[image]")
         else:
-            attachments += 1
-    return "\n".join(texts) if texts else None, attachments
+            omitted = True
+    text = "\n".join(texts) if texts else None
+    return text, attachments, omitted, "\n".join(mirror) if attachments else text
 
 
 def phase(value):
@@ -606,6 +611,8 @@ class Rollout:
                 if role == "user":
                     parts = sum(len(value) for name in ("images", "local_images")
                                 if isinstance((value := payload.get(name)), list))
+                omitted = not isinstance(text, str) and (text is not None or not parts)
+                mirror = text
             elif row.get("type") == "response_item":
                 if kind in ("function_call", "custom_tool_call", "web_search_call", "local_shell_call"):
                     name = label(payload.get("name")) or kind
@@ -620,7 +627,7 @@ class Rollout:
                 if kind != "message" or role not in ("user", "assistant"):
                     continue
                 representation = "response"
-                text, parts = text_parts(payload.get("content"), ("input_text", "output_text", "text"))
+                text, parts, omitted, mirror = text_parts(payload.get("content"), ("input_text", "output_text", "text"))
             else:
                 continue
             if role == "assistant" and (payload.get("phase") not in (None, "commentary", "final_answer")
@@ -628,12 +635,25 @@ class Rollout:
                 self.counts["nonConversation"] += 1
                 continue
             approved = visible(text, role, parts)
-            if approved is None:
-                if isinstance(text, str) and text.lstrip().startswith(INJECTED_PREFIXES) and role == "user":
+            if approved is None and isinstance(text, str):
+                if role == "user" and text.lstrip().startswith(INJECTED_PREFIXES):
                     self.counts["injected"] += 1
-                else:
-                    self.counts["omittedMessages"] += 1
+                    continue
+                if role == "assistant" and not omitted:
+                    body, separator, _ = text.partition(MEMORY_CITATION)
+                    if separator and not body.strip():
+                        self.counts["nonConversation"] += 1
+                        continue
+            if omitted or (approved is None and text):
+                self.counts["omittedMessages"] += 1
+                self.gaps["omitted-messages"] += 1
+            if approved is None:
                 continue
+            if role == "assistant" or not parts:
+                mirror = approved
+            elif representation == "event":
+                mirror = "\n".join(line for line in approved.split("\n")
+                                   if line.strip() not in ("[image]", "[localImage]"))
             text = approved
             self.counts[f"{representation}:{role}"] += 1
             turn = get_uuid(payload.get("turn_id")) or active_key
@@ -641,8 +661,7 @@ class Rollout:
                 self.message_candidates += 1
                 if self.message_candidates > MAX_ENTRIES:
                     raise Unavailable()
-                image_only = parts and not text.replace("[localImage]", "").replace("[image]", "").strip()
-                message_hash = hashlib.sha256(text.encode("utf-8")).digest() if text and not image_only else None
+                message_hash = hashlib.sha256(mirror.encode("utf-8")).digest() if mirror and mirror.strip() else None
                 self.coverage[(turn, role, representation)].append((ordinal, message_hash))
                 continue
             if ordinal not in selected_messages:
@@ -671,8 +690,9 @@ class Rollout:
                 else:
                     unmatched[ordinal] = digest
             if any(amount for digest, amount in represented.items() if digest is not None):
-                if len(events) > len(responses):
-                    self.gaps["unmatched-message-events"] += len(events) - len(responses)
+                disagreement = sum(digest is not None for digest in unmatched.values())
+                if disagreement:
+                    self.gaps["unmatched-message-events"] += disagreement
             elif represented[None]:
                 selected.update(ordinal for ordinal, digest in unmatched.items() if digest is not None)
             else:
@@ -720,6 +740,7 @@ class Projection:
     def messages(self, tid, counts, digest, end=2**63 - 1):
         preceding = -1
         for row in self.connection.execute(self.query, (MAX_MESSAGE, tid, end)):
+            omitted = False
             turn, key, kind, ordinal, created, updated, raw = row
             counts["projectionRows"] += 1
             metadata = [
@@ -752,13 +773,15 @@ class Projection:
                                             item.get("phase") in (None, "final_answer", "commentary")) else None
             else:
                 role = "user"
-                body, parts = text_parts(item.get("content"), ("text",))
+                body, parts, omitted, _ = text_parts(item.get("content"), ("text",))
                 if not isinstance(item.get("clientId"), str):
                     body, parts = None, 0
             body = visible(body, role, parts)
             if body is None:
                 counts["omittedMessages"] += 1
                 continue
+            if omitted:
+                counts["omittedMessages"] += 1
             counts["visibleMessages"] += 1
             yield {"kind": "message", "role": role, "text": body,
                    "phase": phase(item.get("phase")) if role == "assistant" else None,
@@ -799,7 +822,6 @@ def thread_header(row, variants):
 
 def fingerprint(header, metadata_key, file_key=None, projection_key=None):
     basis = dict(header)
-    # The evidence kind and extraction gaps are deterministic from these inputs.
     basis.pop("evidence")
     basis["meta"] = {key: header["meta"][key] for key in ("activity", "variants", "pathStatus")}
     return hashlib.sha256(encode([VERSION, EXTRACTOR_REVISION, basis, metadata_key, file_key, projection_key])).hexdigest()
@@ -970,21 +992,31 @@ def read_thread(row, home, variants, projected, seen, stats):
 
 
 def cli_prompts(home, indexed, seen, stats):
-    # A retained command history is evidence of inputs only. Never infer an answer,
-    # working directory, archive state or activity duration from these records.
     path = home / "history.jsonl"
     expected = optional_status(path)
     if expected is None:
         return 0
     groups = collections.defaultdict(list)
+    gaps = ["inputs-only"]
+    digest = hashlib.sha256()
     with os.fdopen(os.open(path, READ_FLAGS), "rb") as handle:
-        if signature(os.fstat(handle.fileno())) != expected:
+        if not at_snapshot(signature(os.fstat(handle.fileno())), expected, True):
             raise Changed()
+        stream = BoundedFile(handle, expected[2])
         for number in range(MAX_ENTRIES + 1):
-            raw = handle.readline(MAX_LINE + 1)
+            raw = stream.readline(MAX_LINE + 1)
             if not raw:
                 break
-            if number == MAX_ENTRIES or len(raw) > MAX_LINE or not raw.endswith(b"\n"):
+            if len(raw) > MAX_LINE:
+                raise Unavailable()
+            digest.update(raw)
+            if not raw.endswith(b"\n"):
+                if stream.remaining:
+                    raise Changed()
+                stats["incompleteCliPromptTail"] += 1
+                gaps.append("incomplete-cli-prompt-tail")
+                break
+            if number == MAX_ENTRIES:
                 raise Unavailable()
             try:
                 item = json.loads(raw)
@@ -1001,13 +1033,15 @@ def cli_prompts(home, indexed, seen, stats):
                 stats["omittedCliPrompts"] += 1
                 continue
             groups[tid].append((handle.tell() - len(raw), len(raw), hashlib.sha256(raw).hexdigest(), item["ts"]))
+        if stream.remaining:
+            raise Changed()
         for tid, rows in groups.items():
             created = milliseconds(rows[0][-1] * 1000)
             updated = milliseconds(rows[-1][-1] * 1000)
             header = {"kind": "thread", "id": tid, "source": "cli", "evidence": "prompts",
                       "archived": None, "created": created, "updated": updated,
-                      "meta": {"activity": "prompt-log", "gaps": ["inputs-only"]},
-                      "fingerprint": hashlib.sha256(encode([VERSION, "prompts", rows])).hexdigest()}
+                      "meta": {"activity": "prompt-log", "gaps": gaps},
+                      "fingerprint": hashlib.sha256(encode([VERSION, EXTRACTOR_REVISION, "prompts", gaps, rows])).hexdigest()}
 
             def records():
                 for offset, size, checksum, timestamp in rows:
@@ -1020,7 +1054,17 @@ def cli_prompts(home, indexed, seen, stats):
                            "key": f"prompt:{offset}", "parts": 0}
 
             emit_thread(header, records(), {}, seen, stats)
-        if signature(owned(path)) != expected or signature(os.fstat(handle.fileno())) != expected:
+        # Verify every acquired byte, including ignored rows, before accepting growth.
+        handle.seek(0)
+        replay = BoundedFile(handle, expected[2])
+        confirmed = hashlib.sha256()
+        for block in iter(lambda: replay.read(1024 * 1024), b""):
+            confirmed.update(block)
+        if replay.remaining or confirmed.digest() != digest.digest():
+            raise Changed()
+        if not all(at_snapshot(observed, expected, True) for observed in (
+            signature(os.fstat(handle.fileno())), signature(owned(path))
+        )):
             raise Changed()
     return len(groups)
 

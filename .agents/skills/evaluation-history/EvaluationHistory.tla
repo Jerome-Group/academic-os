@@ -57,6 +57,7 @@ CurrentEvidence ==
     /\ published[reference[1]] = reference[2]}
 
 PinRevision ==
+  /\ phase \in Idle
   /\ pin = NoPin
   /\ pin' \in CurrentEvidence
   /\ UNCHANGED <<phase, profile, staged, published, complete, retained>>
@@ -65,12 +66,13 @@ Next == BeginRefresh \/ ValidateEnd \/ RejectRefresh \/ CommitProfile \/ PinRevi
 
 OnlyCompleteProfilesPublish == published = complete
 
-CurrentEvidenceIsUsable ==
-  \A reference \in CurrentEvidence :
-    /\ complete[reference[1]] = reference[2]
-    /\ reference[2] \in EligibleRevisions
+NewPin == pin = NoPin /\ pin' # NoPin
 
-PinnedRevisionRemainsRetained ==
-  pin = NoPin \/ (pin \in retained /\ pin[2] \in EligibleRevisions)
+NewPinsUseCompleteEvidence ==
+  [][NewPin => (pin'[2] \in EligibleRevisions /\ complete[pin'[1]] = pin'[2])]_vars
+
+PinsWaitForWriter == [][NewPin => phase \in Idle]_vars
+
+PinnedRevisionRemainsRetained == pin = NoPin \/ pin \in retained
 PinDoesNotMove == [][pin = NoPin \/ pin' = pin]_vars
 =====================================================================================

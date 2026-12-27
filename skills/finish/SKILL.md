@@ -6,7 +6,7 @@ description: Close or resume an Academic OS Module, Research, or explicit person
 # Finish academic work
 
 For an authorized workflow audit, go directly to the
-[Studio-first history procedure](references/history.md).
+[private history procedure](references/history.md).
 
 1. **Reconstruct.** Follow the latest scope. For a full wrap-up, recover every
    activity since the last verified handoff, including earlier attempts, changes

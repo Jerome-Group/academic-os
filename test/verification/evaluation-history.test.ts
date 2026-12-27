@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
@@ -163,6 +164,7 @@ test("history refresh publishes only complete profiles and keeps evaluation evid
     `#!/bin/sh
 set -eu
 case "$AOS_SYNTHETIC_HISTORY_FAILURE" in
+  stalled) sleep 30 ;;
   missing-end) ${reader} | sed '$d' ;;
   failed-exit) ${reader}; exit 9 ;;
   *) exec ${reader} ;;
@@ -171,17 +173,16 @@ esac
     { mode: 0o700 },
   );
 
-  const cli = (args: string[], { input = "", failure = "" } = {}) =>
-    spawnSync(
-      "python3",
-      ["-I", "-B", "scripts/evaluation-history.py", "--store", store, ...args],
-      {
-        encoding: "utf8",
-        env: { ...process.env, AOS_SYNTHETIC_HISTORY_FAILURE: failure },
-        input,
-        timeout: 5000,
-      },
-    );
+  const cli = (
+    args: string[],
+    { input = "", failure = "", config = ["--store", store] } = {},
+  ) =>
+    spawnSync("bin/academic-os", ["repo-history", ...config, ...args], {
+      encoding: "utf8",
+      env: { ...process.env, AOS_SYNTHETIC_HISTORY_FAILURE: failure },
+      input,
+      timeout: 5000,
+    });
   const result = (output: ReturnType<typeof cli>) => {
     assert.ifError(output.error);
     assert.equal(output.status, 0, output.stderr);
@@ -205,7 +206,11 @@ esac
   const show = (row: HistoryRow) =>
     run("show", "primary", row.thread, row.digest);
 
+  const database = join(store, "conversations.sqlite");
+  // An interrupted first initialization can leave only its exclusive file.
+  writeFileSync(database, "", { mode: 0o600 });
   run("init");
+  assert.equal(cli(["init"]).status, 2);
   assert.equal(run(...primaryRefresh).added, 3);
   run("refresh", "secondary", other, "--via", transport);
   const candidates = new Map(list().map((row) => [row.thread, row]));
@@ -220,7 +225,7 @@ esac
     "Synthetic answer",
   ]);
 
-  const excluded = list("--all").find(({ thread }) => thread === worker);
+  const excluded = list("--inventory").find(({ thread }) => thread === worker);
   assert.ok(excluded);
   assert.equal(excluded.evidence, "excluded");
   assert.deepEqual(show(excluded).items, []);
@@ -230,7 +235,7 @@ esac
     "primary",
     active,
     initial.digest,
-    "synthetic-case",
+    "moving-bounds",
     "1",
     "2",
     "--purpose",
@@ -240,16 +245,63 @@ esac
     result(cli(pin, { input: "Preserve the demonstrated behavior." })).revision,
     initial.digest,
   );
+  const trialRoot = join(root, "trial");
+  mkdirSync(trialRoot, { mode: 0o700 });
+  const staged = spawnSync(
+    process.execPath,
+    ["scripts/native-evaluation.mjs", "stage", "moving-bounds", trialRoot],
+    { encoding: "utf8" },
+  );
+  assert.equal(staged.status, 0, staged.stderr);
+  const { trial, fixtureSha256, requests } = JSON.parse(staged.stdout);
+  const capture = JSON.stringify({
+    trial,
+    turns: requests.map((request: string) => ({
+      request,
+      reply: "Synthetic reply",
+      elapsedMs: 11,
+      firstSubstantiveMs: 5,
+      toolTrace: [],
+    })),
+  });
+  const reviewDir = join(trialRoot, "review");
+  writeFileSync(join(reviewDir, "capture.json"), capture);
+  const grade = ["grade", "release-a", trialRoot, fixtureSha256];
+  assert.equal(cli(grade).status, 2);
+  const { criteria } = JSON.parse(
+    readFileSync(join(reviewDir, "fixture.json"), "utf8"),
+  );
+  writeFileSync(
+    join(reviewDir, "judgment.json"),
+    JSON.stringify({
+      reviewer: "synthetic",
+      fixtureSha256,
+      captureSha256: createHash("sha256").update(capture).digest("hex"),
+      criteria: Object.fromEntries(
+        Object.keys(criteria).map((key) => [
+          key,
+          { verdict: "fail", evidence: "The reply contains no calculation." },
+        ]),
+      ),
+    }),
+  );
+  assert.equal(run(...grade).outcome, "failed");
+  assert.equal(run(...grade).outcome, "failed");
   const before = run("status");
-  const database = join(store, "conversations.sqlite");
   const beforeDatabase = readFileSync(database);
   writeFileSync(activePath, rollout(active, edited, "Synthetic answer"));
 
   for (const [failure, diagnostic] of [
+    ["stalled", /History reader timed out/u],
     ["missing-end", /Invalid or incomplete history stream/u],
     ["failed-exit", /History reader did not finish cleanly/u],
   ] as const) {
-    const rejected = cli(primaryRefresh, { failure });
+    const rejected = cli(
+      failure === "stalled"
+        ? [...primaryRefresh, "--timeout-seconds", "1"]
+        : primaryRefresh,
+      { failure },
+    );
     assert.ifError(rejected.error);
     assert.equal(rejected.status, 2, rejected.stderr);
     assert.equal(rejected.stdout, "");
@@ -266,7 +318,13 @@ esac
   const historical = show(initial);
   assert.equal(historical.current, false);
   assert.deepEqual(texts(historical), [original, "Synthetic answer"]);
-  const progress = run("progress", "--name", "synthetic-case");
+  const progress = run("progress", "--name", "moving-bounds");
+  assert.equal(progress.trials.length, 1);
+  const [historicalTrial] = progress.trials;
+  assert.equal(historicalTrial.evidence, "historical");
+  assert.deepEqual(historicalTrial.result.elapsedMsByTurn, [11]);
+  assert.deepEqual(historicalTrial.result.firstSubstantiveMsByTurn, [5]);
+  assert.equal(historicalTrial.result.sources[0].digest, initial.digest);
   assert.equal(progress.links.length, 1);
   assert.equal(progress.links[0].digest, initial.digest);
   assert.equal(progress.links[0].current, 0);
@@ -311,27 +369,51 @@ esac
   assert.equal(run(...primaryRefresh).updated, 1);
   assert.equal(show(combined).current, false);
   assert.deepEqual(texts(show(combined)), [edited, extra, "Synthetic answer"]);
+  const mirrored = rollout(active, edited, "Replacement answer")
+    .trimEnd()
+    .split("\n");
+  mirrored.splice(
+    -1,
+    0,
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: stamp,
+      payload: { type: "agent_message", message: "Disagreeing mirror" },
+    }),
+  );
+  writeFileSync(activePath, mirrored.concat("").join("\n"));
+  run(...primaryRefresh);
+  assert.ok(!list().some((row) => row.thread === active));
+  const incompleteRow = list("--all").find((row) => row.thread === active);
+  assert.ok(incompleteRow && incompleteRow.evidence === "partial");
+  assert.ok(
+    show(incompleteRow).header.meta.gaps.includes("unmatched-message-events"),
+  );
   run("verify");
 
   const fleet = join(root, "fleet.json");
   const missing = join(root, "offline");
   const review = (...args: string[]) =>
-    spawnSync(
-      "bin/academic-os",
-      ["repo-history", "--fleet", fleet, "review", "--all", ...args],
-      {
-        encoding: "utf8",
-        env: { ...process.env, AOS_SYNTHETIC_HISTORY_FAILURE: "" },
-        timeout: 5000,
-      },
-    );
+    cli(["review", "--all", ...args], { config: ["--fleet", fleet] });
   const profileList = [{ profile: "primary", home: profile, via: transport }];
   writeFileSync(
     fleet,
     JSON.stringify({ version: 1, store, profiles: profileList }),
     { mode: 0o600 },
   );
-  assert.deepEqual(result(review("--changes")).items, []);
+  const unchanged = result(review("--changes"));
+  assert.deepEqual(unchanged.items, []);
+  assert.deepEqual(unchanged.notConfigured, ["secondary"]);
+  const page = result(review("--limit", "1"));
+  assert.deepEqual(
+    [
+      ...page.items,
+      ...run("list", "--all", "--offset", String(page.nextOffset)).items,
+    ]
+      .map((row) => row.thread)
+      .sort(),
+    [active, archived, independent],
+  );
   const inputOnly = threadId(6);
   writeFileSync(
     join(profile, "history.jsonl"),
@@ -339,12 +421,15 @@ esac
       session_id: inputOnly,
       ts: 10,
       text: "Older synthetic cheat sheet request",
-    })}\n`,
+    })}\n{unfinished`,
   );
   const prompts = result(review("--changes", "--search", "CHEAT SHEET")).items;
   assert.equal(prompts.length, 1);
   assert.equal(prompts[0].thread, inputOnly);
   assert.equal(prompts[0].evidence, "prompts");
+  assert.ok(
+    show(prompts[0]).header.meta.gaps.includes("incomplete-cli-prompt-tail"),
+  );
   assert.equal(prompts[0].scope, null);
   assert.equal(prompts[0].archived, null);
   assert.deepEqual(texts(show(prompts[0])), [
@@ -361,6 +446,7 @@ esac
   assert.equal(incomplete.status, 2);
   const partial = JSON.parse(incomplete.stdout);
   assert.deepEqual(partial.staleOrMissing, ["offline"]);
+  assert.deepEqual(partial.missing, ["offline"]);
   assert.equal(partial.completed[0].profile, "primary");
   assert.deepEqual(
     partial.items.map((row: HistoryRow) => row.digest),

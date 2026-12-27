@@ -38,8 +38,10 @@ For direct calls, repeat the original fields and occurrence with
 `reconcile_create_json`. Require the original timing digest when supplied by
 the retained plan. Reject a different intent, Task ID or evidence reference.
 The ID must be absent from the preserved preimage and agree with the original
-operation, provider and lifecycle. Reconcile split continuations only while
-the parent Finish slot remains authoritative. Inspect the request log for one
+operation, provider and lifecycle. Before reconciliation, require a tool error
+and a byte-identical register after the uncertain send and refused retries.
+Reconcile split continuations only while the parent Finish slot remains
+authoritative. Inspect the request log for one
 POST across the lost reply and all retries, with native timing still pending.
 A timed exact-plan change to a continuation must refuse before any PATCH,
 including when its timing contains the requested day and its operation
@@ -96,8 +98,13 @@ and distinguishes fresh absence from a stale empty result.
 
 For list provisioning, run `node --test dist/test/cli/tasks-provision-cli.test.js dist/test/tasks/provision-task-list.test.js`.
 Competing applies must emit at most one POST before register binding. A known
-create ID must be visible to the reader, and an unresolved send must block a
-second POST. Replay recovers the visible ID and preserves the bound register.
+create ID must be visible to the reader. Replay recovers that ID after retitle
+or interrupted register publication. An unknown-ID send must block another POST
+and title-only adoption. Recover by supplying the owner-verified ID and evidence
+reference. The fixture refuses incumbent IDs from the pre-send observation,
+refuses invisible IDs, and binds the exact newly created ID without another POST. Interrupt cleanup after
+removing a legacy ID sidecar. Reject an unrelated visible register binding, then
+replay the original binding with zero additional POSTs.
 
 A repeated pull must read back the register and verify the selected snapshot.
 Remove that snapshot and check that a complete capture replaces it. Corrupt it

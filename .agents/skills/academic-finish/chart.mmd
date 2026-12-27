@@ -30,6 +30,7 @@ stateDiagram-v2
   s5 --> s9: settle record-only closeout
   s7 --> s10: observe a manual placement
   s7 --> s11: bind the native placement
+  s8 --> s4: reconcile with exact owner evidence
   s10 --> s11: bind with current explicit approval
   s10 --> s7: reconcile the exact evidence
   s11 --> s12: detect an invalid or drifted clock

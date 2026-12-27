@@ -32,6 +32,10 @@ describe("Google Tasks adapter", () => {
       { id: "second", title: "MH2101" },
     ]);
     assert.deepEqual(await writer.createTaskList("MH2100"), { id: "created" });
+    assert.equal(
+      requests.find(({ method }) => method === "POST")?.retry,
+      false,
+    );
     assert.deepEqual(
       requests.map(({ url, method, params, data }) => ({
         url,

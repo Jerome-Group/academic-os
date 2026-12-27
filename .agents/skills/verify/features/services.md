@@ -11,6 +11,7 @@ Follow the parent skill's launch and doctor steps. Use synthetic provider state 
 temporary launchd homes. The default HTTP fixture uses IPv4 and IPv6 loopback TCP.
 
 ```sh
+bin/academic-os capabilities index --action 'tasks provision' --json
 bin/academic-os capabilities verify --workflow services --json --log "$aos_proof/services.json"
 ```
 
@@ -24,8 +25,9 @@ Record the transport exercised. Use the default transport on a normal host.
 Inspect the state-refresh job and its per-reader status. It must select only
 active Calendar and Tasks work. Calendar failure must still allow Tasks to run.
 
-Check provider and local readback. Failed recovery capture must leave provider Tasks
-unchanged. Inspect the refresh receipt and verify recovery after a missing or
+Verify provisioning usage matches the parser and advertises the exact target and the
+paired recovery flags under `--apply`. Check provider and local readback. Failed recovery
+capture must leave provider Tasks unchanged. Inspect the refresh receipt and verify recovery after a missing or
 damaged snapshot. Check that direct Tasks calls reject a plan argument and that the exact-plan
 route refuses a new Module completion while allowing a previously sent completion to reconcile
 without another provider write. Replay a lost POST through the original direct
@@ -77,6 +79,12 @@ selected ID when its row is completed. Restore the exact open row and require
 both effort intervals and their evidence basis in the mounted Markdown. Check
 for the exact association, unchanged register bytes, no Task settlement or
 clock, and identical record replay after a later register edit.
+Pass the copied placement helper's approved 25-hour plan to configured Finish.
+Require both native prepares and unchanged Task statuses. Check that adjacent
+measured pieces of a new supported overnight span prepare as one slot. Shorten
+the end of an established adjacent actual split until the merged span fits the
+editor. Require both original Task identities, both native bindings and
+witnesses, the corrected measured total, and zero provider writes on replay.
 Forecast through both entry points. Check that a configured forecast agrees
 with the eventual default plan, merges global prepared holds without disclosing
 other target identities, and leaves the ledger and register bytes unchanged.
@@ -101,10 +109,12 @@ The scoped cursor follows the last measured spell across a split and reads an
 owner correction that supersedes a Finish record.
 
 Run the configured Final Review case and the Operations final-study fixture to
-check the same paper and Task rules on both paths. An intervening assessment
-edit must survive with zero provider writes. An exact completed review record
-can bind a legacy Task without assessment provenance. After witnessing its
-timing, replay must preserve the original completion timestamp and receipt.
+check the same paper and Task rules on both paths. A completion with planned
+timing must refuse before refreshing the register or calling the provider.
+An intervening assessment edit must survive with zero provider writes. An exact
+completed review record can bind a legacy Task without assessment provenance.
+After witnessing its timing, replay must preserve the original completion
+timestamp and receipt.
 Conflicting provenance must refuse. Timing-only Module and Research changes
 must retain the requested plan with zero provider writes.
 
@@ -131,8 +141,12 @@ accepting exact Owner evidence. Check that an incorrect witness leaves timing pe
 manual drift requires exact approval, and a split closeout needs every slot
 with one effort receipt. Recheck the mounted parent bytes before each new
 continuation send. For an actual shorter than the plan, park any surplus
-allocated occurrence. Verify recovery, canceled rows or native release with
-completion and historical witness preserved, and no repeated create send.
+allocated occurrence. Verify recovery, canceled rows or separate native releases
+for the original and restored Task, preserved completion and historical witness,
+and no repeated create send. Change the provider version of an off-page surplus
+and check the pending receipt, count and next page using one list observation.
+Disconnect the provider and check that local receipts, the record cursor and
+register observations survive, with surplus verification explicitly pending.
 The copied skill fixture parses its
 shipped examples and executes its effort helper. Require discovery of the
 local closeout reference, which binds publication, native witness and unknown

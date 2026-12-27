@@ -13,8 +13,7 @@ const boundary = procedure.indexOf("\n## Activity targets\n");
 if (boundary < 0)
   throw new Error("Teaching procedure is missing Activity targets.");
 const tail = procedure.slice(boundary + 1);
-// Only these reviewed templates are covered by the short rules in SKILL.md.
-const stockControls = {
+const stockControlsCoveredByChatRules = {
   router: {
     codeAt: 2,
     sha256: "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
@@ -36,7 +35,9 @@ const { metafile, outputFiles } = await build({
   target: "safari16",
   inject: [macos],
   define: {
-    ACADEMIC_OS_STOCK_LESSON_CONTROLS: JSON.stringify(stockControls),
+    ACADEMIC_OS_STOCK_LESSON_CONTROLS: JSON.stringify(
+      stockControlsCoveredByChatRules,
+    ),
     ACADEMIC_OS_TEACHING_TAIL: JSON.stringify({
       length: tail.length,
       sha256: createHash("sha256").update(tail).digest("hex"),

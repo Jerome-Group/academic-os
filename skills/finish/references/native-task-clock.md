@@ -34,16 +34,18 @@ readback.
 
 An uncertain create may be attached only after the Owner confirms the exact
 provider Task ID and supplies an evidence reference. Use the original session
-and activity IDs on `resume` with `reconcileCreate: {digest, taskId, ownerRef}`.
+and activity IDs on `resume` with the nested object
+`reconcileCreate: {digest, taskId, ownerRef}` inside the serialized `request_json`.
 Use the receipt digest for a Finish create or the listed `planDigest` for a
 pending direct operation.
 
 For a direct Module or Research create without a handle, including a continuation,
 repeat `tasks_create` or `research_tasks_create` with the original fields and
-`source_occurrence_id`. Supply `reconcile_create_json: {taskId, ownerRef}`.
-For a caller-supplied immutable plan, repeat the original plan with
-`tasks_apply_plan` and the same reconciliation object. The CLI accepts it as a
-JSON file via `tasks apply-plan --reconcile-create <path>`. Keep native timing
+`source_occurrence_id`. For a caller-supplied immutable plan, repeat the original
+plan with `tasks_apply_plan`. In both MCP calls, add the serialized argument
+`{"reconcile_create_json":"{\"taskId\":\"example-task-id\",\"ownerRef\":\"example-owner-evidence\"}"}`
+with the confirmed values. The CLI reads the inner JSON object from a file via
+`tasks apply-plan --reconcile-create <path>`. Keep native timing
 pending until you verify the exact editor after adoption.
 
 A displaced prepare can still be an uncertain forecast hold. Reopen its exact
@@ -63,7 +65,15 @@ status and notes are preserved. Submit `stage: "release"` with the listed plan
 digest, slot, Task ID, interval, binding if present, `observed: null` and fresh
 `observedAt`. If the Owner retained a different placement, reread both endpoints
 and supply that interval in `observed` and the exact approval in `retainRef`.
-Resume the actual receipt. Leave any unresolved placement pending.
+A restored occurrence can list both the original and replacement Task. For
+each listed identity, reread the exact Task and submit a separate release
+using that entry's binding if supplied. Release records readback only.
+Use the normal lifecycle workflow for cancellation. If the exact Task cannot
+be identified or safely read, preserve it and leave the actual timing pending.
+For `native-clock-surplus-unavailable`, restore read access and inspect again
+before acting. A reopened surplus appears in pending receipts even when its
+parent activity is older than the recent page. Resume the actual receipt
+after every listed identity has a verified disposition.
 
 ## Prepare and witness example
 

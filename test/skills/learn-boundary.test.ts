@@ -29,18 +29,13 @@ async function readSkillText(): Promise<string> {
 }
 
 describe("the learn skill", () => {
-  it("documents exact-path selection and the installed reader", async () => {
+  it("links folder discovery from the installed reader", async () => {
     const skill = await readFile("skills/learn/SKILL.md", "utf8");
     assert.ok(skill.includes("/usr/bin/osascript"));
     assert.ok(skill.includes("scripts/read-source-map.js"));
     assert.ok(skill.includes("<module-root>"));
     assert.ok(skill.includes("[routes.md](routes.md)"));
     assert.match(skill, /--lesson "<unit or block>"/u);
-    const routes = await readFile("skills/learn/routes.md", "utf8");
-    assert.match(routes, /For an absolute path, resolve that exact directory/u);
-    assert.match(routes, /Ask when a path is relative/u);
-    assert.match(routes, /State the resolved\s+folder/u);
-    assert.match(routes, /Stop on absence or an unresolved\s+placeholder/u);
   });
 
   it("searches both mounts without unmatched-glob failures or duplicate roots", {

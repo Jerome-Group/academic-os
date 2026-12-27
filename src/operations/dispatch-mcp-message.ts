@@ -130,8 +130,6 @@ function text(value: unknown): { type: "text"; text: string } {
   return { type: "text", text: JSON.stringify(value) };
 }
 
-// A JSON-RPC notification carries no id and is answered with nothing at all; anything else is a
-// request whose id comes back on the response.
 function readId(id: unknown): string | number | null | undefined {
   if (id === undefined) return undefined;
   return typeof id === "string" || typeof id === "number" ? id : null;

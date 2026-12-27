@@ -360,12 +360,18 @@ test(
       join(module, localPreferences),
       "Keep this personal preference.\n",
     );
+    const unknownTarget = await readLesson("unknown");
+    assert.equal(unknownTarget.status, 0, unknownTarget.stderr);
+    const unknownLesson = JSON.parse(unknownTarget.stdout);
+    assert.deepEqual(unknownLesson.lesson.localPreferences, {
+      path: localPreferences,
+      text: "Keep this personal preference.\n",
+    });
+    const plain = await run();
+    assert.equal(plain.status, 0, plain.stderr);
     assert.deepEqual(
-      JSON.parse((await readLesson()).stdout).lesson.localPreferences,
-      {
-        path: localPreferences,
-        text: "Keep this personal preference.\n",
-      },
+      unknownLesson.sourceMap,
+      JSON.parse(plain.stdout).sourceMap,
     );
     for (const fallback of [
       customized.replace("## Activity targets", "## Activity targéts"),
@@ -381,8 +387,6 @@ test(
         scope: "full",
         text: fallback,
       });
-      const plain = await run();
-      assert.deepEqual(observed.sourceMap, JSON.parse(plain.stdout).sourceMap);
     }
 
     await writeFile(

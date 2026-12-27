@@ -256,9 +256,13 @@ academic-os tasks refresh --config "$config" --json
 Provision previews adoption of an exact-title list or creation. Apply binds its verified list ID
 to the existing register and preserves rows. Resolve duplicate titles or missing bound lists
 before applying. A bound ID remains the identity after retitle. Concurrent applies sharing
-the private state root cannot send competing creates for one target or title. If a create
-outcome is unresolved, check the exact list in Google Tasks. Retry to bind the visible list.
-An accepted creation ID must be visible to the configured reader before it can bind.
+the private state root cannot send competing creates for one target or title. A retry binds
+a recorded creation ID once the configured reader sees it, even after a retitle.
+For a lost response with no recorded ID, use the original target and
+`--apply --recover-list-id <id> --owner-evidence <reference>` only after the owner verifies
+that exact ID against independent evidence of the original create. The configured reader must
+see the ID. New create intents retain the pre-send list IDs and reject any of those IDs during
+recovery. Leave the intent unresolved when the owner cannot establish the identity.
 
 Refresh pulls active Module and Research lists with scheduled-read credentials. Scope it with
 `--semester` and `--module`, or `--research-project`. It preserves local provenance and

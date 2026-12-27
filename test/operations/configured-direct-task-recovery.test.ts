@@ -375,8 +375,9 @@ process.stdout.write(JSON.stringify(await dispatch(JSON.parse(process.argv[2])))
       report: JSON.parse(response.result.content[0].text),
     };
   }
+  const readProvider = () => readFile(providerPath, "utf8");
   const providerWrites = async () => {
-    const { requests } = JSON.parse(await readFile(providerPath, "utf8")) as {
+    const { requests } = JSON.parse(await readProvider()) as {
       requests?: { method: string }[];
     };
     return (requests ?? []).filter(({ method }) => method !== "GET");
@@ -402,6 +403,7 @@ process.stdout.write(JSON.stringify(await dispatch(JSON.parse(process.argv[2])))
     readRegister,
     recoveryDirectory,
     call,
+    readProvider,
     providerWrites,
   };
 }
@@ -935,23 +937,6 @@ test("Finish discovery reconciles lost direct creates only with exact owner evid
   );
 });
 
-test("configured direct creation reserves a lost create and refuses a changed intent", async (t) => {
-  const f = await fixture(t, "research-project");
-  const first = await f.call("create", "lost-create-id");
-  assert.equal(first.failed, true);
-  assert.equal(first.report.outcome, "uncertain");
-  assert.equal(first.report.taskId, null);
-  const retry = await f.call("create");
-  assert.equal(retry.failed, true);
-  assert.equal(retry.report.code, "unknown-create-outcome");
-  assert.equal(retry.report.operationId, first.report.operationId);
-  const edited = await f.call("create", undefined, { title: "Different work" });
-  assert.equal(edited.failed, true);
-  assert.equal(edited.report.code, "operation-id-reused");
-  assert.equal((await f.providerWrites()).length, 1);
-  assert.equal((await f.readRegister())?.tasks.length, 1);
-});
-
 test("configured direct change checks registration and refuses assigned Tasks", async (t) => {
   const f = await fixture(t, "module");
   const unregistered = await f.call("change", undefined, {
@@ -1377,6 +1362,54 @@ test("configured split continuation never retries a create with an unknown ident
   );
 });
 
+test("Operations exact-plan transport refuses duplicate fields before Task observation", async (t) => {
+  const f = await fixture(t, "module");
+  const plan = JSON.stringify({
+    schemaVersion: 1,
+    operationId: "fixture-exact-create",
+    target: f.target,
+    listId: "fixture-list",
+    expectedSnapshot: "0".repeat(64),
+    operation: { name: "create", title: "Fixture" },
+    sourceOccurrenceId: "fixture-exact-create",
+    policyVersion: "fixture-policy",
+  });
+  const providerBefore = await f.readProvider();
+  for (const [inputs, diagnostic] of [
+    [
+      {
+        plan_json: plan.replace(
+          '"operationId":',
+          '"operationId":"other","operationId":',
+        ),
+      },
+      "plan_json must be valid JSON.",
+    ],
+    [
+      { plan_json: plan, timing_json: '{"workload":1,"workload":2}' },
+      "Supply timing_json with valid Finish kind, workload, plan or actual fields.",
+    ],
+    [
+      {
+        plan_json: plan,
+        reconcile_create_json:
+          '{"taskId":"other","taskId":"created-1","ownerRef":"fixture"}',
+      },
+      "reconcile_create_json must contain the exact taskId and ownerRef.",
+    ],
+  ] as const) {
+    const result = await f.call("apply_plan", undefined, inputs);
+    assert.equal(
+      result.report.failure?.code,
+      "invalid-arguments",
+      JSON.stringify(result.report),
+    );
+    assert.equal(result.report.failure.message, diagnostic);
+  }
+  assert.equal(await f.readProvider(), providerBefore);
+  assert.deepEqual(await f.listHistory(), []);
+});
+
 test("exact-plan timing refuses changes to a split continuation before any provider PATCH", async (t) => {
   const f = await fixture(t, "module");
   const parent = await splitFinish(f);
@@ -1431,6 +1464,7 @@ test("direct create recovers only the retained intent and exact owner-confirmed 
   for (const kind of ["module", "research-project"] as const) {
     await t.test(kind, async (child) => {
       const f = await fixture(child, kind);
+      const registerBefore = await f.readAuthority();
       const timing = (minutes: number) =>
         JSON.stringify({
           plan: {
@@ -1457,16 +1491,27 @@ test("direct create recovers only the retained intent and exact owner-confirmed 
       assert.equal((await f.providerWrites()).length, 0);
 
       const initial = await f.call("create", "lost-create-id", create);
+      assert.equal(initial.failed, true);
+      assert.equal(initial.report.outcome, "uncertain");
       assert.equal(initial.report.code, "provider-outcome-unknown");
       assert.equal(initial.report.taskId, null);
       assert.equal(initial.report.plan, undefined);
+      assert.equal(await f.readAuthority(), registerBefore);
       const replay = await f.call("create", undefined, create);
+      assert.equal(replay.failed, true);
       assert.equal(replay.report.code, "unknown-create-outcome");
       assert.equal(replay.report.operationId, initial.report.operationId);
+      const renamed = await f.call("create", undefined, {
+        ...create,
+        title: "Different work",
+      });
+      assert.equal(renamed.failed, true);
+      assert.equal(renamed.report.code, "operation-id-reused");
       const altered = await f.call("create", undefined, {
         ...verified,
         timing_json: timing(50),
       });
+      assert.equal(altered.failed, true);
       assert.equal(altered.report.code, "operation-id-reused");
       assert.equal(altered.report.taskId, null);
       const wrongIntent = await f.call("create", undefined, {
@@ -1480,6 +1525,7 @@ test("direct create recovers only the retained intent and exact owner-confirmed 
         "create-reconciliation-preimage-conflict",
       );
       assert.equal(preimageTask.report.taskId, null);
+      assert.equal(await f.readAuthority(), registerBefore);
 
       const recovered = await f.call("create", undefined, verified);
       assert.equal(recovered.report.code, "native-clock-pending");

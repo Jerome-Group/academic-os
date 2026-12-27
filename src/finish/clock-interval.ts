@@ -141,6 +141,7 @@ export function clockRequirement(
   plan: Planned,
   requestedDay?: string,
   preserveDuration = false,
+  establishedSlots: readonly NativeInterval[] = [],
 ): ClockRequirement {
   if (scheduling && plan.kind === "minutes") {
     if (!preserveDuration && !Number.isInteger(plan.minutes))
@@ -167,27 +168,40 @@ export function clockRequirement(
     return { grade, slots: [], limitation: "ambiguous-intervals" };
   if (!slots.length)
     return { grade, slots: [], limitation: "missing-actual-interval" };
-  const spells: ZonedInterval[] = [];
+  const boundaries = new Set(
+    establishedSlots.flatMap(({ start, end, timezone }) =>
+      [start, end].map((at) => `${timezone}:${Date.parse(at)}`),
+    ),
+  );
+  const runs: [ZonedInterval, ...ZonedInterval[]][] = [];
   for (const slot of slots) {
-    const prior = spells.at(-1);
+    const run = runs.at(-1);
+    const prior = run?.at(-1);
+    const start = Date.parse(slot.start);
     if (
+      run &&
       prior &&
       prior.timezone === slot.timezone &&
-      Date.parse(prior.end) === Date.parse(slot.start)
+      Date.parse(prior.end) === start &&
+      !boundaries.has(`${slot.timezone}:${Math.floor(start / minute) * minute}`)
     ) {
-      prior.end = slot.end;
+      run.push(slot);
     } else {
-      spells.push({
-        start: slot.start,
-        end: slot.end,
-        timezone: slot.timezone,
-      });
+      runs.push([slot]);
     }
   }
-  if (spells.length > maximumClockSlots)
+  if (runs.length > maximumClockSlots)
     return { grade, slots: [], limitation: "unsupported-native-interval" };
-  const editable = spells.map(nativeInterval);
+  const editable = runs.flatMap((run) => {
+    const [first] = run;
+    const merged = nativeInterval({
+      ...first,
+      end: run.at(-1)?.end ?? first.end,
+    });
+    return merged || run.length === 1 ? [merged] : run.map(nativeInterval);
+  });
   if (
+    editable.length > maximumClockSlots ||
     editable.some((slot) => slot === undefined) ||
     (requestedDay !== undefined &&
       editable[0] &&

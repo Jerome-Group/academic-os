@@ -193,11 +193,6 @@ test("closeout eval: public Finish CLI and Operations resume the same record and
   const cliHelp = f.cli("--help");
   assert.equal(cliHelp.status, 0, cliHelp.stderr);
   assert.match(cliHelp.stdout, /finish --config <private-config> --request/u);
-  const cliSchema = f.cli("--schema");
-  assert.equal(cliSchema.status, 0, cliSchema.stderr);
-  const schema = JSON.parse(cliSchema.stdout);
-  assert.equal(schema.$schema, "http://json-schema.org/draft-07/schema#");
-  assert.ok((schema.oneOf ?? schema.anyOf).length >= 3);
 
   const tools = (await f.rpc("tools/list")).tools;
   const finish = tools.find(
@@ -582,6 +577,7 @@ test("Finish discovers action schemas without a target and reports only known in
     Buffer.byteLength(full.stdout) < Buffer.byteLength(inline.stdout) / 3,
   );
   const fullSchema = JSON.parse(full.stdout);
+  assert.equal(fullSchema.$schema, "http://json-schema.org/draft-07/schema#");
   const { definitions, ...rootSchema } = fullSchema;
   assert.ok(Object.keys(definitions).length);
   const expanded = JSON.parse(

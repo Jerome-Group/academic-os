@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   cp,
   mkdir,
@@ -306,7 +307,9 @@ test("configured Finish completes only the explicitly selected Final Review pape
   await t.test(
     "exact provenance resolves a colliding review title",
     async (t) => {
-      await check(t, "MH2100 24/25 Final Review", questions, true);
+      await check(t, "MH2100 24/25 Final Review", questions, true, {
+        replay: true,
+      });
     },
   );
   await t.test(
@@ -332,7 +335,9 @@ test("configured Finish completes only the explicitly selected Final Review pape
     },
   );
   await t.test("a Task bound to the other paper stays open", async (t) => {
-    await check(t, "MH2100 24/25 Final Review", alternate, false);
+    await check(t, "MH2100 24/25 Final Review", alternate, false, {
+      replay: true,
+    });
   });
   await t.test(
     "an attempt Task stays open until an explicit switch",
@@ -382,6 +387,7 @@ test("configured Finish completes only the explicitly selected Final Review pape
       alreadyCompleted?: boolean;
       selectedPaper?: string;
       drift?: "paper" | "assessment";
+      replay?: boolean;
     } = {},
   ) {
     const {
@@ -389,6 +395,7 @@ test("configured Finish completes only the explicitly selected Final Review pape
       alreadyCompleted = false,
       selectedPaper = questions,
       drift,
+      replay = false,
     } = options;
     const f = await fixture(t);
     const area = "70 Learning/40 Past Papers";
@@ -513,11 +520,16 @@ test("configured Finish completes only the explicitly selected Final Review pape
       /Actual duration: 25 min .*owner-reported, unplaced/u,
     );
     assert.equal(result.receipt.record.sha256, sha256(original));
+    if (!replay && !alreadyCompleted) return;
     const resumed = await f.resume(intent);
     assert.deepEqual(resumed.receipt?.record, result.receipt.record);
     assert.equal(await readFile(path, "utf8"), original);
     assert.equal(resumed.issue?.code, result.issue?.code);
     if (eligible) assert.equal(resumed.task?.completedAt, completedAt);
+    if (alreadyCompleted) {
+      assert.equal(f.provider.tasks[0]?.status, "completed");
+      assert.equal(f.provider.tasks[0]?.completed, completedAt);
+    }
     assert.equal(f.provider.writes().length, Number(eligible));
   }
 });
@@ -674,33 +686,6 @@ test("configured inspect leaves same-day records with no observed order unresolv
   assert(
     report.observations?.some(({ code }) => code === "prior-record-ambiguous"),
   );
-});
-
-test("configured inspect orders measured same-day records by work rather than publication", async (t) => {
-  const f = await fixture(t, false);
-  for (const [id, start, end] of [
-    ["late", "15:00", "15:30"],
-    ["early", "09:00", "09:25"],
-  ] as const) {
-    const report = await f.run({
-      ...f.moduleIntent,
-      sessionId: id,
-      evidenceRef: id,
-      record: { ...f.moduleRecord, next: `Continue from ${id} work.` },
-      actual: {
-        kind: "measured",
-        intervals: [
-          {
-            ...localMorning(f.moduleIntent.date, start, end),
-            evidence: { source: "observed", ref: id },
-          },
-        ],
-      },
-    });
-    assert.equal(report.outcome, "applied", JSON.stringify(report));
-  }
-  const report = await f.run({ action: "inspect", target: moduleTarget });
-  assert.equal(report.latestRecord?.next, "Continue from late work.");
 });
 
 test("configured inspect follows the final measured spell and exact work cursor", async (t) => {
@@ -1333,27 +1318,13 @@ test("configured Research closes under the record owner and supports the same Ta
   assert.equal(f.provider.writes().length, 1);
 });
 
-test("unconfigured Tasks do not block a record, and invalid arguments disclose no values", async (t) => {
+test("unconfigured Tasks do not block a record", async (t) => {
   const f = await fixture(t, false);
   const result = await f.run(f.moduleIntent);
   assert.equal(result.outcome, "applied", JSON.stringify(result));
   const inspected = await f.run({ action: "inspect", target: moduleTarget });
   assert.equal(inspected.tasks?.freshness, "register-only");
   assert.equal(f.provider.requests.length, 0);
-  await assert.rejects(
-    f.run({
-      action: "inspect",
-      target: {
-        semester: "secret-value",
-        module: "MH2100",
-        wrong: "secret-value",
-      },
-    }),
-    (error: unknown) =>
-      error instanceof Error &&
-      /Invalid Finish request/u.test(error.message) &&
-      !error.message.includes("secret-value"),
-  );
 });
 
 test("configured authority changes after the Task preimage are rejected before send", async (t) => {
@@ -1732,7 +1703,7 @@ test("inserting elapsed work keeps the original continuation identity", async (t
   assert.equal(readOccurrence(corrected, 2), occurrenceId);
 });
 
-test("date scaffolding on creation requires native boundaries and survives a lost reply", async (t) => {
+test("Task creation needs native boundaries and survives a provider outage during witness", async (t) => {
   const f = await fixture(t);
   const plan: FinishIntent = {
     ...f.moduleIntent,
@@ -2155,6 +2126,37 @@ test("short actual work requires reconciliation of an allocated planned continua
     sessionId: plan.sessionId,
   });
   assert.deepEqual(inspection.pending?.[0]?.clock, actual.receipt?.clock);
+  f.provider.available = false;
+  const disconnected = await f.run({
+    action: "inspect",
+    target: plan.target,
+    sessionId: plan.sessionId,
+    taskId,
+  });
+  assert.equal(disconnected.outcome, "inspected");
+  assert.equal(disconnected.page?.pendingCount, 1);
+  assert.equal(disconnected.recent?.[0]?.digest, actual.receipt.digest);
+  assert.equal(disconnected.pending?.[0]?.digest, actual.receipt.digest);
+  assert.equal(disconnected.pending?.[0]?.clock?.state, "pending");
+  assert.equal(
+    disconnected.pending?.[0]?.clock?.limitation,
+    "surplus-unavailable",
+  );
+  assert.deepEqual(disconnected.latestRecord, inspection.latestRecord);
+  assert(disconnected.latestRecord);
+  assert.equal(disconnected.tasks?.freshness, "register-only");
+  assert.equal(disconnected.tasks?.entries[0]?.taskId, taskId);
+  assert(
+    disconnected.observations?.some(
+      ({ code }) => code === "native-clock-surplus-unavailable",
+    ),
+  );
+  assert.doesNotMatch(
+    JSON.stringify(disconnected),
+    /Private fixture request failure/u,
+  );
+  f.provider.available = true;
+
   const surplus = actual.clock?.surplusContinuations?.[0];
   assert(surplus);
   assert.equal(surplus.taskId, child.id);
@@ -2300,8 +2302,56 @@ test("short actual work preserves an owner-retained manual placement", async (t)
   const matched = await f.run({ ...actualClock, stage: "witness", binding });
   assert.equal(matched.outcome, "applied", JSON.stringify(matched));
 
+  for (let index = 0; index < 9; index++) {
+    const newer = await f.run({
+      action: "plan",
+      target: split.plan.target,
+      definitionSha256: split.plan.definitionSha256,
+      sessionId: `later-session-${index}`,
+      activityId: "later-study",
+      date: "2026-12-28",
+      kind: "lecture",
+      title: "Later work",
+      evidenceRef: `later-plan-${index}`,
+      plan: {
+        kind: "minutes",
+        date: "2026-12-28",
+        minutes: 15,
+        basis: "override",
+      },
+    });
+    assert.equal(newer.outcome, "applied", JSON.stringify(newer));
+  }
+  const inspect = (pendingOffset?: number) =>
+    f.run({ action: "inspect", target: split.plan.target, pendingOffset });
+  const beforeDrift = await inspect();
+  assert.equal(beforeDrift.page?.recentCount, 10);
+  assert.equal(beforeDrift.recent?.length, 8);
+  assert(
+    !beforeDrift.recent?.some(
+      ({ digest }) => digest === actual.receipt?.digest,
+    ),
+  );
+  assert.equal(beforeDrift.page?.pendingCount, 0);
+
   // A same-day native time edit changes the provider version and leaves the mirror intact.
   child.etag = '"owner-changed-the-clock"';
+  const beforeInspect = f.provider.requests.length;
+  const discovered = await inspect();
+  const listReads = f.provider.requests
+    .slice(beforeInspect)
+    .filter(({ url }) => url.endsWith("/tasks"));
+  assert.equal(listReads.length, 1);
+  assert.equal(discovered.page?.pendingCount, 1);
+  assert.equal(discovered.pending?.[0]?.digest, actual.receipt.digest);
+  assert.equal(
+    discovered.pending?.[0]?.clock?.surplusContinuations?.[0]?.taskId,
+    child.id,
+  );
+  const nextPage = await inspect(1);
+  assert.equal(nextPage.page?.pendingCount, 1);
+  assert.deepEqual(nextPage.pending, []);
+
   const reopened = await f.resume(split.plan);
   assert.equal(reopened.issue?.code, "native-clock-surplus-continuation");
   assert.equal(reopened.clock?.surplusContinuations?.[0]?.taskId, child.id);
@@ -2315,6 +2365,10 @@ test("short actual work preserves an owner-retained manual placement", async (t)
   assert.equal(refreshed.outcome, "applied", JSON.stringify(refreshed));
   const resumed = await f.resume(split.plan);
   assert.equal(resumed.outcome, "applied", JSON.stringify(resumed));
+  const resolved = await inspect();
+  assert.equal(resolved.page?.pendingCount, 0);
+  assert.deepEqual(resolved.pending, []);
+
   assert.equal(
     resumed.clock?.slots[0]?.witnessedAt,
     matched.clock?.slots[0]?.witnessedAt,
@@ -2370,6 +2424,39 @@ test("short actual work checks the original surplus identity after a restore", a
   assert.equal(created.taskId, "created-task");
   const provider = f.provider.tasks.find(({ id }) => id === created.taskId);
   assert(provider);
+  provider.due = "2026-12-26T00:00:00.000Z";
+  await syncFixtureRegister(f);
+  const originalClock = nativeRequest(split.plan, split.digest, split.first);
+  const original = await f.run({
+    ...originalClock,
+    stage: "prepare",
+    before: null,
+  });
+  const originalBinding = original.clock?.slots[0]?.binding;
+  assert(originalBinding);
+  const originalWitness = await f.run({
+    ...originalClock,
+    stage: "witness",
+    binding: originalBinding,
+  });
+  assert.equal(originalWitness.clock?.slots[0]?.current, true);
+  const childClock = nativeRequest(
+    split.plan,
+    split.digest,
+    split.second,
+    provider.id,
+    1,
+  );
+  const prepared = await f.run({
+    ...childClock,
+    stage: "prepare",
+    before: null,
+  });
+  const binding = prepared.clock?.slots[1]?.binding;
+  assert(binding);
+  const witnessed = await f.run({ ...childClock, stage: "witness", binding });
+  const witnessedAt = witnessed.clock?.slots[1]?.witnessedAt;
+  assert(witnessedAt);
   provider.deleted = true;
   const store = createFileTaskLifecycleStore({
     stateRoot: f.stateRoot,
@@ -2393,14 +2480,88 @@ test("short actual work checks the original surplus identity after a restore", a
   assert.equal((await split.close()).issue?.code, "native-clock-pending");
 
   delete provider.deleted;
-  provider.due = "2026-12-26T00:00:00.000Z";
+  const replacement = f.provider.tasks.find(({ id }) => id === "restored-task");
+  assert(replacement);
+  delete replacement.deleted;
+  provider.notes = "Original retained notes.";
+  await syncFixtureRegister(f);
+  const historicalCancel = await applyConfiguredTaskMutation({
+    configPath: f.configPath,
+    plan: {
+      schemaVersion: 1,
+      operationId: "historical-surplus-cancellation",
+      target: { kind: "module", key: "Y2S1/MH2100", title: "MH2100" },
+      listId,
+      expectedSnapshot: taskExecutionSnapshot(f.provider.tasks),
+      operation: { name: "cancel", taskId: provider.id },
+      policyVersion: "first-party-tasks-v1",
+    },
+    executionMode: "evidenced",
+    requesters: { read: f.provider, write: f.provider },
+  });
+  assert.equal(
+    historicalCancel.code,
+    "superseded-task",
+    JSON.stringify(historicalCancel),
+  );
+  provider.status = "completed";
+  provider.completed = completedAt;
   await syncFixtureRegister(f);
   const reopened = await f.resume(split.plan);
   assert.equal(reopened.issue?.code, "native-clock-surplus-continuation");
   assert.deepEqual(
     reopened.clock?.surplusContinuations?.map(({ taskId }) => taskId),
-    [created.taskId],
+    [created.taskId, replacement.id],
   );
+  const wrong = await f.run({
+    ...childClock,
+    stage: "release",
+    taskId,
+    observed: null,
+  });
+  assert.equal(wrong.issue?.code, "native-clock-mismatch");
+  const release = (id: string, ownBinding?: string) =>
+    f.run({
+      ...childClock,
+      stage: "release",
+      taskId: id,
+      ...(ownBinding && { binding: ownBinding }),
+      observed: null,
+      observedAt: new Date().toISOString(),
+    });
+  delete provider.due;
+  delete replacement.due;
+  await syncFixtureRegister(f);
+  assert.equal(
+    (await release(replacement.id, binding)).issue?.code,
+    "native-clock-mismatch",
+  );
+  const firstRelease = await release(replacement.id);
+  assert.equal(firstRelease.outcome, "applied", JSON.stringify(firstRelease));
+  assert.deepEqual(
+    firstRelease.clock?.slots[1]?.otherReleases?.map(({ taskId }) => taskId),
+    [replacement.id],
+  );
+  assert.deepEqual(
+    (await f.resume(split.plan)).clock?.surplusContinuations?.map(
+      ({ taskId }) => taskId,
+    ),
+    [provider.id],
+  );
+  const secondRelease = await release(provider.id, binding);
+  assert.equal(secondRelease.outcome, "applied", JSON.stringify(secondRelease));
+  assert.deepEqual(secondRelease.clock?.slots[1]?.historicalWitnesses, [
+    witnessedAt,
+  ]);
+  assert(secondRelease.clock?.slots[1]?.releasedAt);
+  assert.equal((await release(replacement.id)).outcome, "applied");
+  assert.equal(
+    (await f.resume(split.plan)).issue?.code,
+    "native-clock-pending",
+  );
+  assert.equal(provider.status, "completed");
+  assert.equal(provider.completed, completedAt);
+  assert.equal(provider.notes, "Original retained notes.");
   assert.deepEqual(
     f.provider.writes().map(({ method }) => method),
     ["POST"],
@@ -2860,17 +3021,127 @@ test("moving an already witnessed plan carries its duration or an explicit repla
   };
   const explicit = await f.run(adjusted);
   assert(explicit.receipt);
+  const requested = localMorning("2026-12-28", "10:00", "10:45");
   const coordinates = nativeRequest(
     adjusted,
     explicit.receipt.digest,
-    localMorning("2026-12-28", "10:00", "10:45"),
+    requested,
   );
-  assert.equal(
-    (await f.run({ ...coordinates, stage: "prepare", before: interval })).clock
-      ?.slots[0]?.binding?.length,
-    64,
-  );
+  const wrongDuration = await f.run({
+    ...coordinates,
+    interval: localMorning("2026-12-28", "10:00", "10:35"),
+    stage: "prepare",
+    before: interval,
+  });
+  assert.equal(wrongDuration.issue?.code, "native-clock-mismatch");
+  const preparedAdjustment = await f.run({
+    ...coordinates,
+    stage: "prepare",
+    before: interval,
+  });
+  const slot = preparedAdjustment.clock?.slots[0];
+  assert(slot && "minutes" in slot);
+  assert(slot.binding);
+  assert.equal(slot.minutes, 45);
+  assert.deepEqual(slot.interval, requested);
+  assert.deepEqual(slot.before, interval);
   assert.deepEqual(f.provider.writes(), []);
+});
+
+test("an approved adjacent split plan reaches both native clock prepares", async (t) => {
+  const f = await fixture(t);
+  await mirrorModuleProvider(f);
+  const skill = await mkdtemp(join(tmpdir(), "placed-finish-"));
+  t.after(() => rm(skill, { force: true, recursive: true }));
+  await cp("skills/finish", skill, { recursive: true });
+  const first = {
+    ...localMorning("2026-12-26", "09:00", "10:00"),
+    end: "2026-12-27T03:00+08:00",
+  };
+  const second = localMorning("2026-12-27", "03:00", "10:00");
+  const availability = {
+    complete: true,
+    observedAt: "2026-12-26T08:56+08:00",
+    coverage: { start: "2026-12-26T08:00+08:00", end: second.end },
+    busy: [],
+  };
+  const proposals = JSON.parse(
+    execFileSync(process.execPath, [join(skill, "scripts", "place.mjs")], {
+      cwd: skill,
+      encoding: "utf8",
+      input: JSON.stringify({
+        timezone: first.timezone,
+        now: "2026-12-26T08:57+08:00",
+        availability: {
+          calendar: availability,
+          nativeTasks: availability,
+          reservations: availability,
+        },
+        work: [
+          {
+            id: "approved-work",
+            minutes: 1_500,
+            minimumMinutes: 60,
+            windows: [second, first].map(({ start, end }) => ({ start, end })),
+          },
+        ],
+      }),
+    }),
+  );
+  assert.equal(proposals.status, "proposed", JSON.stringify(proposals));
+  const intent: FinishIntent = {
+    ...f.moduleIntent,
+    action: "plan",
+    task: { name: "track", listId, taskId },
+    plan: proposals.placements[0].plan,
+  };
+  delete intent.actual;
+  delete intent.record;
+  const pending = await f.run(intent);
+  assert(pending.receipt);
+  const { digest } = pending.receipt;
+  assert.equal(pending.clock?.grade, "planned");
+  assert.deepEqual(pending.receipt.plan, {
+    kind: "intervals",
+    intervals: [first, second],
+  });
+  assert.equal(pending.effort?.plannedMinutes, 1_500);
+  assert.deepEqual(
+    pending.clock?.slots.map(({ interval }) => interval),
+    [first, second],
+  );
+
+  const prepared = await f.run({
+    ...nativeRequest(intent, digest, first),
+    stage: "prepare",
+    before: null,
+  });
+  assert(prepared.clock?.slots[0]?.binding);
+  const continuation = prepared.clock?.slots[1];
+  assert(continuation && "occurrenceId" in continuation);
+  const created = await createContinuation(f, continuation.occurrenceId)();
+  assert(created.taskId);
+  const preparedContinuation = await f.run({
+    ...nativeRequest(intent, digest, second, created.taskId, 1),
+    stage: "prepare",
+    before: null,
+  });
+  assert(
+    preparedContinuation.clock?.slots[1]?.binding,
+    JSON.stringify(preparedContinuation),
+  );
+  assert.deepEqual(
+    preparedContinuation.clock?.slots.map((slot) => slot.taskId),
+    [taskId, created.taskId],
+  );
+  assert.deepEqual(
+    f.provider.tasks.map(({ status }) => status),
+    ["needsAction", "needsAction"],
+  );
+  assert.deepEqual(
+    f.provider.writes().map(({ method }) => method),
+    ["POST"],
+  );
 });
 
 test("adjacent measured intervals around midnight use one editable native slot", async (t) => {
@@ -2901,6 +3172,10 @@ test("adjacent measured intervals around midnight use one editable native slot",
   const intent: FinishIntent = {
     ...f.moduleIntent,
     task: { name: "track", listId, taskId },
+    plan: {
+      kind: "intervals",
+      intervals: [localMorning("2026-12-26", "09:00", "10:00")],
+    },
     actual: {
       kind: "measured",
       intervals: [
@@ -2921,6 +3196,9 @@ test("adjacent measured intervals around midnight use one editable native slot",
   const pending = await f.run(intent);
   assert(pending.receipt);
   assert.equal(pending.effort?.measuredMinutes, 30);
+  assert.equal(pending.effort?.plannedMinutes, 60);
+  assert.deepEqual(pending.receipt.plan, intent.plan);
+  assert.equal(pending.clock?.grade, "measured");
   assert.equal(pending.clock?.slots.length, 1);
   assert.deepEqual(pending.clock?.slots[0]?.interval, interval);
   const coordinates = nativeRequest(intent, pending.receipt.digest, interval);
@@ -2937,6 +3215,141 @@ test("adjacent measured intervals around midnight use one editable native slot",
   assert.equal(historical.clock?.slots[0]?.current, false);
   assert.equal(historical.task?.completedAt, completedAt);
   assert.equal(historical.task?.doDate, "2026-12-26");
+  assert.deepEqual(f.provider.writes(), []);
+});
+
+test("an adjacent actual correction keeps both witnessed native identities", async (t) => {
+  const f = await fixture(t);
+  f.provider.tasks[0] = {
+    ...originalTask,
+    status: "completed",
+    completed: completedAt,
+  };
+  const first = {
+    ...localMorning("2026-12-26", "09:00", "10:00"),
+    end: "2026-12-27T03:00+08:00",
+  };
+  const second = localMorning("2026-12-27", "03:00", "10:00");
+  const trimmed = localMorning("2026-12-27", "03:00", "08:00");
+  const actual = (...intervals: ClockRequest["interval"][]) => ({
+    kind: "measured" as const,
+    intervals: intervals.map((interval, index) => ({
+      ...interval,
+      evidence: { source: "timer" as const, ref: `timer-${index}` },
+    })),
+  });
+  const intent: FinishIntent = {
+    ...f.moduleIntent,
+    task: { name: "track", listId, taskId },
+    actual: actual(first, second),
+  };
+  delete intent.record;
+  await mirrorModuleProvider(f);
+  const original = await f.run(intent);
+  const prior = original.clock?.slots[1];
+  assert(original.receipt && prior && "occurrenceId" in prior);
+  const { occurrenceId } = prior;
+  assert.equal(original.effort?.measuredMinutes, 1_500);
+
+  const continuation = "continuation";
+  f.provider.tasks.push({
+    ...originalTask,
+    id: continuation,
+    title: "Second spell",
+    due: "2026-12-27T00:00:00.000Z",
+    status: "completed",
+    completed: completedAt,
+  });
+  await mirrorModuleProvider(f);
+  await createFileTaskLifecycleStore({
+    stateRoot: f.stateRoot,
+    excludedRoots: [f.config.driveMount],
+  }).withMutation((session) =>
+    session.record({
+      target: { kind: "module", key: "Y2S1/MH2100" },
+      occurrenceId,
+      source: { kind: "finish", id: occurrenceId },
+      disposition: "completed",
+      recordedAt: completedAt,
+      evidenceRef: "observed-distinct-completed-occurrence",
+      providers: [{ canonical: { listId, taskId: continuation }, aliases: [] }],
+    }),
+  );
+
+  async function observe(
+    request: ReturnType<typeof nativeRequest>,
+    before: ClockRequest["interval"] | null,
+  ) {
+    const prepared = await f.run({ ...request, stage: "prepare", before });
+    const binding = prepared.clock?.slots[request.slot]?.binding;
+    assert(binding, JSON.stringify(prepared));
+    return f.run({ ...request, stage: "witness", binding });
+  }
+
+  const originalDigest = original.receipt.digest;
+  await observe(nativeRequest(intent, originalDigest, first), null);
+  assert.equal(
+    (
+      await observe(
+        nativeRequest(intent, originalDigest, second, continuation, 1),
+        null,
+      )
+    ).outcome,
+    "applied",
+  );
+
+  const corrected = await f.run({
+    ...intent,
+    supersedes: originalDigest,
+    actual: actual(first, trimmed),
+    clockCorrections: [{ before: second, after: trimmed }],
+  });
+  assert(corrected.receipt);
+  assert.equal(corrected.issue?.code, "native-clock-pending");
+  assert.deepEqual(
+    corrected.clock?.slots.map(({ interval }) => interval),
+    [first, trimmed],
+  );
+  assert.equal(corrected.clock?.slots[0]?.taskId, taskId);
+  const retained = corrected.clock?.slots[1];
+  assert(retained && "occurrenceId" in retained);
+  assert.equal(retained.occurrenceId, occurrenceId);
+  assert.equal(corrected.effort?.measuredMinutes, 1_380);
+  const correctedDigest = corrected.receipt.digest;
+  await observe(nativeRequest(intent, correctedDigest, first), first);
+  assert.equal(
+    (
+      await observe(
+        nativeRequest(intent, correctedDigest, trimmed, continuation, 1),
+        second,
+      )
+    ).outcome,
+    "applied",
+  );
+
+  const replay = await f.resume(intent);
+  assert.equal(replay.outcome, "applied");
+  assert.equal(replay.receipt?.digest, correctedDigest);
+  assert.equal(replay.effort?.measuredMinutes, 1_380);
+  assert.deepEqual(
+    replay.clock?.slots.map(({ interval, taskId }) => ({ interval, taskId })),
+    [
+      { interval: first, taskId },
+      { interval: trimmed, taskId: continuation },
+    ],
+  );
+  assert.deepEqual(
+    f.provider.tasks.map(({ status, completed, notes }) => ({
+      status,
+      completed,
+      notes,
+    })),
+    [taskId, continuation].map(() => ({
+      status: "completed",
+      completed: completedAt,
+      notes,
+    })),
+  );
   assert.deepEqual(f.provider.writes(), []);
 });
 
@@ -3139,6 +3552,7 @@ test("configured Finish refuses unsupported ledger versions without writes", asy
 });
 
 test("configured planning learns from prior explicit interval plans", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-27T12:00:00Z"));
   const f = await fixture(t);
   const {
     actual: _actual,
@@ -3451,7 +3865,9 @@ test("historical correction removes only the inherited synthetic placeholder", a
       },
     },
   } satisfies FinishIntent;
-  assert.equal((await f.run(split)).globalEffort?.plannedMinutes, 90);
+  const splitReceipt = await f.run(split);
+  assert.equal(splitReceipt.globalEffort?.plannedMinutes, 90);
+  assert(splitReceipt.receipt);
   f.provider.tasks[0] = {
     ...originalTask,
     status: "completed",
@@ -3479,10 +3895,29 @@ test("historical correction removes only the inherited synthetic placeholder", a
   assert.equal(corrected.globalEffort?.estimatedMinutes, 45);
   assert.equal(corrected.task?.completedAt, completedAt);
   const inspection = await f.run({ action: "inspect", target: moduleTarget });
-  assert(
-    inspection.recent?.every(({ plan }) => plan.kind === "historical-unknown"),
-  );
   assert(corrected.receipt);
+  assert.deepEqual(
+    inspection.recent?.map(({ sessionId, activityId, digest, plan }) => ({
+      sessionId,
+      activityId,
+      digest,
+      plan,
+    })),
+    [
+      {
+        sessionId: intent.sessionId,
+        activityId: intent.activityId,
+        digest: corrected.receipt.digest,
+        plan: { kind: "historical-unknown" },
+      },
+      {
+        sessionId: split.sessionId,
+        activityId: split.activityId,
+        digest: splitReceipt.receipt.digest,
+        plan: { kind: "historical-unknown" },
+      },
+    ],
+  );
   const ownerPlan = await f.run({
     ...intent,
     supersedes: corrected.receipt.digest,

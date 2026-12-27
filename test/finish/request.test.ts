@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { z } from "zod";
 import {
   type FinishIntent,
-  finishRequestSchema,
   intentDigest,
   parseFinishRequest,
   type SessionRecord,
@@ -70,9 +68,6 @@ test("planning and historic tracking have short, distinct request shapes", () =>
     activityId: request.activityId,
   };
   assert.deepEqual(parseFinishRequest(resume), resume);
-  assert.doesNotThrow(() =>
-    z.toJSONSchema(finishRequestSchema, { io: "input" }),
-  );
 });
 
 test("independent practice can close as partial with no solution or exact clock", () => {

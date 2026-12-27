@@ -19,6 +19,7 @@ import {
   taskTimingActivity,
   taskTimingSession,
 } from "../finish/task-timing-handoff.js";
+import { OperationalError } from "../operational-error.js";
 import { offeringCalendarDay } from "../routine/offering-calendar-day.js";
 import { applyConfiguredTaskPlan } from "./configured-task-executor.js";
 import {
@@ -457,7 +458,13 @@ export async function applyConfiguredTaskMutation(input: {
           };
     const report = await context.submit(request);
     return reportFor(taskEffect, report);
-  } catch {
+  } catch (error) {
+    if (
+      !taskEffect &&
+      error instanceof OperationalError &&
+      error.code === "invalid-target"
+    )
+      throw error;
     return {
       ...(taskEffect ?? base),
       outcome: "pending",

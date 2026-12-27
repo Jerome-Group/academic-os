@@ -226,6 +226,7 @@ export async function runFinish(
         request.sessionId,
         {
           includeRecordClaims: true,
+          inspectSurplus: tasks.inspectPlannedSurplus,
           taskOperationOffset: request.taskOperationOffset ?? 0,
           ...(request.recentOffset === undefined
             ? {}
@@ -240,18 +241,8 @@ export async function runFinish(
       });
       Object.assign(report, summarizeEffort(view));
       if (view.forecast) report.forecast = view.forecast;
-      const clockReceipts = new Map<string, Promise<Receipt>>();
-      const summarize = async (receipt: Receipt) => {
-        if (!receipt.plannedSurplus?.length) return summarizeReceipt(receipt);
-        let checked = clockReceipts.get(receipt.digest);
-        if (!checked) {
-          checked = tasks.reconcilePlannedSurplus(receipt);
-          clockReceipts.set(receipt.digest, checked);
-        }
-        return summarizeReceipt(await checked);
-      };
-      report.recent = await Promise.all(view.recent.map(summarize));
-      report.pending = await Promise.all(view.pending.map(summarize));
+      report.recent = view.recent.map((receipt) => summarizeReceipt(receipt));
+      report.pending = view.pending.map((receipt) => summarizeReceipt(receipt));
       report.page = {
         recentCount: view.recentCount,
         recentOffset: request.recentOffset ?? 0,
@@ -259,6 +250,11 @@ export async function runFinish(
         pendingOffset: request.pendingOffset ?? 0,
       };
       const observations: Issue[] = [];
+      if (view.surplusUnavailable)
+        observations.push({
+          code: "native-clock-surplus-unavailable",
+          next: "Restore the configured Task register, provider read access and local Task history. Inspect again before acting on a surplus placement.",
+        });
       await Promise.all([
         view.taskTimingHandoffs &&
           taskTimingRecoveryHandles(
@@ -523,9 +519,7 @@ export async function runFinish(
           );
           const surplus = [
             ...(latest.unresolvedContinuations ?? []),
-            ...(latest.plannedSurplus?.filter(
-              ({ releasedPlacement }) => releasedPlacement !== undefined,
-            ) ?? []),
+            ...(latest.releasedContinuations ?? []),
           ].find(
             ({ digest, slot, taskId }) =>
               digest === request.digest &&

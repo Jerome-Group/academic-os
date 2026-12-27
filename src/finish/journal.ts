@@ -16,6 +16,7 @@ import {
   type ClockStore,
   clockStore,
   pendingClockSql,
+  surplusClockSql,
 } from "./clock-storage.js";
 import type { RecordClaims } from "./finish-target.js";
 import {
@@ -98,6 +99,8 @@ export type Receipt = {
   clockIdentities?: ClockIdentities;
   plannedSurplus?: PlannedContinuation[];
   unresolvedContinuations?: PlannedContinuation[];
+  releasedContinuations?: PlannedContinuation[];
+  surplusUnavailable?: true;
   clockRoute?: ClockRoute;
   clockOverlaps?: { planned: boolean; actual: boolean };
 };
@@ -115,6 +118,7 @@ export type JournalInspection = ReturnType<typeof inspectEffort> & {
   pending: Receipt[];
   recentCount: number;
   pendingCount: number;
+  surplusUnavailable?: true;
 };
 
 export type SessionJournal = {
@@ -667,6 +671,7 @@ function inspect(
   target: Target,
   sessionId?: string,
   page: InspectionPage = {},
+  checkSurplus?: (receipt: Receipt) => Receipt,
 ): JournalInspection {
   const key = targetKey(target);
   const clock = database ? clockStore(database) : undefined;
@@ -712,16 +717,47 @@ function inspect(
     };
   const recentOffset = offsetSchema.parse(page.recentOffset ?? 0);
   const pendingOffset = offsetSchema.parse(page.pendingOffset ?? 0);
-  const pendingWhere = `target = ? AND current = 1 AND (phase <> 'done' OR (${pendingClockSql()}))`;
+  const forDisplay = (row: Row) => {
+    const receipt = clockReceipt(
+      readStored(row).receipt,
+      clock,
+      database,
+      effort,
+    );
+    return checkSurplus && receipt.plannedSurplus?.length
+      ? checkSurplus(receipt)
+      : receipt;
+  };
+  const surplusPending = new Set<string>();
+  let surplusUnavailable = false;
+  if (checkSurplus) {
+    const candidates = database.prepare(
+      `SELECT * FROM revisions WHERE target = ? AND current = 1 AND ${surplusClockSql()}`,
+    );
+    for (const row of candidates.iterate(key)) {
+      const receipt = forDisplay(row);
+      if (receipt.surplusUnavailable) surplusUnavailable = true;
+      if (receipt.surplusUnavailable || receipt.unresolvedContinuations?.length)
+        surplusPending.add(receipt.digest);
+    }
+  }
+  const pendingWhere = `target = ? AND current = 1 AND (
+    phase <> 'done' OR (${pendingClockSql()}) OR digest IN (SELECT value FROM json_each(?))
+  )`;
   const overlapJson = JSON.stringify({
     planned: [...effort.overlappingClocks.planned],
     actual: [...effort.overlappingClocks.actual],
   });
+  const pendingBindings = [
+    key,
+    overlapJson,
+    JSON.stringify([...surplusPending]),
+  ] as const;
   const pending = database
     .prepare(
       `SELECT * FROM revisions WHERE ${pendingWhere} ORDER BY rowid DESC LIMIT ? OFFSET ?`,
     )
-    .all(key, overlapJson, pageSize, pendingOffset);
+    .all(...pendingBindings, pageSize, pendingOffset);
   const recent = database
     .prepare(
       "SELECT * FROM revisions WHERE target = ? AND current = 1 AND (? IS NULL OR session = ?) ORDER BY rowid DESC LIMIT ? OFFSET ?",
@@ -730,20 +766,19 @@ function inspect(
   const pendingCount =
     database
       .prepare(`SELECT count(*) AS total FROM revisions WHERE ${pendingWhere}`)
-      .get(key, overlapJson) ?? {};
+      .get(...pendingBindings) ?? {};
   const recentCount =
     database
       .prepare(
         "SELECT count(*) AS total FROM revisions WHERE target = ? AND current = 1 AND (? IS NULL OR session = ?)",
       )
       .get(key, sessionId ?? null, sessionId ?? null) ?? {};
-  const forDisplay = (row: Row) =>
-    clockReceipt(readStored(row).receipt, clock, database, effort);
   return {
     recent: recent.map(forDisplay),
     pending: pending.map(forDisplay),
     recentCount: integer(recentCount, "total"),
     pendingCount: integer(pendingCount, "total"),
+    ...(surplusUnavailable && { surplusUnavailable: true }),
     ...effort,
     ...(forecast && { forecast }),
   };
@@ -935,6 +970,7 @@ export async function inspectFinishJournal(
   page?: InspectionPage & {
     includeRecordClaims?: true;
     taskOperationOffset?: number;
+    inspectSurplus?: () => Promise<(receipt: Receipt) => Receipt>;
   },
 ): Promise<
   JournalInspection & {
@@ -942,8 +978,11 @@ export async function inspectFinishJournal(
     taskTimingHandoffs?: ReturnType<typeof taskTimingHandoffPage>;
   }
 > {
-  const inspectTarget = (database?: DatabaseSync) => ({
-    ...inspect(database, target, sessionId, page),
+  const inspectTarget = (
+    database?: DatabaseSync,
+    checkSurplus?: (receipt: Receipt) => Receipt,
+  ) => ({
+    ...inspect(database, target, sessionId, page, checkSurplus),
     ...(page?.taskOperationOffset !== undefined && {
       taskTimingHandoffs: taskTimingHandoffPage(
         database,
@@ -957,8 +996,26 @@ export async function inspectFinishJournal(
     ),
   });
   if (stateRoot === undefined) return inspectTarget();
+  const initial = await withFinishDatabase(
+    stateRoot,
+    false,
+    async (database) => {
+      if (
+        page?.inspectSurplus &&
+        database
+          ?.prepare(
+            `SELECT 1 FROM revisions WHERE target = ? AND current = 1 AND ${surplusClockSql()} LIMIT 1`,
+          )
+          .get(targetKey(target))
+      )
+        return undefined;
+      return inspectTarget(database);
+    },
+  );
+  if (initial) return initial;
+  const checkSurplus = await page?.inspectSurplus?.();
   return withFinishDatabase(stateRoot, false, async (database) =>
-    inspectTarget(database),
+    inspectTarget(database, checkSurplus),
   );
 }
 

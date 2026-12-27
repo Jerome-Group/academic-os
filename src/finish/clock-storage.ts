@@ -12,6 +12,14 @@ const nativeWitnessSchema = z.strictObject({
   observedAt: clockTimestamp,
   providerVersion: hash,
 });
+const releaseSchema = z.strictObject({
+  observedAt: clockTimestamp,
+  providerVersion: hash,
+  observed: nativeIntervalSchema.nullable(),
+  retainRef: z.string().min(1).max(512).optional(),
+});
+export type ClockRelease = z.infer<typeof releaseSchema>;
+
 const originalBindingSchema = z.strictObject({
   interval: nativeIntervalSchema,
   before: nativeIntervalSchema.nullable(),
@@ -22,16 +30,17 @@ const originalBindingSchema = z.strictObject({
   status: z.enum(["open", "completed"]).optional(),
   completedAt: clockTimestamp.optional(),
   providerDay: z.iso.date().nullable().optional(),
-  released: z
-    .strictObject({
-      observedAt: clockTimestamp,
-      providerVersion: hash,
-      observed: nativeIntervalSchema.nullable(),
-      retainRef: z.string().min(1).max(512).optional(),
-    })
-    .optional(),
+  released: releaseSchema.optional(),
 });
 const nativeBindingSchema = originalBindingSchema.extend({
+  otherReleases: z
+    .array(
+      z.strictObject({
+        taskId: z.string().min(1).max(512),
+        release: releaseSchema,
+      }),
+    )
+    .optional(),
   history: z
     .array(
       z.strictObject({
@@ -232,9 +241,10 @@ export function clockStore(database: DatabaseSync) {
       return read(digest);
     },
     rebind(digest: string, prior: ClockSlot, binding: ClockBinding) {
-      const { history, ...previousBinding } = prior.binding;
+      const { history, otherReleases, ...previousBinding } = prior.binding;
       const checked = nativeBindingSchema.parse({
         ...binding,
+        ...(otherReleases && { otherReleases }),
         history: [
           ...(history ?? []),
           {
@@ -253,20 +263,31 @@ export function clockStore(database: DatabaseSync) {
     release(
       digest: string,
       slot: ClockSlot,
-      released: NonNullable<ClockBinding["released"]>,
-      witnessedSurplus = false,
+      released: ClockRelease,
+      surplusTaskId?: string,
     ) {
+      const otherTask =
+        surplusTaskId !== undefined && surplusTaskId !== slot.taskId;
+      const binding = otherTask
+        ? {
+            ...slot.binding,
+            otherReleases: [
+              ...(slot.binding.otherReleases ?? []).filter(
+                ({ taskId }) => taskId !== surplusTaskId,
+              ),
+              { taskId: surplusTaskId, release: released },
+            ],
+          }
+        : { ...slot.binding, released };
       database
         .prepare(
           "UPDATE native_clock SET binding = ? WHERE digest = ? AND slot = ? AND (witness IS NULL OR ? = 1)",
         )
         .run(
-          JSON.stringify(
-            nativeBindingSchema.parse({ ...slot.binding, released }),
-          ),
+          JSON.stringify(nativeBindingSchema.parse(binding)),
           digest,
           slot.slot,
-          witnessedSurplus ? 1 : 0,
+          surplusTaskId === undefined ? 0 : 1,
         );
       return read(digest);
     },
@@ -297,4 +318,16 @@ export function pendingClockSql() {
         AND json_extract(value, '$[2]') = revisions.activity
     )
   )`;
+}
+
+export function surplusClockSql() {
+  return `phase = 'done' AND task_id IS NOT NULL AND NOT IFNULL(${planned("revisions")}, 0)
+    AND EXISTS (
+      SELECT 1 FROM revisions prior
+      WHERE prior.target = revisions.target AND prior.session = revisions.session
+        AND prior.activity = revisions.activity AND prior.revision < revisions.revision
+        AND prior.phase = 'done' AND prior.task_list = revisions.task_list
+        AND prior.task_id = revisions.task_id AND ${planned("prior")}
+        AND json_array_length(prior.plan, '$.intervals') > 1
+    )`;
 }

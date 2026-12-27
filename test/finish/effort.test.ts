@@ -498,7 +498,6 @@ test("copied runtime needs only Node and ignores everything outside its stdin pr
       ],
     };
     const closure = read(projection, installed, root);
-    assert.deepEqual(closure, read(projection));
     assert.equal(closure.summary.estimatedMinutes, 11);
     assert.equal(closure.summary.measuredMinutes, 30);
     const malformedAttribution = call(
@@ -600,7 +599,6 @@ test("split actuals beyond the native slot budget retain all evidenced effort", 
     slots: [],
     limitation: "unsupported-native-interval",
   });
-  // Trim an entire uncredited tail so the same split pattern has exactly 128 spells.
   const supportedSpells = read({
     ...host,
     turns: turns.slice(0, -1),

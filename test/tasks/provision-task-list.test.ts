@@ -136,6 +136,7 @@ it("re-observes an uncertain create and refuses a second send while it is invisi
   const lists: TaskList[] = [];
   let register: TaskRegister | undefined;
   let creates = 0;
+  let registerWrites = 0;
   const input = {
     target: {
       kind: "research-project" as const,
@@ -147,6 +148,7 @@ it("re-observes an uncertain create and refuses a second send while it is invisi
     registerStore: {
       read: async () => register,
       write: async (next: TaskRegister) => {
+        registerWrites += 1;
         register = next;
       },
     },
@@ -189,9 +191,24 @@ it("re-observes an uncertain create and refuses a second send while it is invisi
   );
   assert.equal(register, undefined);
   assert.equal(creates, 1);
-  lists.push({ id: "observed", title: "Original title" });
-  assert.equal((await provisionTaskList(retitled)).list.action, "adopted");
-  assert.deepEqual(register, { listId: "observed", tasks: [] });
+  lists.push({ id: "independent", title: "Original title" });
+  await assert.rejects(
+    provisionTaskList(retitled),
+    /previous Task-list create remains unresolved/u,
+  );
+  await assert.rejects(
+    provisionTaskList({
+      ...input,
+      target: { ...input.target, key: "another-project" },
+      recoverCreate: {
+        listId: "independent",
+        ownerEvidence: "fixture-different-target",
+      },
+    }),
+    /no unresolved Task-list create to recover/u,
+  );
+  assert.equal(register, undefined);
+  assert.equal(registerWrites, 0);
   assert.equal(creates, 1);
 });
 
@@ -199,6 +216,7 @@ it("retains a known create ID when reader visibility or local binding is delayed
   const state = await fixture(t);
   const lists: TaskList[] = [];
   let creates = 0;
+  let failRegisterWrite = true;
   let register: TaskRegister | undefined;
   const input = {
     target: {
@@ -211,6 +229,8 @@ it("retains a known create ID when reader visibility or local binding is delayed
     registerStore: {
       read: async () => register,
       write: async (next: TaskRegister) => {
+        if (failRegisterWrite)
+          throw new Error("Synthetic register write failure.");
         register = next;
       },
     },
@@ -233,6 +253,12 @@ it("retains a known create ID when reader visibility or local binding is delayed
   );
   assert.equal(register, undefined);
   lists.push({ id: "known", title: "Retitled" });
+  await assert.rejects(
+    provisionTaskList(input),
+    /Synthetic register write failure/u,
+  );
+  assert.equal(register, undefined);
+  failRegisterWrite = false;
   const result = await provisionTaskList({
     ...input,
     target: { ...input.target, title: "Retitled" },

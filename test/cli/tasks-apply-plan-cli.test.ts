@@ -23,7 +23,7 @@ import {
   findTaskCreationSource,
 } from "../../src/tasks/task-operation-journal-file.js";
 import { writeTaskModuleDefinition } from "../fixtures/task-register.js";
-import { runCliWithEnvironment } from "../support/run-cli.js";
+import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -110,6 +110,100 @@ async function fixture() {
     run,
   };
 }
+
+test("exact-plan CLI discovery advertises its timing and reconciliation inputs", async () => {
+  const index = await runCli(
+    "capabilities",
+    "index",
+    "--action",
+    "tasks apply-plan",
+    "--json",
+  );
+  assert.equal(index.exitCode, 0, index.stdout + index.stderr);
+  const [action] = JSON.parse(index.stdout).actions;
+  const missing = await runCli("tasks", "apply-plan", "--json");
+  assert.equal(missing.exitCode, 2, missing.stdout + missing.stderr);
+  assert.deepEqual(action.usage, [JSON.parse(missing.stdout).error.message]);
+  for (const flag of ["--plan", "--timing", "--reconcile-create"]) {
+    assert.ok(action.invocation.includes(flag), flag);
+    assert.ok(action.options?.[flag], flag);
+  }
+});
+
+test("exact-plan CLI rejects ambiguous or malformed JSON before any Task observation", async (t) => {
+  const timing =
+    '{"actual":{"kind":"reported","date":"2026-10-29","timezone":"Asia/Singapore","minutes":30,"ownerTurn":"reference"}}';
+  for (const [flag, document, message] of [
+    [
+      "--plan",
+      '"operationId":"other","operationId":"fixture-operation"',
+      "The task plan must be a readable JSON document.",
+    ],
+    [
+      "--plan",
+      '"operationId":"\uFFFD"',
+      "The task plan must be a readable JSON document.",
+    ],
+    [
+      "--timing",
+      timing.replace("reference", "\uFFFD"),
+      "Supply the --timing file with valid Finish kind, workload, plan or actual fields.",
+    ],
+    [
+      "--timing",
+      '{"workload":1,"workload":2}',
+      "Supply the --timing file with valid Finish kind, workload, plan or actual fields.",
+    ],
+    [
+      "--reconcile-create",
+      '{"taskId":"other","taskId":"created-1","ownerRef":"reference"}',
+      "The create reconciliation file needs the exact taskId and ownerRef.",
+    ],
+    [
+      "--reconcile-create",
+      '{"taskId":"created-1","ownerRef":"other","ownerRef":"reference"}',
+      "The create reconciliation file needs the exact taskId and ownerRef.",
+    ],
+    [
+      "--reconcile-create",
+      '{"taskId":"created-1","ownerRef":"\uFFFD"}',
+      "The create reconciliation file needs the exact taskId and ownerRef.",
+    ],
+  ] as const) {
+    const invalidUtf8 = document.includes("\uFFFD");
+    await t.test(
+      flag + (invalidUtf8 ? " invalid UTF-8" : " duplicate key"),
+      async () => {
+        const f = await fixture();
+        const path =
+          flag === "--plan" ? f.planPath : join(f.root, "optional.json");
+        const source =
+          flag === "--plan"
+            ? JSON.stringify(f.plan).replace(
+                '"operationId":"fixture-operation"',
+                document,
+              )
+            : document;
+        const bytes = Buffer.from(source, "utf8");
+        if (invalidUtf8) bytes[bytes.indexOf("\uFFFD")] = 0xff;
+        await writeFile(path, bytes);
+        const providerBefore = await readFile(f.providerPath);
+        const result = await f.run(
+          "apply-plan",
+          "--plan",
+          f.planPath,
+          ...(flag === "--plan" ? [] : [flag, path]),
+        );
+        assert.equal(result.exitCode, 2, result.stdout + result.stderr);
+        const { error } = JSON.parse(result.stdout);
+        assert.equal(error?.code, "invalid-arguments", result.stdout);
+        assert.equal(error.message, message);
+        assert.deepEqual(await readFile(f.providerPath), providerBefore);
+        assert.deepEqual(await readdir(f.stateRoot), []);
+      },
+    );
+  }
+});
 
 test("compiled exact-plan CLI persists identity/provenance, refreshes its receipt and replays without duplicate effects", async () => {
   const f = await fixture();
@@ -431,7 +525,6 @@ test("configured lifecycle recording failure preserves known remote identity and
     ).length,
     1,
   );
-  // This exact synthetic corrupt file is owned by the fixture; repair represents explicit reconciliation.
   await rm(lifecyclePath);
   delete accepted.taskAfterCreateCorruptFile;
   await writeFile(f.providerPath, JSON.stringify(accepted));

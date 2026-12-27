@@ -60,9 +60,11 @@ observer saves it privately as `review/judgment.json` and reruns `grade`.
 ```
 
 Review all criteria in `fixture.json` and cite evidence for each, including
-unwanted prompts and side effects. Use `fail` for an observed failure and
-`unverifiable` when evidence is unavailable. Mark provider or filesystem
-activity outside the observed trace unverifiable. The command exits 0 when all
+unwanted prompts and side effects. Cite observed proof of required source reads
+as well as reply locators when the criterion asks for both. Use `learnerAccessRoot`
+as the trace boundary and `learnerRoot` as the working directory. Use `fail` for an
+observed failure and `unverifiable` when evidence is unavailable. Mark provider
+or filesystem activity outside the observed trace unverifiable. The command exits 0 when all
 criteria pass, 2 for a pending, partial or failing judgment, and 1 for invalid
 input or changed fixture state. The coordinator owns reviewer independence and
 access restrictions.

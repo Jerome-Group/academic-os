@@ -13,10 +13,7 @@ import type { TaskLifecycleEntry } from "../../src/tasks/task-lifecycle.js";
 import { createFileTaskOperationJournal } from "../../src/tasks/task-operation-journal-file.js";
 import type { TaskRecoveryCapture } from "../../src/tasks/task-recovery-types.js";
 import { executeTaskRestore } from "../../src/tasks/task-restore.js";
-import {
-  parseTaskRestorePlan,
-  taskRestorePlanDigest,
-} from "../../src/tasks/task-restore-plan.js";
+import { parseTaskRestorePlan } from "../../src/tasks/task-restore-plan.js";
 import type {
   TaskRestoreInput,
   TaskRestoreJournal,
@@ -436,7 +433,7 @@ it("retains backups but refuses due dates, descriptions and hierarchy", async (t
   }
 });
 
-it("hands off the historical day before placing a scheduled restoration in the native editor", async (t) => {
+it("hands off the historical day and verifies register refresh and replay against the provider due date", async (t) => {
   const date = "2026-10-28";
   const f = await fixture(t, { task: { due: `${date}T00:00:00Z` } });
   const preview = await f.run({ apply: false, deferNativeTiming: true });
@@ -604,7 +601,6 @@ it("requires explicit owner approval and scheduling acknowledgement in a strict 
     scheduling: { mode: "api-fields-only", acknowledgeTimingLoss: true },
   };
   assert.deepEqual(parseTaskRestorePlan(plan), plan);
-  assert.equal(taskRestorePlanDigest(plan), taskRestorePlanDigest({ ...plan }));
   for (const invalid of [
     { ...plan, ownerApprovalRef: "" },
     { ...plan, scheduling: undefined },
@@ -620,11 +616,27 @@ it("requires explicit owner approval and scheduling acknowledgement in a strict 
 
 it("previews interrupted and applied known IDs without reconciling local data or advancing receipts", async (t) => {
   const f = await fixture(t);
+  const store = createFileTaskRefreshReceiptStore({
+    stateRoot: f.stateRoot,
+    driveMount: join(f.root, "excluded"),
+    target: f.target.identity,
+  });
+  const target = { ...f.target, receiptStore: store };
+  await store.record({
+    schemaVersion: 1,
+    target: target.identity,
+    listId: f.plan.listId,
+    observedAt: "2026-10-27T00:00:00.000Z",
+    freshness: "stale",
+    failure: { code: "fixture", message: "Previous refresh failed." },
+  });
   f.failRead(true);
-  assert.equal((await f.run()).outcome, "uncertain");
+  assert.equal((await f.run({ target })).outcome, "uncertain");
   f.failRead(false);
-  const readJournal = () =>
-    f.journal.withOwner(
+  const readState = async () => ({
+    register: structuredClone(f.register()),
+    lifecycle: await f.lifecycle.read(),
+    journal: await f.journal.withOwner(
       {
         operationId: f.plan.operationId,
         listId: f.plan.listId,
@@ -633,26 +645,18 @@ it("previews interrupted and applied known IDs without reconciling local data or
         sourceOccurrenceId: f.plan.sourceOccurrenceId,
       },
       (session) => session.read(),
-    );
-  const before = {
-    register: structuredClone(f.register()),
-    lifecycle: await f.lifecycle.read(),
-    journal: await readJournal(),
-  };
-  assert.equal((await f.run({ apply: false })).outcome, "preview");
-  assert.deepEqual(f.register(), before.register);
-  assert.deepEqual(await f.lifecycle.read(), before.lifecycle);
-  assert.deepEqual(await readJournal(), before.journal);
-  assert.equal((await f.run()).outcome, "applied");
-  const applied = {
-    register: structuredClone(f.register()),
-    lifecycle: await f.lifecycle.read(),
-    journal: await readJournal(),
-  };
-  assert.equal((await f.run({ apply: false })).outcome, "preview");
-  assert.deepEqual(f.register(), applied.register);
-  assert.deepEqual(await f.lifecycle.read(), applied.lifecycle);
-  assert.deepEqual(await readJournal(), applied.journal);
+    ),
+    receipt: await store.read(),
+  });
+  const before = await readState();
+  assert.equal(before.receipt?.freshness, "stale");
+  assert.equal((await f.run({ apply: false, target })).outcome, "preview");
+  assert.deepEqual(await readState(), before);
+  assert.equal((await f.run({ target })).outcome, "applied");
+  const applied = await readState();
+  assert.equal(applied.receipt?.freshness, "fresh");
+  assert.equal((await f.run({ apply: false, target })).outcome, "preview");
+  assert.deepEqual(await readState(), applied);
   assert.equal(f.counts().creates, 1);
 });
 

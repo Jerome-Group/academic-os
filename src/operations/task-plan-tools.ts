@@ -2,6 +2,7 @@ import { OperationalError } from "../operational-error.js";
 import type { TaskMutationReport } from "../tasks/configured-task-timing.js";
 import type { TaskCreateReconciliation } from "../tasks/task-execution-types.js";
 import { parseTaskTiming, type TaskTiming } from "../tasks/task-timing.js";
+import { parseTransportJson } from "./parse-transport-json.js";
 import {
   parseCreateEvidence,
   reconcileCreateField,
@@ -50,7 +51,7 @@ function parseJson(value: string | undefined): unknown {
   if (value === undefined)
     throw new OperationalError("invalid-arguments", "plan_json is required.");
   try {
-    return JSON.parse(value);
+    return parseTransportJson(Buffer.from(value));
   } catch {
     throw new OperationalError(
       "invalid-arguments",

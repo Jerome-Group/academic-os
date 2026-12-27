@@ -5,9 +5,6 @@ CONSTANT Fault
 VARIABLES kind, intent, record, task, snapshot, writes, completion, exact,
           clock, unapproved, problem, result
 
-vars == <<kind, intent, record, task, snapshot, writes, completion, exact,
-          clock, unapproved, problem, result>>
-
 Kinds == {"record", "create", "change", "complete", "completed"}
 HasTask == kind # "record"
 HasRecord == kind \notin {"create", "change"}
@@ -118,6 +115,21 @@ VerifyTask ==
     /\ result' = "none"
     /\ UNCHANGED <<kind, intent, record, snapshot, writes, completion, clock, unapproved, problem>>
 
+ReadUnknownCreate(confirmed) ==
+    /\ task = "unknown"
+    /\ problem = "none"
+    /\ IF writes = 1 /\ (confirmed \/ Fault = "accept-unconfirmed-create")
+          THEN /\ task' = "verified"
+               /\ exact' = confirmed
+               /\ result' = "none"
+          ELSE /\ UNCHANGED <<task, exact>>
+               /\ result' = "pending"
+    /\ UNCHANGED <<kind, intent, record, snapshot, writes, completion,
+                   clock, unapproved, problem>>
+
+ReconcileUnknownCreate == ReadUnknownCreate(TRUE)
+RefuseUnconfirmedCreate == ReadUnknownCreate(FALSE)
+
 Settle ==
     /\ intent = "selected"
     /\ IF HasTask THEN task = "verified" ELSE task = "idle" /\ record = "recorded"
@@ -173,8 +185,7 @@ Drift ==
                    clock, unapproved>>
 
 Refuse ==
-    /\ LET unresolved == task = "unknown" \/
-                          (kind = "complete" /\ task = "known" /\ completion = "open")
+    /\ LET unresolved == kind = "complete" /\ task = "known" /\ completion = "open"
        IN /\ problem # "none" \/ unresolved
           /\ result' = IF unresolved \/ problem = "task" THEN "pending" ELSE "refused"
     /\ UNCHANGED <<kind, intent, record, task, snapshot, writes, completion, exact,
@@ -205,7 +216,8 @@ Reread ==
 
 Next == Prepare \/ RejectChangedIntent \/ PublishRecord \/ ReadRecord \/ BindTask
         \/ RejectChangedSnapshot \/ ArmTask \/ InterruptBeforeSend \/ SendTask
-        \/ VerifyTask \/ Settle \/ PrepareObservedClock \/ PrepareApprovedClock
+        \/ VerifyTask \/ ReconcileUnknownCreate \/ RefuseUnconfirmedCreate
+        \/ Settle \/ PrepareObservedClock \/ PrepareApprovedClock
         \/ WitnessClock \/ Drift \/ Refuse \/ ReopenNative \/ Reconcile \/ Reread
 
 BoundIntentPreserved == intent # "different"

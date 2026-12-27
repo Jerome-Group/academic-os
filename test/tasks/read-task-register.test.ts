@@ -286,9 +286,21 @@ describe("verified Task-register reads and private receipts", () => {
 
   it("marks successful register IO stale when receipt publication cannot persist", async () => {
     const f = await fixture();
-    await writeFile(join(f.stateRoot, "task-refresh-receipts"), "occupied");
     const result = await readTaskTargetRegister({
-      target: f.target,
+      target: {
+        ...f.target,
+        registerStore: {
+          read: () => f.registerStore.read(),
+          async write(register) {
+            await f.registerStore.write(register);
+            await writeFile(
+              join(f.stateRoot, "task-refresh-receipts"),
+              "occupied",
+              { flag: "wx" },
+            );
+          },
+        },
+      },
       reader: { listTasks: async () => live },
     });
     assert.equal(result.outcome, "stale");
@@ -315,11 +327,13 @@ describe("verified Task-register reads and private receipts", () => {
     const receiptPath = join(directory, filename);
     await writeFile(receiptPath, "{broken");
     await assert.rejects(f.receiptStore.read(), /receipt is invalid/u);
+    const beforeRegister = await readFile(f.path);
     const result = await readTaskTargetRegister({
       target: f.target,
-      reader: { listTasks: async () => live },
+      reader: { listTasks: async () => [] },
     });
     assert.equal(result.outcome, "stale");
+    assert.deepEqual(await readFile(f.path), beforeRegister);
     assert.equal(await readFile(receiptPath, "utf8"), "{broken");
   });
 

@@ -56,6 +56,10 @@ unchanged pull reads back the register and the selected recovery snapshot.
 Recovery listings and captures reuse small in-memory summaries after checking
 each private file and its bytes. A snapshot selected for reuse or pruning is
 read and validated again.
+
+Recover an unresolved list create with its recorded ID or an exact ID verified
+by the owner. Discover the recovery flags with
+`bin/academic-os capabilities index --action "tasks provision" --json`.
 See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
 
 Use the installed [`/learn`](skills/learn/) skill with the activity to explain or practise.
@@ -63,8 +67,9 @@ It uses the current Module when the folder is clear. Give a Module code or absol
 to select a different folder. For a continuation, its Teaching Procedure resolves the next
 target. For learning or Research continuation, follow the relevant mounted record and
 sources. Use a scoped Finish cursor when it saves a wider search or recovers a needed
-receipt. A direct explanation is the default. For a named chat lesson, the copied reader's
-`--lesson` option checks the live controls and selects the Source Map target in one call.
+receipt. A direct explanation is the default. Once the Module folder is resolved,
+the copied reader's `--lesson` option checks the live controls and selects the named
+chat lesson's Source Map target in one call.
 It marks exact stock controls as checked and returns local teaching guidance. Read the
 relevant material, attempt and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.
@@ -90,7 +95,8 @@ Mounted records preserve actual work intervals and their evidence basis. A parti
 can retain the exact open Task from the mounted register for the next session.
 Pass a known `taskId` to return only its
 Task entry while checking freshness across the full register. Check estimated duration and existing
-reservations before placing new work or moving a witnessed Task. A move forecast
+reservations before placing new work or moving a witnessed Task. Adjacent slots
+stay separate when each fits the editor and the combined span exceeds the editor's limit. A move forecast
 can exclude the exact prior placement while retaining other busy time. A standing
 closeout request and verified work
 can authorize completion of the exact Task. Set and verify Task start and end times
@@ -98,10 +104,13 @@ through computer use in signed-in Chrome on the authorized Mac mini, including
 actual intervals on completed Tasks. If the provider version changes, reopen
 the exact Task and verify both boundaries again. Preserve a manually changed
 placement until the owner approves its exact replacement. A verified split
-keeps its Task identities and timing under the parent Finish receipt. If the
-actual work uses fewer Tasks, reconcile each unused planned Task before
-closing out the actual clock. Inspect in
-Finish to resume interrupted direct Task timing, including date-only reschedules
+keeps its Task identities and timing under the parent Finish receipt, including
+when an exact actual-time correction makes adjacent spells fit in one slot. If the
+actual work uses fewer Tasks, reconcile every unused planned Task by its exact
+identity before closing out the actual clock. Finish inspection surfaces reopened
+surplus placements in the pending list and keeps local receipts available during
+provider outages. Inspect in Finish to resume interrupted direct Task timing,
+including date-only reschedules
 and timing for already-completed Tasks. Recover a create with unknown identity
 only after confirming the exact Task ID.
 For exercise sets, include the mapped issued questions and any lecture or textbook

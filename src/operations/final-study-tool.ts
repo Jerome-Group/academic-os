@@ -21,7 +21,7 @@ import {
 } from "../tasks/index.js";
 import { moduleTaskRegisterTarget } from "../tasks/refresh-task-registers.js";
 import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
-import { parseTaskTiming } from "../tasks/task-timing.js";
+import { parseTaskTiming, taskTimingOperation } from "../tasks/task-timing.js";
 import {
   operationIdField,
   type TaskToolPort,
@@ -114,6 +114,8 @@ export function finalStudyTool(
           "invalid-arguments",
           "Complete-review requires an explicit review request.",
         );
+      if (action === "complete-review" && taskId)
+        taskTimingOperation({ name: "complete", taskId }, timing);
       const target = port.target({ semester, module });
       const root = await moduleRoot(target);
       const papers = await readFinalPapers(root, target.module);

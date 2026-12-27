@@ -120,6 +120,10 @@ function nativeProviderSnapshot(listId: string, task: LiveTask) {
   };
 }
 
+function unavailableSurplus(receipt: Receipt): Receipt {
+  return { ...receipt, surplusUnavailable: true };
+}
+
 export function configuredFinishTasks(
   target: Target,
   selected: FinishTarget,
@@ -207,9 +211,10 @@ export function configuredFinishTasks(
       ],
     }).read();
 
-  async function requireCanonical(
+  async function requireLifecycle(
     link: TaskProviderIdentity,
     status: "open" | "completed",
+    historicalRelease?: string,
   ) {
     try {
       const state = await readLifecycle();
@@ -225,6 +230,15 @@ export function configuredFinishTasks(
               ),
           ),
       );
+      if (historicalRelease !== undefined) {
+        if (entry?.occurrenceId !== historicalRelease)
+          throw new FinishProblem(
+            "conflict",
+            "native-clock-continuation-mismatch",
+            "Use the same-list Task from the exact Finish continuation occurrence.",
+          );
+        return entry;
+      }
       if (
         entry &&
         (!sameTaskProviderIdentity(
@@ -255,6 +269,7 @@ export function configuredFinishTasks(
     register: TaskRegister,
     live: LiveTask[],
     allowObservedCompletion = false,
+    historicalRelease?: string,
   ) {
     const matches = register.tasks.filter(
       ({ taskId }) => taskId === link.taskId,
@@ -292,7 +307,7 @@ export function configuredFinishTasks(
         "stale-task-register",
         "Read the Tasks register through the provider and reconcile the selected Task before resuming.",
       );
-    const occurrence = await requireCanonical(link, status);
+    const occurrence = await requireLifecycle(link, status, historicalRelease);
     if (!isDeepStrictEqual(register, await boundList(link.listId)))
       throw new FinishProblem(
         "conflict",
@@ -362,6 +377,158 @@ export function configuredFinishTasks(
     );
   }
 
+  const inspectionReads = new Map<string, ReturnType<typeof observe>>();
+  function inspectList(listId: string) {
+    const previous = inspectionReads.get(listId);
+    if (previous) return previous;
+    const read = observe(listId);
+    inspectionReads.set(listId, read);
+    return read;
+  }
+
+  async function surplusEvidence(listId: string) {
+    const { identity } = taskTarget;
+    const [lifecycle, history] = await Promise.all([
+      readLifecycle(),
+      readTaskCreationHistory(stateRoot, { target: identity, listId }),
+    ]);
+    const entries = new Map(
+      lifecycle.entries
+        .filter(
+          ({ target }) =>
+            target.kind === identity.kind && target.key === identity.key,
+        )
+        .map((entry) => [entry.occurrenceId, entry]),
+    );
+    const creates = new Map<string, typeof history>();
+    for (const operation of history) {
+      const key = operation.plan.sourceOccurrenceId;
+      if (!key) continue;
+      const saved = creates.get(key);
+      if (saved) saved.push(operation);
+      else creates.set(key, [operation]);
+    }
+    return function candidates(receipt: Receipt) {
+      const unresolved =
+        receipt.plannedSurplus?.flatMap<PlannedContinuation>(
+          ({
+            taskId: boundTaskId,
+            binding,
+            releasedPlacement,
+            releasedProviderVersion,
+            otherReleases,
+            ...slot
+          }) => {
+            const operations = (creates.get(slot.occurrenceId) ?? []).filter(
+              ({ phase }) =>
+                phase !== "rejected" &&
+                phase !== "superseded" &&
+                phase !== "prepared",
+            );
+            const entry = entries.get(slot.occurrenceId);
+            const identities =
+              entry?.providers.flatMap(({ canonical, aliases }) => [
+                canonical,
+                ...aliases.map(({ identity }) => identity),
+              ]) ?? [];
+            const taskIds = new Set([
+              ...(boundTaskId ? [boundTaskId] : []),
+              ...(otherReleases?.map(({ taskId }) => taskId) ?? []),
+              ...operations.flatMap(({ taskId }) => (taskId ? [taskId] : [])),
+              ...identities.flatMap((identity) =>
+                identity.listId === listId ? [identity.taskId] : [],
+              ),
+            ]);
+            const needsIdentity =
+              operations.some(({ taskId }) => taskId === null) ||
+              identities.some((identity) => identity.listId !== listId) ||
+              (entry !== undefined && taskIds.size === 0);
+            return [
+              ...(needsIdentity ? [slot] : []),
+              ...[...taskIds].map((taskId) => {
+                const alternate = otherReleases?.find(
+                  (item) => item.taskId === taskId,
+                )?.release;
+                return {
+                  ...slot,
+                  taskId,
+                  ...(taskId === boundTaskId && binding && { binding }),
+                  ...(taskId === boundTaskId &&
+                    releasedPlacement !== undefined && {
+                      releasedPlacement,
+                      releasedProviderVersion,
+                    }),
+                  ...(alternate && {
+                    releasedPlacement: alternate.observed,
+                    releasedProviderVersion: alternate.providerVersion,
+                  }),
+                };
+              }),
+            ];
+          },
+        ) ?? [];
+      return unresolved;
+    };
+  }
+
+  async function observeSurplus(listId: string, read: typeof observe) {
+    const register = await boundList(listId);
+    const { live } = await read(listId);
+    if (!isDeepStrictEqual(register, await boundList(listId)))
+      throw new FinishProblem(
+        "conflict",
+        "stale-task-register",
+        "Reinspect the register after the concurrent change.",
+      );
+    const liveById = new Map(live.map((task) => [task.id, task]));
+    const rows = new Map(register.tasks.map((row) => [row.taskId, row]));
+    return function resolved(candidate: PlannedContinuation) {
+      const { taskId, releasedPlacement, releasedProviderVersion } = candidate;
+      if (taskId === undefined) return false;
+      const row = rows.get(taskId);
+      const observed = liveById.get(taskId);
+      if (row?.status === "cancelled" && (!observed || observed.deleted))
+        return true;
+      const releasedDay = releasedPlacement
+        ? nativeDay(releasedPlacement)
+        : undefined;
+      return Boolean(
+        releasedPlacement !== undefined &&
+          row &&
+          observed &&
+          !observed.deleted &&
+          row.doDate === releasedDay &&
+          row.status === observedStatus(observed) &&
+          mirrorMatches(row, observed) &&
+          nativeProviderSnapshot(listId, observed).providerVersion ===
+            releasedProviderVersion,
+      );
+    };
+  }
+
+  function checkedSurplus(
+    receipt: Receipt,
+    candidates: PlannedContinuation[],
+    resolved?: (candidate: PlannedContinuation) => boolean,
+  ): Receipt {
+    const unresolvedContinuations: PlannedContinuation[] = [];
+    const releasedContinuations: PlannedContinuation[] = [];
+    for (const candidate of candidates) {
+      const { releasedProviderVersion: _version, ...coordinates } = candidate;
+      if (!resolved?.(candidate)) unresolvedContinuations.push(coordinates);
+      else if (_version !== undefined) releasedContinuations.push(coordinates);
+    }
+    return {
+      ...receipt,
+      unresolvedContinuations,
+      releasedContinuations,
+      ...(!resolved &&
+        candidates.some(({ taskId }) => taskId !== undefined) && {
+          surplusUnavailable: true,
+        }),
+    };
+  }
+
   return {
     async inspect(prioritized: Set<string>, offset = 0, taskId?: string) {
       const register = await readRegister();
@@ -376,7 +543,7 @@ export function configuredFinishTasks(
       let issue: string | undefined;
       if (listId !== undefined && config.tasks) {
         try {
-          const { live, title: providerTitle } = await observe(listId);
+          const { live, title: providerTitle } = await inspectList(listId);
           title = providerTitle;
           liveById = new Map(live.map((task) => [task.id, task]));
           freshness =
@@ -488,126 +655,58 @@ export function configuredFinishTasks(
 
     verify: verifyTask,
 
+    async inspectPlannedSurplus() {
+      try {
+        const listId = (await readRegister())?.listId;
+        if (!listId) return unavailableSurplus;
+        const [candidates, disposition] = await Promise.all([
+          surplusEvidence(listId),
+          observeSurplus(listId, inspectList).catch(() => undefined),
+        ]);
+        return (receipt: Receipt) =>
+          receipt.taskLink?.listId === listId
+            ? checkedSurplus(receipt, candidates(receipt), disposition)
+            : unavailableSurplus(receipt);
+      } catch {
+        return unavailableSurplus;
+      }
+    },
+
     async reconcilePlannedSurplus(receipt: Receipt): Promise<Receipt> {
       const listId = receipt.taskLink?.listId;
-      const surplus = receipt.plannedSurplus;
-      if (!listId || !surplus?.length) return receipt;
-      const { identity } = taskTarget;
-      const [lifecycle, creates] = await Promise.all([
-        readLifecycle(),
-        readTaskCreationHistory(stateRoot, { target: identity, listId }),
-      ]);
-      const unresolved = surplus.flatMap<PlannedContinuation>(
-        ({
-          taskId: boundTaskId,
-          binding,
-          releasedPlacement,
-          releasedProviderVersion,
-          ...slot
-        }) => {
-          const operations = creates.filter(
-            ({ plan, phase }) =>
-              plan.sourceOccurrenceId === slot.occurrenceId &&
-              phase !== "rejected" &&
-              phase !== "superseded" &&
-              phase !== "prepared",
-          );
-          const entry = lifecycle.entries.find(
-            ({ target, occurrenceId }) =>
-              target.kind === identity.kind &&
-              target.key === identity.key &&
-              occurrenceId === slot.occurrenceId,
-          );
-          const identities =
-            entry?.providers.flatMap(({ canonical, aliases }) => [
-              canonical,
-              ...aliases.map(({ identity }) => identity),
-            ]) ?? [];
-          const taskIds = new Set([
-            ...(boundTaskId ? [boundTaskId] : []),
-            ...operations.flatMap(({ taskId }) => (taskId ? [taskId] : [])),
-            ...identities.flatMap((identity) =>
-              identity.listId === listId ? [identity.taskId] : [],
-            ),
-          ]);
-          const needsIdentity =
-            operations.some(({ taskId }) => taskId === null) ||
-            identities.some((identity) => identity.listId !== listId) ||
-            (entry !== undefined && taskIds.size === 0);
-          return [
-            ...(needsIdentity ? [slot] : []),
-            ...[...taskIds].map((taskId) => ({
-              ...slot,
-              taskId,
-              ...(taskId === boundTaskId && binding && { binding }),
-              ...(taskId === boundTaskId &&
-                releasedPlacement !== undefined && {
-                  releasedPlacement,
-                  releasedProviderVersion,
-                }),
-            })),
-          ];
-        },
-      );
-      if (!unresolved.length) return receipt;
-      const resolved = new Set<PlannedContinuation>();
-      if (unresolved.some(({ taskId }) => taskId !== undefined)) {
-        const register = await boundList(listId);
-        const { live } = await observe(listId);
-        if (!isDeepStrictEqual(register, await boundList(listId)))
-          throw new FinishProblem(
-            "conflict",
-            "stale-task-register",
-            "Reinspect the register after the concurrent change.",
-          );
-        const liveById = new Map(live.map((task) => [task.id, task]));
-        const rows = new Map(register.tasks.map((row) => [row.taskId, row]));
-        for (const candidate of unresolved) {
-          const { taskId, releasedPlacement, releasedProviderVersion } =
-            candidate;
-          if (taskId === undefined) continue;
-          const row = rows.get(taskId);
-          const observed = liveById.get(taskId);
-          const cancelled =
-            row?.status === "cancelled" && (!observed || observed.deleted);
-          const releasedDay = releasedPlacement
-            ? nativeDay(releasedPlacement)
-            : undefined;
-          const released =
-            releasedPlacement !== undefined &&
-            row &&
-            observed &&
-            !observed.deleted &&
-            row.doDate === releasedDay &&
-            row.status === observedStatus(observed) &&
-            mirrorMatches(row, observed) &&
-            nativeProviderSnapshot(listId, observed).providerVersion ===
-              releasedProviderVersion;
-          if (cancelled || released) resolved.add(candidate);
-        }
-      }
-      return {
-        ...receipt,
-        unresolvedContinuations: unresolved
-          .filter((candidate) => !resolved.has(candidate))
-          .map(
-            ({ releasedProviderVersion: _version, ...candidate }) => candidate,
-          ),
-      };
+      if (!listId || !receipt.plannedSurplus?.length) return receipt;
+      const candidates = (await surplusEvidence(listId))(receipt);
+      const disposition = candidates.some(({ taskId }) => taskId !== undefined)
+        ? await observeSurplus(listId, observe)
+        : undefined;
+      return checkedSurplus(receipt, candidates, disposition);
     },
 
     async nativeObservations(
       receipt: Receipt,
-      coordinates: { taskId: string; occurrenceId?: string }[],
+      coordinates: (
+        | {
+            taskId: string;
+            occurrenceId?: string;
+            historicalRelease?: undefined;
+          }
+        | { taskId: string; occurrenceId: string; historicalRelease: true }
+      )[],
     ) {
       const listId = receipt.taskLink?.listId;
       if (!listId) throw listConflict();
       const register = await boundList(listId);
       const { live } = await observe(listId);
       return Promise.all(
-        coordinates.map(async ({ taskId, occurrenceId }) => {
+        coordinates.map(async ({ taskId, occurrenceId, historicalRelease }) => {
           const link = { listId, taskId };
-          const exact = await requireExact(link, register, live);
+          const exact = await requireExact(
+            link,
+            register,
+            live,
+            false,
+            historicalRelease ? occurrenceId : undefined,
+          );
           const { readback, observed, occurrence } = exact;
           if (occurrenceId === undefined) {
             await verifyEffect(receipt, exact, true);

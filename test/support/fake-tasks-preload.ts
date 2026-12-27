@@ -20,6 +20,7 @@ interface FakeTask {
 interface FakeTasksState {
   lists: FakeTaskList[];
   listReadFailures?: string[];
+  loseListCreateResponse?: boolean;
   nextId?: number;
   taskPageSizes?: Record<string, number>;
   taskReadFailures?: string[];
@@ -109,6 +110,8 @@ async function requestUnderOwner(
     state.nextId = (state.nextId ?? 1) + 1;
     state.lists.push(list);
     await writeFileAtomically(statePath, `${JSON.stringify(state)}\n`);
+    if (state.loseListCreateResponse)
+      throw new Error("Synthetic list POST response loss.");
     return { data: list };
   }
 

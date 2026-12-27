@@ -229,16 +229,16 @@ describe("the research-project skill", () => {
     });
     const selectedRoot = selection.stdout.trimEnd();
     assert.equal(selectedRoot, await realpath(project));
+    assert.equal(
+      (await current(selectedRoot)).stdout,
+      `standard\n${selectedRoot}\n`,
+    );
     for (const cwd of [
       research,
       unrelated,
       join(project, "00 Project Admin"),
     ]) {
       assert.equal((await current(cwd)).stdout, "");
-      assert.equal(
-        (await current(selectedRoot)).stdout,
-        `standard\n${selectedRoot}\n`,
-      );
     }
 
     await mkdir(join(project, "00 Module Admin"));

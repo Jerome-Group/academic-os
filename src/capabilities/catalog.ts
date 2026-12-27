@@ -2,7 +2,12 @@ import {
   retiredTaskOperationMessage,
   retiredTaskOperations,
 } from "../commands/tasks-operate-command.js";
-import { finishUsage, importsUsage } from "../commands/usage.js";
+import {
+  finishUsage,
+  importsUsage,
+  tasksApplyPlanUsage,
+  tasksProvisionUsage,
+} from "../commands/usage.js";
 import { checkProfiles } from "./checks.js";
 
 const buildPrerequisite = "built runtime from npm ci && npm run build";
@@ -401,20 +406,38 @@ export const cliCapabilities: Capability[] = [
       "test/calendar/promotion-journal-ownership.test.ts",
     ],
   ),
-  cli(
-    "tasks provision",
-    ["private task state", "Google Tasks list with --apply"],
-    [
-      "exact Module or Research-project target; Google Tasks read and write credentials",
-      "local private state with reliable SQLite filesystem locking for --apply",
-    ],
-    "omit --apply",
-    [
-      "test/cli/tasks-provision-cli.test.ts",
-      "test/cli/research-tasks-cli.test.ts",
-      "test/tasks/provision-task-list.test.ts",
-    ],
-  ),
+  {
+    ...cli(
+      "tasks provision",
+      ["private task state", "Google Tasks list with --apply"],
+      [
+        "exact Module or Research-project target; Google Tasks read and write credentials",
+        "local private state with reliable SQLite filesystem locking for --apply",
+      ],
+      "omit --apply",
+      [
+        "test/cli/tasks-provision-cli.test.ts",
+        "test/cli/research-tasks-cli.test.ts",
+        "test/tasks/provision-task-list.test.ts",
+      ],
+    ),
+    invocation: tasksProvisionUsage.replace(
+      "Usage: academic-os",
+      "bin/academic-os",
+    ),
+    usage: [tasksProvisionUsage],
+    options: {
+      "--semester": "Select the configured semester with --module.",
+      "--module": "Select the exact Module with --semester.",
+      "--research-project":
+        "Select the exact Research project instead of a Module.",
+      "--apply": "Bind the verified list ID and create a list if needed.",
+      "--recover-list-id":
+        "With --apply and --owner-evidence, recover the original create by exact owner-verified list ID.",
+      "--owner-evidence":
+        "With --apply and --recover-list-id, cite the owner's verification of the original create.",
+    },
+  },
   cli(
     "tasks refresh",
     [
@@ -458,8 +481,18 @@ export const cliCapabilities: Capability[] = [
         "test/cli/research-tasks-cli.test.ts",
       ],
     ),
-    invocation:
-      "node dist/src/cli.js tasks apply-plan --config <private-config> --plan <private-plan.json> --json",
+    invocation: tasksApplyPlanUsage.replace(
+      "Usage: academic-os",
+      "bin/academic-os",
+    ),
+    usage: [tasksApplyPlanUsage],
+    options: {
+      "--plan": "Immutable TaskExecutionPlan v1 JSON file with unique keys.",
+      "--timing":
+        "Planned or evidenced actual effort JSON for the native Task timing handoff.",
+      "--reconcile-create":
+        "Exact taskId and ownerRef JSON for an unknown create. Replay the original immutable plan.",
+    },
   },
   cli(
     "tasks record-lifecycle",

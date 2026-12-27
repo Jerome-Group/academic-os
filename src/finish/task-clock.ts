@@ -6,7 +6,7 @@ import {
   nativeDay,
   sameNativeInterval,
 } from "./clock-interval.js";
-import type { ClockSlot, ClockStore } from "./clock-storage.js";
+import type { ClockRelease, ClockSlot, ClockStore } from "./clock-storage.js";
 import { FinishProblem } from "./finish-problem.js";
 import type { configuredFinishTasks } from "./finish-tasks.js";
 import type { Receipt } from "./journal.js";
@@ -20,7 +20,12 @@ export function plansClock(receipt: Receipt) {
   return intent.action === "plan" || effect === "create" || effect === "change";
 }
 
-function required(receipt: Receipt) {
+function required(
+  receipt: Receipt,
+  establishedSlots = receipt.clockIdentities?.spells.map(
+    ({ interval }) => interval,
+  ),
+) {
   const { intent, plan } = receipt;
   const proposedPlacement = plansClock(receipt);
   const preserveDuration =
@@ -35,6 +40,7 @@ function required(receipt: Receipt) {
     plan,
     intent.task && "doDate" in intent.task ? intent.task.doDate : undefined,
     preserveDuration,
+    establishedSlots,
   );
   if (receipt.clockOverlaps?.[proposedPlacement ? "planned" : "actual"])
     return { ...rule, slots: [], limitation: "ambiguous-intervals" as const };
@@ -44,6 +50,8 @@ function required(receipt: Receipt) {
       slots: [],
       limitation: "ambiguous-continuation" as const,
     };
+  if (receipt.surplusUnavailable)
+    return { ...rule, slots: [], limitation: "surplus-unavailable" as const };
   if (receipt.unresolvedContinuations?.length)
     return { ...rule, slots: [], limitation: "surplus-continuation" as const };
   return rule;
@@ -83,12 +91,17 @@ export function actualClockIdentities(
   occupied: boolean,
 ): ClockIdentities | undefined {
   if (plansClock(receipt)) return prior;
-  const slots = required(receipt).slots.flatMap((slot) =>
+  const previous = prior?.spells ?? [];
+  const corrections = receipt.intent.clockCorrections ?? [];
+  const establishedSlots = previous.map(
+    ({ interval }) =>
+      corrections.find(({ before }) => sameNativeInterval(before, interval))
+        ?.after ?? interval,
+  );
+  const slots = required(receipt, establishedSlots).slots.flatMap((slot) =>
     "interval" in slot ? [slot.interval] : [],
   );
   if (slots.length === 0) return prior;
-  const previous = prior?.spells ?? [];
-  const corrections = receipt.intent.clockCorrections ?? [];
   if (
     corrections.length === 0 &&
     previous.length === 1 &&
@@ -165,6 +178,7 @@ export type PlannedContinuation = {
   binding?: string;
   releasedPlacement?: NativeInterval | null;
   releasedProviderVersion?: string;
+  otherReleases?: { taskId: string; release: ClockRelease }[];
 };
 
 export function plannedClockContinuations(
@@ -184,6 +198,9 @@ export function plannedClockContinuations(
         ...(savedSlot && {
           taskId: savedSlot.taskId,
           binding: savedSlot.binding.token,
+          ...(savedSlot.binding.otherReleases && {
+            otherReleases: savedSlot.binding.otherReleases,
+          }),
           ...(savedSlot.binding.released && {
             releasedPlacement: savedSlot.binding.released.observed,
             releasedProviderVersion: savedSlot.binding.released.providerVersion,
@@ -271,6 +288,14 @@ export function summarizeClock(
         binding: existing.binding.token,
         ...(existing.binding.released && {
           releasedAt: existing.binding.released.observedAt,
+        }),
+        ...(existing.binding.otherReleases && {
+          otherReleases: existing.binding.otherReleases.map(
+            ({ taskId, release }) => ({
+              taskId,
+              releasedAt: release.observedAt,
+            }),
+          ),
         }),
         before: existing.binding.before,
         ...(historicalWitnesses.length > 0 && { historicalWitnesses }),
@@ -383,35 +408,44 @@ export async function applyClock(
     const slot = clock
       .read(receipt.digest)
       .find((item) => item.slot === request.slot);
+    const exactSlot = slot?.taskId === request.taskId ? slot : undefined;
+    const otherRelease = slot?.binding.otherReleases?.find(
+      ({ taskId }) => taskId === request.taskId,
+    )?.release;
     if (
       (surplus
         ? !sameNativeInterval(surplus.interval, request.interval) ||
           (request.observed !== null && !request.retainRef)
-        : !slot ||
-          slot.witness !== undefined ||
+        : !exactSlot ||
+          exactSlot.witness !== undefined ||
           request.retainRef !== undefined) ||
-      (slot
-        ? slot.taskId !== request.taskId ||
-          slot.binding.token !== request.binding ||
-          !sameNativeInterval(slot.binding.interval, request.interval)
+      (exactSlot
+        ? exactSlot.binding.token !== request.binding ||
+          !sameNativeInterval(exactSlot.binding.interval, request.interval)
         : request.binding !== undefined) ||
       sameNativeInterval(request.interval, request.observed)
     )
       return mismatch();
     assertFresh(request.observedAt);
     const previousObservation =
-      slot?.binding.released?.observedAt ??
-      slot?.witness?.observedAt ??
-      slot?.binding.observedAt;
+      otherRelease?.observedAt ??
+      exactSlot?.binding.released?.observedAt ??
+      exactSlot?.witness?.observedAt ??
+      exactSlot?.binding.observedAt;
     if (
       previousObservation &&
       Date.parse(request.observedAt) < Date.parse(previousObservation)
     )
       return mismatch();
-    const occurrenceId =
-      surplus?.occurrenceId ?? slotOccurrence(receipt, request.slot);
+    const occurrenceId = slotOccurrence(receipt, request.slot);
     const [readback] = await tasks.nativeObservations(receipt, [
-      { taskId: request.taskId, ...(occurrenceId && { occurrenceId }) },
+      surplus
+        ? {
+            taskId: request.taskId,
+            occurrenceId: surplus.occurrenceId,
+            historicalRelease: true,
+          }
+        : { taskId: request.taskId, ...(occurrenceId && { occurrenceId }) },
     ]);
     if (
       !readback ||
@@ -438,12 +472,7 @@ export async function applyClock(
         saved:
           slot.binding.released && !surplus
             ? clock.read(receipt.digest)
-            : clock.release(
-                receipt.digest,
-                slot,
-                release,
-                surplus !== undefined,
-              ),
+            : clock.release(receipt.digest, slot, release, surplus?.taskId),
         task: readback.task,
       };
     const link = { listId: original.listId, taskId: request.taskId };

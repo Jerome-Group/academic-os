@@ -20,6 +20,7 @@ import type {
   LiveTask,
   TaskRefreshModuleReport,
   TaskRefreshReader,
+  TaskRefreshReceipt,
   TaskRefreshReceiptStore,
   TaskRefreshReport,
   TaskRegister,
@@ -129,9 +130,8 @@ async function ensureRecovery(
   listId: string,
   live: LiveTask[],
   providerSnapshot: string,
-  changed: boolean,
+  previous: TaskRefreshReceipt | undefined,
 ) {
-  const previous = changed ? undefined : await target.receiptStore?.read();
   if (
     previous?.freshness === "fresh" &&
     previous.recoveryId &&
@@ -207,7 +207,7 @@ export async function refreshTaskTargetSnapshot(
           bound.listId,
           live,
           providerSnapshot,
-          changed,
+          changed ? undefined : previousReceipt,
         )
       : undefined;
     if (changed) {

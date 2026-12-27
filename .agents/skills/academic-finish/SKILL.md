@@ -21,6 +21,7 @@ logs. The protected proof requires TLC exit 12 and the exact invariant name.
 | `replace-intent.cfg` | A replay can replace the selected activity intent | `BoundIntentPreserved` |
 | `replace-snapshot.cfg` | A changed Task preimage replaces the prepared one | `BoundSnapshotPreserved` |
 | `resend.cfg` | An unacknowledged create sends twice | `AtMostOneProviderSend` |
+| `accept-unconfirmed-create.cfg` | Unknown create recovery settles without exact owner evidence | `SettledTaskHasExactReadback` |
 | `wrong-readback.cfg` | Contradictory Task readback counts as settlement | `SettledTaskHasExactReadback` |
 | `overwrite-manual.cfg` | A manual placement is prepared without exact approval | `ManualPlacementProtected` |
 | `stale-witness.cfg` | A changed provider version keeps a prior native readback current | `AppliedRequiresNativeClock` |
@@ -76,7 +77,10 @@ and configured runtime proof do not attest live local journal or editor behavior
   replay. The model uses one immutable snapshot and one changed snapshot.
   Interruption after the durable uncertain checkpoint can leave zero sends.
   An unacknowledged create stays pending until exact owner-confirmed identity
-  is validated against the preimage, provider and lifecycle. Explicitly
+  is validated against the preimage, provider and lifecycle. The model resumes
+  directly at verified readback after a lost reply, with the original send count.
+  Missing or conflicting evidence leaves the create pending. Zero sends leave
+  no candidate within the model’s single-writer bound. Explicitly
   superseded unsent plans retain immutable original journal evidence. A
   completion retains the original
   Task identity and reconciles by readback without repeating the send.
@@ -84,7 +88,9 @@ and configured runtime proof do not attest live local journal or editor behavior
   before a direct provider send or a durable readback-only checkpoint. A bounded
   Finish inspection lists scoped recovery handles backed by recoverable Task
   operation records. Configured replay recovers a split after one provider
-  write, and recovers a lost create with exact Owner evidence. Readback-only
+  write. The lost-create replay refuses missing evidence, a changed plan digest
+  and an ID in the preimage, then recovers the original timing after exact
+  owner-confirmed readback and checks that only one POST occurred. Readback-only
   replays preserve the completion timestamp and split actual, or the date-only
   schedule request, after an exact GET conflict or failed verified checkpoint.
   The exact-plan control provides the date in timing input, with only unchanged
@@ -118,8 +124,12 @@ and configured runtime proof do not attest live local journal or editor behavior
   continuation identities, notes edits, all-day reversion and superseded plans.
   Shorter actuals require verified disposition of unused occurrences. The tests
   resume an unknown create without sending again, preserve prior witnessed
-  times through release, and block a first continuation send when the parent
-  record changes or disappears. Editor observations are synthetic.
+  times through separate releases of restored identities, and block a first
+  continuation send when the parent record changes or disappears. The configured
+  replay checks pending counts and pagination after off-page provider drift.
+  It checks that outages preserve local records, receipts and Task register
+  observations. The model abstracts provider identity history and pending-page
+  discovery. Editor observations are synthetic.
 - Bounds cover one selected activity in five representative cases, zero to two
   clock slots, one relevant fault at a time and arbitrary retry length. The model
   abstracts authority and byte, provider and mirror checks as observations. The
@@ -129,7 +139,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   control removes the owner's exact witnessed slot while keeping an unrelated
   coincident hold and rejecting a stale preimage. The helper controls preserve
   bounded effort on turn replay, park 129 native slots without truncating effort,
-  and exercise ordered split placement across a repeated hour. The model leaves
+  and exercise ordered split placement across a repeated hour. Configured
+  replay checks that an approved adjacent split survives an uneditable merged
+  span, and a new editable overnight span uses one slot. An exact correction
+  that makes an established actual split editable as one span preserves both
+  identities through prepare, witness, and replay. The model leaves
   forecast allocation, concurrent recipients, alternate slot ordering, provider
   races after readback, filesystem durability, elapsed-time estimation,
   and physical editor behavior outside its scope. The continued validity of

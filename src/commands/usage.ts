@@ -10,3 +10,9 @@ export const finishUsage = [
   "       academic-os finish --schema [--inline]",
   "       academic-os finish --help",
 ];
+
+export const tasksApplyPlanUsage =
+  "Usage: academic-os tasks apply-plan --config <path> --plan <path> [--timing <path>] [--reconcile-create <path>] [--json]";
+
+export const tasksProvisionUsage =
+  "Usage: academic-os tasks provision --config <path> (--semester <semester> --module <module> | --research-project <key>) [--apply [--recover-list-id <id> --owner-evidence <reference>]] [--json]";

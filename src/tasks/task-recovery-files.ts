@@ -60,6 +60,7 @@ export async function publish(
   directory: string,
   name: string,
   bytes: string,
+  options?: { replaceExisting: true },
 ): Promise<void> {
   if (Buffer.byteLength(bytes) > maximumFileBytes)
     throw new Error(
@@ -75,11 +76,17 @@ export async function publish(
   }
   try {
     const destination = join(directory, name);
-    try {
-      await lstat(destination);
-      throw new Error("An immutable Task recovery publication already exists.");
-    } catch (error) {
-      if (!hasCode(error, "ENOENT")) throw error;
+    if (options?.replaceExisting) {
+      await readPrivateFile(destination);
+    } else {
+      try {
+        await lstat(destination);
+        throw new Error(
+          "An immutable Task recovery publication already exists.",
+        );
+      } catch (error) {
+        if (!hasCode(error, "ENOENT")) throw error;
+      }
     }
     await rename(temporary, destination);
     await syncDirectory(directory);

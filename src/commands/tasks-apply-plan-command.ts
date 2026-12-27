@@ -1,30 +1,30 @@
 import { readFile } from "node:fs/promises";
 import { OperationalError } from "../operational-error.js";
+import { parseTransportJson } from "../operations/parse-transport-json.js";
 import { applyConfiguredTaskMutation } from "../tasks/configured-task-timing.js";
 import { parseTaskCreateReconciliation } from "../tasks/task-execution-plan.js";
 import { parseTaskTiming } from "../tasks/task-timing.js";
 import { parseArgumentTokens } from "./argument-tokens.js";
+import { tasksApplyPlanUsage } from "./usage.js";
 
 export async function runTasksApplyPlanCommand(
   arguments_: string[],
   json: boolean,
 ): Promise<void> {
-  const usage =
-    "Usage: academic-os tasks apply-plan --config <path> --plan <path> [--timing <path>] [--reconcile-create <path>] [--json]";
   const { values } = parseArgumentTokens({
     arguments: arguments_,
     command: "apply-plan",
     valueFlags: ["--config", "--plan", "--timing", "--reconcile-create"],
     booleanFlags: ["--json"],
-    usage,
+    usage: tasksApplyPlanUsage,
   });
   const configPath = values.get("--config");
   const planPath = values.get("--plan");
   if (configPath === undefined || planPath === undefined)
-    throw new OperationalError("invalid-arguments", usage);
+    throw new OperationalError("invalid-arguments", tasksApplyPlanUsage);
   let plan: unknown;
   try {
-    plan = JSON.parse(await readFile(planPath, "utf8"));
+    plan = parseTransportJson(await readFile(planPath));
   } catch {
     throw new OperationalError(
       "invalid-arguments",
@@ -36,19 +36,22 @@ export async function runTasksApplyPlanCommand(
     timingPath === undefined
       ? undefined
       : parseTaskTiming(
-          await readFile(timingPath, "utf8").catch(() => {
+          await readFile(timingPath).catch(() => {
             throw new OperationalError(
               "invalid-arguments",
-              "The Task timing file must be readable JSON.",
+              "The --timing file must be readable JSON.",
             );
           }),
+          "the --timing file",
         );
   const reconciliationPath = values.get("--reconcile-create");
   const reconcileCreate =
     reconciliationPath === undefined
       ? undefined
-      : await readFile(reconciliationPath, "utf8")
-          .then((file) => parseTaskCreateReconciliation(JSON.parse(file)))
+      : await readFile(reconciliationPath)
+          .then((file) =>
+            parseTaskCreateReconciliation(parseTransportJson(file)),
+          )
           .catch(() => {
             throw new OperationalError(
               "invalid-arguments",

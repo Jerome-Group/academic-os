@@ -37,6 +37,7 @@
           ".agents/skills/academic-finish/replace-intent.cfg",
           ".agents/skills/academic-finish/replace-snapshot.cfg",
           ".agents/skills/academic-finish/resend.cfg",
+          ".agents/skills/academic-finish/accept-unconfirmed-create.cfg",
           ".agents/skills/academic-finish/wrong-readback.cfg",
           ".agents/skills/academic-finish/overwrite-manual.cfg",
           ".agents/skills/academic-finish/date-only.cfg",
@@ -46,6 +47,7 @@
           ".agents/skills/academic-finish/replace-intent.cfg": "BoundIntentPreserved",
           ".agents/skills/academic-finish/replace-snapshot.cfg": "BoundSnapshotPreserved",
           ".agents/skills/academic-finish/resend.cfg": "AtMostOneProviderSend",
+          ".agents/skills/academic-finish/accept-unconfirmed-create.cfg": "SettledTaskHasExactReadback",
           ".agents/skills/academic-finish/wrong-readback.cfg": "SettledTaskHasExactReadback",
           ".agents/skills/academic-finish/overwrite-manual.cfg": "ManualPlacementProtected",
           ".agents/skills/academic-finish/date-only.cfg": "AppliedRequiresNativeClock",
@@ -56,6 +58,8 @@
         "test/operations/finish-tool.test.ts": [
           "closeout eval: public Finish CLI and Operations resume the same record and split effort",
           "Finish rejects ambiguous or oversized input and keeps storage paths private",
+          "Finish discovers action schemas without a target and reports only known invalid fields",
+          "Finish startup batches exact Module and Research context through CLI and Operations",
           "Finish exercise sets accept unit background and require exact questions to complete"
         ],
         "test/finish/configured.test.ts": [
@@ -72,10 +76,13 @@
           "a newer same-Task plan displaces an older witnessed plan",
           "configured authority changes after the Task preimage are rejected before send",
           "an unacknowledged create retains the immutable plan and never sends a second POST",
-          "date scaffolding on creation requires native boundaries and survives a lost reply",
+          "Task creation needs native boundaries and survives a provider outage during witness",
           "configured planning learns from prior explicit interval plans",
           "native reschedule keeps duration, refuses manual drift and checks refreshed provider day",
           "moving an already witnessed plan carries its duration or an explicit replacement to the new day",
+          "an approved adjacent split plan reaches both native clock prepares",
+          "adjacent measured intervals around midnight use one editable native slot",
+          "an adjacent actual correction keeps both witnessed native identities",
           "split actual intervals bind separate occurrences while preserving completion",
           "split continuation rechecks published parent bytes before the first send",
           "short actual work requires reconciliation of an allocated planned continuation",
@@ -102,6 +109,9 @@
         "test/operations/configured-direct-task-recovery.test.ts": [
           "configured split continuation completion uses the parent effort only",
           "fresh Finish discovery recovers interrupted direct completion with exact split timing",
+          "fresh Finish recovers prepared readback-only Task timing",
+          "fresh Finish recovers exact-plan timing when the provider change is a no-op",
+          "fresh Finish refuses prepared Task timing that requires a first send",
           "Finish discovery reconciles lost direct creates only with exact owner evidence"
         ],
         "test/tasks/task-execution.test.ts": [
@@ -959,7 +969,7 @@
           "configured direct Task writes refuse provider drift during capture",
           "configured direct completion patches the exact task and publishes it fresh",
           "configured direct completion rejects wrong readback identity then reconciles without another PATCH",
-          "configured direct creation reserves a lost create and refuses a changed intent",
+          "direct create recovers only the retained intent and exact owner-confirmed ID",
           "configured direct change checks registration and refuses assigned Tasks",
           "configured Task reschedule preserves provider date until the exact native clock is witnessed",
           "already-completed Task accepts exact split effort after an unknown receipt without another status write",
@@ -967,8 +977,24 @@
           "configured open split continuation refuses invalid occurrence and serializes competing effort before send",
           "configured split continuation never retries a create with an unknown identity"
         ],
+        "test/operations/final-study-tool.test.ts": [
+          "configured final study preserves a legacy attempt and reconciles renamed and recreated reviews",
+          "rejects planned completion timing before any mutation"
+        ],
         "test/cli/tasks-apply-plan-cli.test.ts": [
           "Module plans refuse first completion sends and reconcile a matching historic send"
+        ],
+        "test/cli/research-tasks-cli.test.ts": [
+          "creates a Research Task with provenance and hands its exact ID to native timing",
+          "keeps inactive research projects read-only"
+        ],
+        "test/tasks/read-task-register.test.ts": [
+          "marks successful register IO stale when receipt publication cannot persist",
+          "reads absent receipts without creating directories and refuses corrupt prior receipts"
+        ],
+        "test/cli/tasks-provision-cli.test.ts": [
+          "requires owner-selected exact identity after a lost list POST response",
+          "replays a bound legacy create after an interruption during intent cleanup"
         ],
         "test/cli/tasks-recovery-cli.test.ts": [
           "compiled recovery captures pre-edit history, survives source deletion and recreates exactly once with new IDs and completion state",
@@ -997,7 +1023,7 @@
           "reconciles an exact direct cancel after lost reply and scheduled refresh"
         ],
         "test/tasks/task-restore.test.ts": [
-          "hands off the historical day before placing a scheduled restoration in the native editor"
+          "hands off the historical day and verifies register refresh and replay against the provider due date"
         ],
         "test/tasks/refresh-task-target.test.ts": [
           "keeps the mirror unchanged when an existing freshness receipt is unreadable"

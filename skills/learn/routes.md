@@ -24,7 +24,9 @@
 
 State the resolved folder alongside the answer. Require an ordinary, materialized
 folder and the controls needed for the requested action. Stop on absence or an unresolved
-placeholder that prevents that action.
+placeholder that prevents that action. For a named chat lesson, practice question
+or grade in a standard Module, return to the [`--lesson` command](SKILL.md)
+with the resolved root and exact unit or block.
 
 ## Other source routes
 

@@ -25,14 +25,21 @@ export function taskTimingDigest(timing?: TaskTiming): string {
   return sha256(JSON.stringify(timing ?? {}));
 }
 
-export function parseTaskTiming(value?: string): TaskTiming | undefined {
+export function parseTaskTiming(
+  value?: string | Uint8Array,
+  input = "timing_json",
+): TaskTiming | undefined {
   if (value === undefined) return;
   try {
-    return taskTimingSchema.parse(parseTransportJson(Buffer.from(value)));
+    return taskTimingSchema.parse(
+      parseTransportJson(
+        typeof value === "string" ? Buffer.from(value) : value,
+      ),
+    );
   } catch {
     throw new OperationalError(
       "invalid-arguments",
-      "Supply timing_json with valid Finish kind, workload, plan or actual fields.",
+      `Supply ${input} with valid Finish kind, workload, plan or actual fields.`,
     );
   }
 }

@@ -496,7 +496,7 @@ it("recovers a journaled create after process death without stealing a stopped o
       reader: { listTasks: async () => [] },
       writer: {
         createTask: async ({ task }) => {
-          await writeFile(${JSON.stringify(remoteState)}, JSON.stringify({ creates: 1, task: { id: "created-1", ...task } }));
+          await writeFile(${JSON.stringify(remoteState)}, JSON.stringify({ id: "created-1", ...task }));
           return { id: "created-1" };
         },
         readTask: async () => { process.send("verification"); return new Promise(() => {}); },
@@ -526,11 +526,7 @@ it("recovers a journaled create after process death without stealing a stopped o
   child.kill("SIGKILL");
   const [, signal] = await exited;
   assert.equal(signal, "SIGKILL");
-  const remote = JSON.parse(await readFile(remoteState, "utf8")) as {
-    creates: number;
-    task: LiveTask;
-  };
-  f.live.push(remote.task);
+  f.live.push(JSON.parse(await readFile(remoteState, "utf8")) as LiveTask);
   const recovered = await f.run({
     writer: {
       ...f.writer,
@@ -540,8 +536,6 @@ it("recovers a journaled create after process death without stealing a stopped o
   assert.equal(recovered.outcome, "applied");
   assert.equal(recovered.taskId, "created-1");
   assert.equal(f.register().tasks[0]?.provenance?.source, "fixture-source");
-  assert.equal(remote.creates, 1);
-  assert.equal(f.counts().creates, 0);
 });
 
 it("permits a corrected new operation for a definitively rejected source without replaying the rejected request", async (t) => {

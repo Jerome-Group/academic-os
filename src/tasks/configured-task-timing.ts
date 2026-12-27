@@ -3,6 +3,7 @@ import {
   runConfiguredFinish,
   withConfiguredFinishContinuation,
 } from "../finish/configured.js";
+import { FinishProblem } from "../finish/finish-problem.js";
 import {
   definitionSha256,
   type FinishTarget,
@@ -92,7 +93,13 @@ async function timingContext(
     selected.stateRoot,
     target,
     sessionId,
-  );
+  ).catch(() => {
+    throw new FinishProblem(
+      "pending",
+      "finish-journal-unavailable",
+      "Restore the private Finish ledger or retry after the current writer releases it.",
+    );
+  });
   const previous = view.recent.find(
     ({ intent }) => intent.activityId === activityId,
   );
@@ -176,7 +183,16 @@ function reportFor(
     timing.clock?.state === "witnessed" &&
     task?.taskId === result.taskId
   ) {
-    return { ...result, outcome: "applied", registerFresh: true, timing };
+    if (timing.taskRegisterFresh)
+      return { ...result, outcome: "applied", registerFresh: true, timing };
+    return {
+      ...result,
+      outcome: "uncertain",
+      registerFresh: false,
+      code: "local-recording-unverified",
+      next: "Reconcile the full Task register with the provider, then retry the same operation.",
+      timing,
+    };
   }
   return {
     ...result,
@@ -268,6 +284,7 @@ export async function applyConfiguredTaskMutation(input: {
             authorizeContinuation:
               authority ?? (async () => "native-clock-continuation-mismatch"),
           });
+          taskEffect = result;
           if (result.outcome !== "applied") return result;
           return {
             ...result,
@@ -332,7 +349,7 @@ export async function applyConfiguredTaskMutation(input: {
           ...base,
           taskId: previous.taskLink?.taskId ?? base.taskId,
           outcome: "uncertain",
-          registerFresh: result.task !== undefined,
+          registerFresh: result.taskRegisterFresh === true,
           ...(result.task?.completedAt && {
             completedAt: result.task.completedAt,
           }),
@@ -459,12 +476,22 @@ export async function applyConfiguredTaskMutation(input: {
     const report = await context.submit(request);
     return reportFor(taskEffect, report);
   } catch (error) {
-    if (
-      !taskEffect &&
-      error instanceof OperationalError &&
-      error.code === "invalid-target"
-    )
-      throw error;
+    if (!taskEffect && error instanceof OperationalError) {
+      if (error.code === "invalid-target") throw error;
+      throw new OperationalError(
+        error.code,
+        error.code === "invalid-config" || error.code === "unsafe-state-root"
+          ? "Check the cohort configuration, mounted academic folders and private state."
+          : "Check the exact Task target and its mounted academic folder.",
+      );
+    }
+    if (!taskEffect && error instanceof FinishProblem)
+      return {
+        ...base,
+        outcome: error.outcome,
+        code: error.code,
+        next: error.next,
+      };
     return {
       ...(taskEffect ?? base),
       outcome: "pending",

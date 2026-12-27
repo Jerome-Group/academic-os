@@ -94,6 +94,28 @@ function mirrorMatches(row: TaskRegisterEntry, live: LiveTask) {
   );
 }
 
+function mirrorsTaskList(
+  rows: TaskRegisterEntry[],
+  liveById: Map<string, LiveTask>,
+) {
+  const rowIds = new Set(rows.map(({ taskId }) => taskId));
+  return (
+    rowIds.size === rows.length &&
+    rows.every((row) => {
+      const task = liveById.get(row.taskId ?? "");
+      return row.status === "cancelled"
+        ? !task || task.deleted === true
+        : task !== undefined &&
+            !task.deleted &&
+            mirrorMatches(row, task) &&
+            observedStatus(task) === row.status;
+    }) &&
+    [...liveById.values()].every(
+      (task) => task.deleted === true || rowIds.has(task.id),
+    )
+  );
+}
+
 function nativeProviderSnapshot(listId: string, task: LiveTask) {
   const status = observedStatus(task);
   const providerIdentity = sha256(
@@ -536,7 +558,6 @@ export function configuredFinishTasks(
       let title = taskTarget.identity.title;
       const rows =
         register?.tasks.filter((row) => row.taskId !== undefined) ?? [];
-      const rowIds = new Set(rows.map(({ taskId }) => taskId));
       let liveById = new Map<string, LiveTask>();
       let freshness: "unprovisioned" | "register-only" | "fresh" | "stale" =
         listId === undefined ? "unprovisioned" : "register-only";
@@ -547,18 +568,7 @@ export function configuredFinishTasks(
           title = providerTitle;
           liveById = new Map(live.map((task) => [task.id, task]));
           freshness =
-            rows.every((row) => {
-              const task = liveById.get(row.taskId ?? "");
-              return row.status === "cancelled"
-                ? !task || task.deleted === true
-                : task !== undefined &&
-                    !task.deleted &&
-                    mirrorMatches(row, task) &&
-                    observedStatus(task) === row.status;
-            }) &&
-            live.every(
-              (task) => task.deleted === true || rowIds.has(task.id),
-            ) &&
+            mirrorsTaskList(rows, liveById) &&
             isDeepStrictEqual(register, await boundList(listId))
               ? "fresh"
               : "stale";
@@ -697,7 +707,7 @@ export function configuredFinishTasks(
       if (!listId) throw listConflict();
       const register = await boundList(listId);
       const { live } = await observe(listId);
-      return Promise.all(
+      const observations = await Promise.all(
         coordinates.map(async ({ taskId, occurrenceId, historicalRelease }) => {
           const link = { listId, taskId };
           const exact = await requireExact(
@@ -724,6 +734,13 @@ export function configuredFinishTasks(
           };
         }),
       );
+      return {
+        observations,
+        registerFresh: mirrorsTaskList(
+          register.tasks.filter(({ taskId }) => taskId !== undefined),
+          new Map(live.map((task) => [task.id, task])),
+        ),
+      };
     },
 
     retireUnsent(plan: TaskExecutionPlan, successor: string) {

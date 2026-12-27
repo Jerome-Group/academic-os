@@ -114,8 +114,11 @@ export function finalStudyTool(
           "invalid-arguments",
           "Complete-review requires an explicit review request.",
         );
-      if (action === "complete-review" && taskId)
-        taskTimingOperation({ name: "complete", taskId }, timing);
+      if (taskId && action !== "inspect")
+        taskTimingOperation(
+          { name: action === "switch" ? "change" : "complete", taskId },
+          timing,
+        );
       const target = port.target({ semester, module });
       const root = await moduleRoot(target);
       const papers = await readFinalPapers(root, target.module);

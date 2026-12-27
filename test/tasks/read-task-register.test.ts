@@ -11,21 +11,29 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { sha256 } from "../../src/checksum.js";
 import { moduleTaskProvenanceKeys } from "../../src/contract/task-register.js";
+import { createFileTaskRecoveryStore } from "../../src/tasks/file-task-recovery-store.js";
 import { createFileTaskRefreshReceiptStore } from "../../src/tasks/file-task-refresh-receipt-store.js";
 import { createJsonTaskRegisterStore } from "../../src/tasks/json-task-register-store.js";
 import {
   readTaskRegister,
   readTaskTargetRegister,
 } from "../../src/tasks/read-task-register.js";
-import { refreshTaskTargets } from "../../src/tasks/refresh-task-registers.js";
+import {
+  refreshTaskTargetSnapshot,
+  refreshTaskTargets,
+} from "../../src/tasks/refresh-task-registers.js";
 import { taskExecutionSnapshot } from "../../src/tasks/task-execution-plan.js";
 import { taskRegisterGeneration } from "../../src/tasks/task-refresh-receipt.js";
 import type {
   LiveTask,
+  TaskRefreshAttempt,
   TaskRegisterStore,
   TaskTargetIdentity,
 } from "../../src/tasks/types.js";
+import { journalProcess } from "../support/journal-process.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -54,7 +62,7 @@ async function fixture(
   const stateRoot = join(root, "private");
   const targetRoot = join(driveMount, "module");
   await mkdir(targetRoot, { recursive: true });
-  await mkdir(stateRoot);
+  await mkdir(stateRoot, { mode: 0o700 });
   const path = join(targetRoot, "tasks.json");
   await writeFile(
     path,
@@ -284,6 +292,142 @@ describe("verified Task-register reads and private receipts", () => {
     assert.equal(reports[0]?.providerSnapshot, undefined);
   });
 
+  it("keeps a newer no-change receipt matched to the register when an older refresh was still capturing", async () => {
+    const f = await fixture();
+    const bytes = await readFile(f.path);
+    const current: LiveTask[] = [{ id: "task-1", title: "Old task" }];
+    const recoveryStore = createFileTaskRecoveryStore({
+      stateRoot: f.stateRoot,
+      excludedRoots: [f.driveMount],
+    });
+    const captured = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const older = refreshTaskTargetSnapshot(
+      {
+        ...f.target,
+        recoveryStore: {
+          ...recoveryStore,
+          async capture(input) {
+            const snapshot = await recoveryStore.capture(input);
+            captured.resolve();
+            await resume.promise;
+            return snapshot;
+          },
+        },
+      },
+      {
+        listId: "list-1",
+        live,
+        observedAt: "2026-10-28T00:01:00.000Z",
+      },
+    );
+    await Promise.race([
+      captured.promise,
+      older.then(() => assert.fail("The older refresh never reached capture")),
+    ]);
+    let newer: Awaited<ReturnType<typeof refreshTaskTargetSnapshot>>;
+    try {
+      newer = await refreshTaskTargetSnapshot(
+        { ...f.target, recoveryStore },
+        {
+          listId: "list-1",
+          live: current,
+          observedAt: "2026-10-28T00:02:00.000Z",
+        },
+      );
+    } finally {
+      resume.resolve();
+    }
+
+    const refused = (await older).report;
+    assert.equal(newer.report.freshness, "fresh");
+    assert.deepEqual(newer.report.changes, {
+      added: 0,
+      updated: 0,
+      cancelled: 0,
+    });
+    assert.equal(refused.freshness, "stale");
+    assert.match(refused.failure?.message ?? "", /newer Task observation/u);
+    const receipt = await f.receiptStore.read();
+    const register = await f.registerStore.read();
+    assert.ok(register);
+    assert.equal(receipt?.generation, taskRegisterGeneration(register));
+    assert.deepEqual(receipt, newer.report.receipt);
+    assert.deepEqual(await readFile(f.path), bytes);
+  });
+
+  it("leaves the register untouched while another process owns its receipt and refreshes an independent target", async (t) => {
+    const f = await fixture();
+    const bytes = await readFile(f.path);
+    const register = await f.registerStore.read();
+    assert.ok(register);
+    const current: LiveTask[] = [{ id: "task-1", title: "Old task" }];
+    const attempt: TaskRefreshAttempt = {
+      schemaVersion: 1,
+      target: identity,
+      listId: "list-1",
+      freshness: "fresh",
+      observedAt: "2026-10-28T00:02:00.000Z",
+      generation: taskRegisterGeneration(register),
+      providerSnapshot: taskExecutionSnapshot(current),
+    };
+    const driver = fileURLToPath(
+      new URL("../support/task-refresh-receipt-child.js", import.meta.url),
+    );
+    const input = join(f.root, "receipt-publisher-input.json");
+    await writeFile(
+      input,
+      JSON.stringify({
+        stateRoot: f.stateRoot,
+        driveMount: f.driveMount,
+        target: identity,
+        attempt,
+      }),
+    );
+    const publisher = journalProcess(t, f.root, "receipt-publisher", [
+      driver,
+      input,
+      "hold",
+    ]);
+    await publisher.wait("receipt-owned");
+
+    const otherIdentity = { ...identity, key: "semester/other" };
+    const other = await fixture(otherIdentity);
+    let blocked: Awaited<ReturnType<typeof refreshTaskTargetSnapshot>>;
+    let independent: Awaited<ReturnType<typeof readTaskTargetRegister>>;
+    try {
+      blocked = await refreshTaskTargetSnapshot(f.target, {
+        listId: "list-1",
+        live,
+        observedAt: "2026-10-28T00:01:00.000Z",
+      });
+      independent = await readTaskTargetRegister({
+        target: {
+          ...other.target,
+          receiptStore: createFileTaskRefreshReceiptStore({
+            stateRoot: f.stateRoot,
+            driveMount: f.driveMount,
+            target: otherIdentity,
+          }),
+        },
+        reader: { listTasks: async () => current },
+      });
+    } finally {
+      publisher.release();
+      const exited = await publisher.done;
+      assert.equal(exited.code, 0, exited.stderr);
+    }
+    assert.equal(blocked.report.freshness, "stale");
+    assert.match(
+      blocked.report.failure?.message ?? "",
+      /Another invocation owns/u,
+    );
+    assert.equal(independent.outcome, "read");
+    const receipt = await f.receiptStore.read();
+    assert.equal(receipt?.generation, attempt.generation);
+    assert.deepEqual(await readFile(f.path), bytes);
+  });
+
   it("marks successful register IO stale when receipt publication cannot persist", async () => {
     const f = await fixture();
     const result = await readTaskTargetRegister({
@@ -293,10 +437,9 @@ describe("verified Task-register reads and private receipts", () => {
           read: () => f.registerStore.read(),
           async write(register) {
             await f.registerStore.write(register);
-            await writeFile(
-              join(f.stateRoot, "task-refresh-receipts"),
-              "occupied",
-              { flag: "wx" },
+            const key = sha256(JSON.stringify([identity.kind, identity.key]));
+            await mkdir(
+              join(f.stateRoot, "task-refresh-receipts", `${key}.json`),
             );
           },
         },

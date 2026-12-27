@@ -53,6 +53,7 @@ the current Singapore date even when their registers have not changed.
 Local due work remains visible if a study record is unreadable. Morning
 checks each Task register against a verified pull from the last hour. An
 unchanged pull reads back the register and the selected recovery snapshot.
+An older refresh cannot overwrite the register after a newer receipt is recorded.
 Recovery listings and captures reuse small in-memory summaries after checking
 each private file and its bytes. A snapshot selected for reuse or pruning is
 read and validated again.
@@ -61,6 +62,10 @@ Recover an unresolved list create with its recorded ID or an exact ID verified
 by the owner. Discover the recovery flags with
 `bin/academic-os capabilities index --action "tasks provision" --json`.
 See [refresh and recovery](docs/operator-guide.md#tasks-provision-and-refresh).
+
+Replaying an exact Task plan with witnessed native timing checks the full Task
+register against the same live list used to verify the witness. Reconcile a
+stale register and retry the original operation to confirm both results.
 
 Use the installed [`/learn`](skills/learn/) skill with the activity to explain or practise.
 It uses the current Module when the folder is clear. Give a Module code or absolute path

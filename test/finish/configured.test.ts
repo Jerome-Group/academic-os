@@ -1427,6 +1427,77 @@ async function mirrorModuleProvider(f: Awaited<ReturnType<typeof fixture>>) {
   });
 }
 
+test("witnessed exact-plan replay requires full Task register freshness", async (t) => {
+  const f = await fixture(t);
+  const unrelated = { id: "another-task", title: "Another Task" };
+  f.provider.tasks.push(unrelated);
+  await mirrorModuleProvider(f);
+  const interval = localMorning("2026-12-26", "09:00", "09:30");
+  const expectedSnapshot = taskExecutionSnapshot(f.provider.tasks);
+  const listReads = () =>
+    f.provider.requests.filter(({ url }) => url.endsWith("/tasks")).length;
+  const apply = () =>
+    applyConfiguredTaskMutation({
+      configPath: f.configPath,
+      plan: {
+        schemaVersion: 1,
+        operationId: "witnessed-exact-plan",
+        target: { kind: "module", key: "Y2S1/MH2100", title: "MH2100" },
+        listId,
+        expectedSnapshot,
+        operation: { name: "change", taskId, doDate: "2026-12-26" },
+        policyVersion: "first-party-tasks-v1",
+      },
+      timing: { plan: { kind: "intervals", intervals: [interval] } },
+      requesters: { read: f.provider, write: f.provider },
+    });
+  const pending = await apply();
+  assert.equal(pending.code, "native-clock-pending", JSON.stringify(pending));
+  const receipt = pending.timing?.receipt;
+  assert(receipt);
+  const coordinates = {
+    action: "clock",
+    target: moduleTarget,
+    sessionId: receipt.sessionId,
+    activityId: receipt.activityId,
+    digest: receipt.digest,
+    taskId,
+    slot: 0,
+    source: "computer-use",
+    nonrecurring: true,
+    observedAt: new Date().toISOString(),
+    interval,
+  };
+  const prepared = await f.run({
+    ...coordinates,
+    stage: "prepare",
+    before: null,
+  });
+  const binding = prepared.clock?.slots[0]?.binding;
+  assert(binding, JSON.stringify(prepared));
+  const witnessed = await f.run({ ...coordinates, stage: "witness", binding });
+  assert.equal(witnessed.outcome, "applied", JSON.stringify(witnessed));
+
+  unrelated.title = "Owner edited another Task";
+  const before = listReads();
+  const drift = await apply();
+  assert.equal(drift.outcome, "uncertain", JSON.stringify(drift));
+  assert.equal(drift.code, "local-recording-unverified");
+  assert.equal(drift.registerFresh, false);
+  assert.equal(drift.timing?.clock?.state, "witnessed");
+  assert.equal(drift.timing?.clock?.slots[0]?.binding, binding);
+  assert.equal(drift.taskId, taskId);
+  assert.equal(listReads() - before, 1);
+
+  await mirrorModuleProvider(f);
+  const current = await apply();
+  assert.equal(current.outcome, "applied", JSON.stringify(current));
+  assert.equal(current.registerFresh, true);
+  assert.equal(current.timing?.clock?.slots[0]?.binding, binding);
+  assert.equal(listReads() - before, 2);
+  assert.deepEqual(f.provider.writes(), []);
+});
+
 test("native rebind preserves a completed Task after a manual notes edit", async (t) => {
   const f = await fixture(t);
   f.provider.tasks[0] = {

@@ -17,6 +17,10 @@ was needed. An expired or missing snapshot triggers a full capture. A damaged
 selected snapshot leaves the pull stale. New captures check all snapshots and
 read a stable operation history. Provider writes always require capture.
 
+Register publication and receipt publication share the target's private receipt
+owner. A superseded observation or a busy owner leaves that register untouched.
+Retry a stale pull after the other refresh has finished.
+
 Read the configured target's history with `tasks recovery --config <private-config> --target <configured-key> --json`. Read an exact historical version with `--snapshot <snapshot-id>` and keep that content private. The report also exposes current lifecycle revision and the last refresh receipt; obtain a fresh provider token through the ordinary register refresh before planning a restore.
 
 Check the selected version's capture time, target/list, exact original Task ID, provider status, local provenance and source occurrence. A snapshot's `live` rows are historical provider observations; its `register` is the local state observed before publication and can be stale. An ID absent from historical provider rows has no proved provider recovery state. A deleted provider row or a register-only title cannot prove what should be recreated. Expired snapshots report unavailable; do not substitute a title match.

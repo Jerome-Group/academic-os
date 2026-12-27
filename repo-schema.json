@@ -65,6 +65,7 @@
         "test/finish/configured.test.ts": [
           "configured Module resumes an interrupted completion and preserves fresh effort and bytes",
           "configured inspect follows the final measured spell and exact work cursor",
+          "witnessed exact-plan replay requires full Task register freshness",
           "configured Finish completes only the explicitly selected Final Review paper and Task",
           "prepared invalid evidence can be corrected without replacing publication or repeating a Task effect",
           "prepared record with an allocation requires identical replay",
@@ -979,10 +980,11 @@
         ],
         "test/operations/final-study-tool.test.ts": [
           "configured final study preserves a legacy attempt and reconciles renamed and recreated reviews",
-          "rejects planned completion timing before any mutation"
+          "rejects incompatible switch and completion timing before any mutation"
         ],
         "test/cli/tasks-apply-plan-cli.test.ts": [
-          "Module plans refuse first completion sends and reconcile a matching historic send"
+          "Module plans refuse first completion sends and reconcile a matching historic send",
+          "exact-plan CLI surfaces pre-write configuration and Definition failures"
         ],
         "test/cli/research-tasks-cli.test.ts": [
           "creates a Research Task with provenance and hands its exact ID to native timing",
@@ -990,6 +992,8 @@
         ],
         "test/tasks/read-task-register.test.ts": [
           "marks successful register IO stale when receipt publication cannot persist",
+          "keeps a newer no-change receipt matched to the register when an older refresh was still capturing",
+          "leaves the register untouched while another process owns its receipt and refreshes an independent target",
           "reads absent receipts without creating directories and refuses corrupt prior receipts"
         ],
         "test/cli/tasks-provision-cli.test.ts": [

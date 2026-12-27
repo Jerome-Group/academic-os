@@ -148,9 +148,12 @@ async function stockLocations() {
   }
 }
 
-async function inspectDependencies(root, job, build, stem, stock, started) {
-  const recorder = await readFile(join(build, `${stem}.fls`), "utf8");
-  const database = await readFile(join(build, `${stem}.fdb_latexmk`), "utf8");
+async function inspectDependencies(root, job, build, stem, loadStock, started) {
+  const [recorder, database, locations] = await Promise.all([
+    readFile(join(build, `${stem}.fls`), "utf8"),
+    readFile(join(build, `${stem}.fdb_latexmk`), "utf8"),
+    loadStock(),
+  ]);
   const rules = database.split("\n").filter((line) => line.startsWith("["));
   const problems = [];
   if (rules.length !== 1 || !rules[0].startsWith('["pdflatex"] '))
@@ -174,7 +177,7 @@ async function inspectDependencies(root, job, build, stem, stock, started) {
         if (path !== reference)
           throw new Error(`Linked TeX input: ${reference}`);
       } else if (
-        !stock.some((entry) =>
+        !locations.some((entry) =>
           entry.directory ? inside(entry.path, path) : entry.path === path,
         )
       ) {
@@ -267,7 +270,7 @@ async function runTool(job, tool, args, output = job.logPath) {
   }
 }
 
-async function inspectArtifact(root, runDirectory, source, index, stock) {
+async function inspectArtifact(root, runDirectory, source, index, loadStock) {
   const dir = join(runDirectory, String(index + 1));
   const job = { dir, source, logPath: join(dir, "verify.log") };
   const build = join(dir, "build");
@@ -303,7 +306,7 @@ async function inspectArtifact(root, runDirectory, source, index, stock) {
         candidate,
         join(dir, "page"),
       ]),
-      inspectDependencies(root, job, build, stem, stock, compileStarted),
+      inspectDependencies(root, job, build, stem, loadStock, compileStarted),
     ]);
     for (const result of results)
       if (result.status === "rejected") throw result.reason;
@@ -383,7 +386,8 @@ async function check(root, scratch, sources) {
   if (sources.length === 0 || new Set(sources).size !== sources.length)
     throw new Error(usage);
   const runDirectory = await mkdtemp(join(scratch, "teaching-"));
-  const stock = await stockLocations();
+  let stock;
+  const loadStock = () => (stock ??= stockLocations());
   const artifacts = [];
   let next = 0;
   await Promise.all(
@@ -395,7 +399,7 @@ async function check(root, scratch, sources) {
           runDirectory,
           sources[index],
           index,
-          stock,
+          loadStock,
         );
       }
     }),

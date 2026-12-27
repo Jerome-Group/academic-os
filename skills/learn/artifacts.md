@@ -3,7 +3,11 @@
 Use the installed Node 24+ verifier for trusted, locally authored teaching TeX.
 Resolve the physical Module, personal workspace or Research root and a separate
 verified mounted external scratch directory. Use the required host launcher.
-Use TeX Live and Poppler for preparation and Python 3.11+ for publication.
+Use TeX Live and Poppler for preparation. Publication uses Python 3.9 or newer.
+The verifier finds `python3` on `ACADEMIC_OS_TOOL_PATH` when set, or on `PATH`.
+On macOS, put `/Library/Developer/CommandLineTools/usr/bin` first on that
+tool path to use the Command Line Tools `python3`. Publication was verified
+with Python 3.9.6.
 Use the specialized verifier for cheatsheets and deliverables with separate rules.
 
 ```sh

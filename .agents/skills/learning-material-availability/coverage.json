@@ -28,7 +28,7 @@
     "test/learning-materials/run-learning-materials.test.ts": "9a6bce2f1f650716fbab573d9ad5a8f3c860be68",
     "test/skills/learn-boundary.test.ts": "f84c70ed127ab31a3ab574bb559ae1bc55a5f9cd",
     "test/skills/learn-source-map.test.ts": "a8509475f3ffad7201b2113bfb986b01cd62b8a5",
-    "skills/learn/scripts/verify-artifacts.mjs": "6270756225c19abec0174a6dd6477710f809fa15",
+    "skills/learn/scripts/verify-artifacts.mjs": "3a368ce59c9bb69da4152dbe4bda15050c8ab181",
     "test/skills/teaching-artifacts.test.ts": "8c1d2be8a8676bb14cc31695b6f3fb4f955ae985",
     "skills/learn/scripts/publish-artifact.py": "236e61bcdb7392a0e8711b84cc9c064744a72f38"
   }

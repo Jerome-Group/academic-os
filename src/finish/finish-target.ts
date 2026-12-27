@@ -434,12 +434,13 @@ async function optionalDirectory(root: string, relative: string) {
   try {
     return await recordDirectory(root, relative);
   } catch (error) {
-    if (
-      error instanceof FinishProblem &&
-      error.code === "record-directory-missing"
-    )
-      return undefined;
-    throw error;
+    if (!(error instanceof FinishProblem)) throw error;
+    if (error.code === "record-directory-missing") return undefined;
+    throw new FinishProblem(
+      error.outcome,
+      "prior-record-unavailable",
+      error.next,
+    );
   }
 }
 

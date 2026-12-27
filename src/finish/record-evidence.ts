@@ -22,7 +22,7 @@ import type { FinishIntent, SessionRecord } from "./request.js";
 const maximumControlBytes = 8 * 1024 * 1024;
 
 function recordDirectoryRecovery(relative: string) {
-  return `Leave the paths and nearby copies untouched. Wait for the Owner or authorized storage recovery to restore the original directory at ${relative}. Then inspect and resume the original receipt.`;
+  return `Leave the paths and nearby copies untouched. Have the Owner or authorized storage recovery verify the expected directory at ${relative} and restore it if displaced. Inspect again and resume any matching receipt.`;
 }
 
 export async function recordDirectory(root: string, relative: string) {

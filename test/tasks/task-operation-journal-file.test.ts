@@ -142,7 +142,7 @@ it("persists uncertainty and a returned identity before independent recovery", a
   );
 });
 
-it("reuses a synced source reservation only within its owner and unchanged revision", async (t) => {
+it("reuses a source reservation only within its owner and unchanged revision", async (t) => {
   const f = await fixture(t);
   const { target, sourceOccurrenceId } = f.record.plan;
   assert(sourceOccurrenceId);

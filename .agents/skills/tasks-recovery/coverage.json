@@ -63,7 +63,7 @@
     "test/tasks/research-task-register-store.test.ts": "dc50feb7ace8498eef2dabf92569bc2b919c747d96c9be7b02b98eb46baf5176",
     "test/tasks/task-execution.test.ts": "d4ba63a997b7358761e727de86e4f0d428150ac1b3131d1e5a54d2a917f21296",
     "test/tasks/task-lifecycle-execution.test.ts": "73cf5a6f0081796f79040f7b1d35d1f067290c50722ecec4a187083650b21c4b",
-    "test/tasks/task-operation-journal-file.test.ts": "b7da430c2f398a6d077decec352efd76dadf7e2f5434d85b40c3f67f34236f8a",
+    "test/tasks/task-operation-journal-file.test.ts": "fec693004cbaeb4d4e5dd247f9180326f1ed191b2050e1ef99de0eaf08c7d6ff",
     "test/tasks/task-restore.test.ts": "628e870045d4232fd67722f4acf72960d7cb18cb44e43e60b37ae88a92bdb1b4"
   },
   "sourceBlobs": {

@@ -1688,15 +1688,21 @@ test("Finish startup batches exact Module and Research context through CLI and O
       );
       await writeFile(inputPath, JSON.stringify(input));
       expectRefusal(/successful Finish startup report/u);
-      await writeFile(
-        startupPath,
-        JSON.stringify({
-          ...startup,
-          latestRecord: undefined,
-          observations: [{ code: "prior-record-drift" }],
-        }),
-      );
+      const home = join(root, records);
+      const displaced = join(root, "Displaced records");
+      await rename(home, displaced);
+      await symlink(displaced, home);
+      const linked = await start(selection);
+      await writeFile(startupPath, JSON.stringify(linked));
       expectRefusal(/Prior record.*resolve/u);
+      assert.equal(linked.latestRecord, undefined);
+      assert(
+        linked.observations.some(
+          ({ code }: { code: string }) => code === "prior-record-unavailable",
+        ),
+      );
+      await rm(home);
+      await rename(displaced, home);
       await writeFile(startupPath, JSON.stringify(startup));
 
       const priorPath = join(root, startup.latestRecord.path);

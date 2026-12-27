@@ -5,6 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 
+const resources = new WeakMap<TestContext, AsyncDisposableStack>();
+
+function journalResources(t: TestContext): AsyncDisposableStack {
+  const existing = resources.get(t);
+  if (existing) return existing;
+  const stack = new AsyncDisposableStack();
+  resources.set(t, stack);
+  t.after(() => stack.disposeAsync());
+  return stack;
+}
+
 export async function journalFixture(
   t: TestContext,
   name: string,
@@ -13,7 +24,7 @@ export async function journalFixture(
     join(process.env.AOS_JOURNAL_EVIDENCE_ROOT ?? tmpdir(), `journal-${name}-`),
   );
   if (!process.env.AOS_JOURNAL_EVIDENCE_ROOT)
-    t.after(() => rm(root, { recursive: true, force: true }));
+    journalResources(t).defer(() => rm(root, { recursive: true, force: true }));
   return await realpath(root);
 }
 
@@ -67,11 +78,6 @@ export function journalProcess(
       phaseDeadline = setTimeout(() => expire("phase"), activePhaseLimitMs);
   };
   waitFor("startup");
-  t.after(() => {
-    clearDeadlines();
-    if (child.exitCode === null && child.signalCode === null)
-      child.kill("SIGKILL");
-  });
   child.on("message", (message) => {
     if (typeof message !== "object" || message === null || !("kind" in message))
       return;
@@ -87,13 +93,27 @@ export function journalProcess(
       else waiters.push(waiter);
     }
   });
+  let terminal: Error | undefined;
+  const rejectWaiters = (reason: Error) => {
+    terminal = reason;
+    for (const waiter of waiters.splice(0))
+      waiter.reject(
+        new Error(`Child did not reach ${waiter.kind}`, { cause: reason }),
+      );
+  };
+  const closed = new Promise<void>((resolve) =>
+    child.once("close", () => resolve()),
+  );
   const done = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null;
     stdout: string;
     stderr: string;
   }>((resolve, reject) => {
-    child.on("error", reject);
+    child.on("error", (error) => {
+      rejectWaiters(error);
+      reject(error);
+    });
     child.on("close", async (code, signal) => {
       clearDeadlines();
       const result = { code, signal, stdout, stderr };
@@ -106,17 +126,25 @@ export function journalProcess(
             2,
           ),
         );
-        for (const waiter of waiters.splice(0))
-          waiter.reject(
-            new Error(
-              `Child exited before ${waiter.kind}: ${stderr} ${stdout}`,
-            ),
-          );
+        rejectWaiters(
+          terminal ?? new Error(`Child exited: ${stderr} ${stdout}`),
+        );
         resolve(result);
       } catch (error) {
+        rejectWaiters(
+          error instanceof Error ? error : new Error(String(error)),
+        );
         reject(error);
       }
     });
+  });
+  void done.catch(() => undefined);
+  journalResources(t).defer(async () => {
+    clearDeadlines();
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill("SIGKILL");
+    await closed;
+    await done.catch(() => undefined);
   });
   return {
     child,
@@ -136,8 +164,8 @@ export function journalProcess(
         )
       )
         return;
-      if (child.exitCode !== null || child.signalCode !== null)
-        assert.fail(`Child already exited before ${kind}`);
+      if (terminal)
+        throw new Error(`Child did not reach ${kind}`, { cause: terminal });
       await new Promise<void>((resolve, reject) =>
         waiters.push({ kind, resolve, reject }),
       );

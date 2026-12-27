@@ -31,7 +31,7 @@ export async function checkFormalBindings() {
     if (formal?.kind !== "stateless") {
       if (!(await chartExists(root, skills, formal?.chart)))
         diagnostics.push(`${directory}: important flow statechart missing`);
-      else await checkReachability(formal.chart);
+      else await checkChartStructure(formal.chart);
       if (!modeled || !files.some((file) => file.endsWith(".cfg")))
         diagnostics.push(`${directory}: model or configuration missing`);
       if (
@@ -92,10 +92,13 @@ async function chartExists(root, skills, path) {
   return entry?.isFile() && (await realpath(absolute)) === absolute;
 }
 
-async function checkReachability(path) {
+async function checkChartStructure(path) {
   const source = await readFile(path, "utf8");
   const edges = new Map();
+  const declared = new Set();
   for (const line of source.split("\n")) {
+    const state = /^\s*state\s+(?:"[^"]+"\s+as\s+)?([\w-]+)\s*$/u.exec(line);
+    if (state) declared.add(state[1]);
     if (!line.includes("-->")) continue;
     const match =
       /^\s*(\[\*\]|[\w-]+)\s*-->\s*(\[\*\]|[\w-]+)\s*(?::.*)?$/u.exec(line);
@@ -113,6 +116,9 @@ async function checkReachability(path) {
   for (const state of edges.keys())
     if (!reached.has(state))
       throw new Error(`${path}: unreachable transition from ${state}`);
+  for (const state of declared)
+    if (!reached.has(state))
+      throw new Error(`${path}: unreachable declared state ${state}`);
 }
 
 async function checkFeatureMap(skills, formalSkills) {

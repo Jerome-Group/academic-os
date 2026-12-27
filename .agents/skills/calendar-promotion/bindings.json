@@ -27,16 +27,16 @@
       "sha256": "664f29882cb1d784c9ef91ebe3516b81a292b6ba6ca560cd8baadc2eed2dc058"
     },
     ".agents/skills/calendar-promotion/run.mjs": {
-      "gitBlob": "04c4fdc14edd749585339be49db56f011bdbb344",
-      "sha256": "c32f90bddc3668b91a4afa702360c320ce4b45f4fd6e0f20c859568dfd11d3b5"
+      "gitBlob": "e6e8c7afefdda96edbe1b1c373f2880a164e7415",
+      "sha256": "88205e582764e9f044bb90aeaa4c1a1430142be2eb0222aabbad3179b409591e"
     },
     ".agents/skills/calendar-promotion/view.mjs": {
       "gitBlob": "468e08885f0985be9236ab0495db50eba88cccd8",
       "sha256": "73930a92a9c8ea41059080df5290260562287c9c012c4e9c9b20ad6a3b8d5313"
     },
     "scripts/check-formal-bindings.mjs": {
-      "gitBlob": "8c33d4f2bfafa29eb42bc6f12aaf5be0876c3d39",
-      "sha256": "e9be5e5289c64dba07b33f2b17a7d9a59050ce00be3aaf789846942255cbd59e"
+      "gitBlob": "82bd0d121e826f6c95304cb68238461bf573c844",
+      "sha256": "9e694b8f6a4314fb25beddf5c86cb531fc30e901956d5c0823cc180efdf67d8c"
     },
     "scripts/repository-runtime-controls.test.mjs": {
       "gitBlob": "ba6f7a3bea36c0bc220a028391c372f469bc05e6",
@@ -127,16 +127,16 @@
       "sha256": "0fa900be111f6413219f228b5440cec9ceb61ad9dd5584d8034571cf304f1fdc"
     },
     "test/cli/calendar-promote-cli.test.ts": {
-      "gitBlob": "cce8c54c01c4d802ae4d582699edebd87e4f0532",
-      "sha256": "e66f0871848540fb3fd97fdf8abdeb289c44446b2d1f036f2b5cbf9f07767bbc"
+      "gitBlob": "ce6c53da9932e2424b15d19634445b0342002c41",
+      "sha256": "c6d88d4fb1d51e4aaab71caf86b3e0fe3b043864bed97afcb802c02fb6ac47dc"
     },
     "test/support/fake-calendar-preload.ts": {
-      "gitBlob": "248b88f585efd8c350607da76bfd47a872238f30",
-      "sha256": "60521ac33f62078a2ab8bba47b05687dd865ecf4c938134ec0c08829d946fa32"
+      "gitBlob": "c30fb719e77a47be04a0ba08867442153aa42d1b",
+      "sha256": "92374f6346e53c18e3ee2bb0fc33b009d6d00d3a204e1b12d77940ca40ec1076"
     },
     "test/support/run-cli.ts": {
-      "gitBlob": "859f8c2bb7c7301ad4eb3aad0494ed1bb96a140a",
-      "sha256": "a08e23a808956759f4881002cc64d7edc451fac101cd7c283ba2b5d8fbe261e9"
+      "gitBlob": "281575dc176d35d8d2d925e2a340dba0260a8cb3",
+      "sha256": "21c1ad32d3d20a7052db9f7eeb9b8196f28a6ab6274bc759c8b3750ac68c0fe1"
     },
     "test/tasks/google-user-credentials.test.ts": {
       "gitBlob": "cd1fb06893579f1280d736e33c4272a1c57b0f0d",

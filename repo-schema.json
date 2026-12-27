@@ -125,7 +125,8 @@
           "numbers ordinary Module records, replays exact bytes and appends corrections",
           "publishes a complete Final Review through the existing past-paper reader",
           "Research closeout preserves actual work and exact Task identity on replay",
-          "binds the exact tutorial and issued assignment independently of a Task title"
+          "binds the exact tutorial and issued assignment independently of a Task title",
+          "resumes a record after failed Map dispatch and preserves newer owner edits"
         ],
         "test/skills/finish-attempt.test.ts": [
           "installed attempts replay an interrupted exclusive publication and keep any partial stage hidden",
@@ -625,8 +626,10 @@
         "scripts/test_repository_profile.py": [
           "test_model_readback_requires_exact_run_inventory_verdict_and_log",
           "test_runtime_readback_requires_executed_exact_passing_checks",
+          "test_runtime_registration_warns_only_when_a_direct_title_disappears",
           "test_selection_uses_protected_and_current_source_owners",
           "test_squash_refuses_missing_stale_failed_or_changed_host_evidence",
+          "test_complete_current_report_passes",
           "test_missing_duplicate_and_failed_checks_refuse_success",
           "test_outer_zero_exit_requires_complete_project_report",
           "test_template_source_is_protected_base_or_reviewed_first_adoption_tree",
@@ -911,6 +914,13 @@
         ],
         "test/cli/journal-ownership-cli.test.ts": [
           "module CLI owns continuation through publication and refuses a competing resume without effects"
+        ],
+        "scripts/seed-tlc-toolchain.test.mjs": [
+          "default TLC is the exact offline standalone artifact",
+          "exact override stages bytes without manifest neighbors",
+          "changed TLC bytes refuse before Java starts",
+          "repo-models pins Java temp and disables PerfData on every launch",
+          "Java environment admits selected executable and no implicit injection"
         ]
       }
     },
@@ -1040,7 +1050,8 @@
           "checks journals and historical evidence before accepting changes after a quiet pull"
         ],
         "test/tasks/task-operation-journal-file.test.ts": [
-          "refuses a racing history scan and preserves an unchanged snapshot after an unrelated journal change"
+          "refuses a racing history scan and preserves an unchanged snapshot after an unrelated journal change",
+          "reuses a source reservation only within its owner and unchanged revision"
         ],
         "test/tasks/file-task-recovery-store.test.ts": [
           "a refresh snapshot expires and never substitutes for an operation preimage",

@@ -19,6 +19,11 @@ Check that the losing writer changes nothing, the winning writer reads its
 publication back, and a stopped writer keeps ownership until process death.
 The repeated seed must preserve the published files.
 
+Run `node --test scripts/seed-tlc-toolchain.test.mjs` from a clean committed
+checkout with a Java 21 JDK to check the pinned offline artifact and its
+isolated classpath. The CLI launch checks use a recording executable;
+the classpath isolation check invokes Java.
+
 Run `bin/academic-os repo-models --subsystem seed-ownership --output "$new_output"`.
 Compare [the chart](chart.mmd) with `SeedPublicationBoundary.tla`, `chart.cfg`
 and `seed-chart-view.mjs`. Require `chart-skip-claim.cfg` to break

@@ -10,7 +10,6 @@ interface FakeCalendar {
 
 interface FakeCalendarState {
   ambiguousCreateFailures?: string[];
-  strictOccurrences?: boolean;
   occurrenceEvents?: Record<string, unknown[]>;
   instanceEvents?: Record<string, unknown[]>;
   responsePages?: Record<
@@ -180,57 +179,27 @@ prototype.request = async function (options) {
       options.params as { originalStart?: string } | undefined
     )?.originalStart;
     const events = state.events?.[calendarId] ?? [];
-    const master = events.find(
-      (event) => isRecord(event) && event.id === seriesId,
-    );
     const key = `${calendarId}/${seriesId}/${originalStart ?? "all"}`;
     const page = staticPage(state, key, options.params);
     if (page !== undefined) {
       await writeFile(statePath, `${JSON.stringify(state)}\n`);
       return { data: page };
     }
-    const configured = state.instanceEvents?.[key];
-    if (configured !== undefined) {
-      const actual = events.filter(
-        (event) =>
-          isRecord(event) &&
-          event.recurringEventId === seriesId &&
-          (originalStart === undefined ||
-            pointInstant(event.originalStartTime) ===
-              Date.parse(originalStart)),
-      );
-      await writeFile(statePath, `${JSON.stringify(state)}\n`);
-      return {
-        data: {
-          items: configured.map((event) =>
-            isRecord(event)
-              ? (actual.find(
-                  (candidate) =>
-                    isRecord(candidate) && candidate.id === event.id,
-                ) ?? event)
-              : event,
-          ),
-        },
-      };
-    }
-    if (state.strictOccurrences === true) {
-      await writeFile(statePath, `${JSON.stringify(state)}\n`);
-      return { data: { items: [] } };
-    }
+    const actual = events.filter(
+      (event) =>
+        isRecord(event) &&
+        event.recurringEventId === seriesId &&
+        (originalStart === undefined ||
+          pointInstant(event.originalStartTime) === Date.parse(originalStart)),
+    );
     const items =
-      originalStart === undefined
-        ? events.filter(
-            (event) => isRecord(event) && event.recurringEventId === seriesId,
-          )
-        : events.filter(
-            (event) =>
-              isRecord(event) &&
-              event.recurringEventId === seriesId &&
-              pointInstant(event.originalStartTime) ===
-                Date.parse(originalStart),
-          );
-    if (originalStart !== undefined && items.length === 0 && isRecord(master))
-      items.push(legacyInstance(master, originalStart));
+      state.instanceEvents?.[key]?.map((event) =>
+        isRecord(event)
+          ? (actual.find(
+              (candidate) => isRecord(candidate) && candidate.id === event.id,
+            ) ?? event)
+          : event,
+      ) ?? actual;
     await writeFile(statePath, `${JSON.stringify(state)}\n`);
     return { data: { items } };
   }
@@ -260,25 +229,10 @@ prototype.request = async function (options) {
         candidate.id === eventId,
     );
     if (index < 0) {
-      const configured = Object.values(state.instanceEvents ?? {})
-        .flat()
+      const virtual = Object.entries(state.instanceEvents ?? {})
+        .filter(([key]) => key.startsWith(`${calendarId}/`))
+        .flatMap(([, instances]) => instances)
         .find((event) => isRecord(event) && event.id === eventId);
-      let virtual = configured;
-      if (virtual === undefined && state.strictOccurrences !== true) {
-        const master = events.find(
-          (event) =>
-            isRecord(event) &&
-            typeof event.id === "string" &&
-            eventId.startsWith(`${event.id}-exception-`),
-        );
-        if (isRecord(master) && typeof master.id === "string")
-          virtual = legacyInstance(
-            master,
-            new Date(
-              Number(eventId.slice(`${master.id}-exception-`.length)),
-            ).toISOString(),
-          );
-      }
       if (virtual !== undefined) {
         events.push(virtual);
         index = events.length - 1;
@@ -598,32 +552,6 @@ function pointInstant(point: unknown): number {
             : "",
       )
     : NaN;
-}
-function legacyInstance(
-  master: Record<string, unknown>,
-  originalStart: string,
-): Record<string, unknown> {
-  const value = { ...master };
-  delete value.recurrence;
-  const duration = pointInstant(master.end) - pointInstant(master.start);
-  return {
-    ...value,
-    id: `${master.id}-exception-${Date.parse(originalStart)}`,
-    recurringEventId: master.id,
-    originalStartTime: { dateTime: originalStart },
-    start: {
-      dateTime: originalStart,
-      ...(isRecord(master.start) && typeof master.start.timeZone === "string"
-        ? { timeZone: master.start.timeZone }
-        : {}),
-    },
-    end: {
-      dateTime: new Date(Date.parse(originalStart) + duration).toISOString(),
-      ...(isRecord(master.end) && typeof master.end.timeZone === "string"
-        ? { timeZone: master.end.timeZone }
-        : {}),
-    },
-  };
 }
 function staticPage(
   state: FakeCalendarState,

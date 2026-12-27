@@ -508,14 +508,9 @@ test("configured final study preserves a legacy attempt and reconciles renamed a
     legacy.entry.tasks.map(({ taskId }: { taskId: string }) => taskId),
     ["legacy", "same-id"],
   );
-  assert.equal(
-    (await call("tasks_complete", { task_id: "legacy" }, true)).taskId,
-    "legacy",
-  );
-  assert.equal(
-    (await call("tasks_complete", { task_id: "legacy" }, true)).outcome,
-    "pending",
-  );
+  const completion = await call("tasks_complete", { task_id: "legacy" }, true);
+  assert.equal(completion.taskId, "legacy");
+  assert.equal(completion.outcome, "pending");
 
   const renamed = await inspect("review XX4321 21/22");
   assert.deepEqual(renamed.sources, legacy.sources);

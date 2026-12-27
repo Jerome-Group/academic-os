@@ -7,8 +7,8 @@ import {
 } from "../../src/conformance/validate-curation-register.js";
 import { editionKey } from "../../src/imports/records.js";
 import {
-  recordFindingEvidence,
   recordBehaviorEvidence,
+  recordFindingEvidence,
 } from "../support/rule-evidence.js";
 
 const siteId = sha256("one");
@@ -60,7 +60,7 @@ test("preserves checked history and verifies edition identities, including the l
   const source = old + checkpoint + lines(row);
   const valid = validateCurationRegister(source);
   assert.equal(valid.status, "pass");
-  recordFindingEvidence([valid], "MF-CURATION-001");
+  recordFindingEvidence([valid], "pass", "MF-CURATION-001");
   for (const changed of [
     old,
     checkpoint,

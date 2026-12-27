@@ -36,6 +36,8 @@ with TeX and Poppler. Full verification requires passing TeX assertions, the cur
 See the [verification profile](docs/agents/capabilities.md#verification-profile) for focused checks.
 [Protected PR verification](.agents/skills/verify/features/local-verification.md) runs all subsystem
 checks when the proof schema, shared runners, test helpers or fixtures change.
+Review warnings for stale test names before the build finishes. The runner
+reports failed checks and missing or duplicate passing results by owner.
 
 ## Open a Module
 

@@ -38,7 +38,7 @@ describe("validateTextbookRegister", () => {
     assert.match(seeded.evidence, /records 0 extractions/u);
     assert.equal(recorded.status, "pass");
     assert.match(recorded.evidence, /records 2 extractions of 2 books/u);
-    recordFindingEvidence([seeded, recorded], "MF-TEXTBOOK-003");
+    recordFindingEvidence([seeded, recorded], "pass", "MF-TEXTBOOK-003");
   });
 
   it("reports an absent, unparseable, or shapeless register", () => {

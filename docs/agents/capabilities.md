@@ -10,7 +10,9 @@ provider access or a completed maintenance pass.
 Read the input revisions with `gh pr view "$PR" --json headRefOid,baseRefOid`.
 Use a clean checkout of the reviewed head containing the current protected base.
 
-Run Node 24 or later, Python 3.11 or later, Git and Java 21. Supply the pinned
+Run Node 24 or later, Python 3.11 or later, Git and Java 21. The seed
+ownership checks also require a JDK with `javac --release 21` and `jar`.
+They use `$JAVA_HOME/bin` when set and `PATH` otherwise. Supply the pinned
 offline Gitleaks executable from [scan-commits.sh](../../scripts/scan-commits.sh)
 in `GITLEAKS`, and set `JAVA` to the Java 21 executable when it is outside PATH.
 The repository supplies its pinned TLC artifact. On the Mac mini use the

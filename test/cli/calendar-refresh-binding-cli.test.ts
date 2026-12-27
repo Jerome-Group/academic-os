@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-  mkdtemp,
   mkdir,
-  readFile,
+  mkdtemp,
   readdir,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -42,7 +42,6 @@ afterEach(async () => {
 
 it("rebuilds an earlier horizon and includes unchanged newly covered items", async () => {
   const f = await fixture();
-  const before = await mirror(f);
   const beforeBytes = await readFile(f.mirrorPath, "utf8");
   const september = {
     ...victim,
@@ -63,7 +62,7 @@ it("rebuilds an earlier horizon and includes unchanged newly covered items", asy
     singleEvents: false,
     showDeleted: true,
   });
-  assertFullRead(f, before.syncToken);
+  assertFullRead(f);
   assert.deepEqual(await archives(f), [beforeBytes]);
 });
 
@@ -106,7 +105,7 @@ for (const query of [
       singleEvents: false,
       showDeleted: true,
     });
-    assertFullRead(f, previous.syncToken);
+    assertFullRead(f);
     assert.equal(await readFile(f.proposalsPath, "utf8"), proposal);
     assert.deepEqual(await archives(f), [before]);
   });
@@ -587,10 +586,9 @@ function academicRequests(f: Fixture) {
     /\/(?:new-)?academic\/events$/u.test(url),
   );
 }
-function assertFullRead(f: Fixture, oldToken?: string) {
+function assertFullRead(f: Fixture) {
   const requests = academicRequests(f);
   assert.equal(requests.length, 1);
-  assert.notEqual(requests[0]?.params.syncToken, oldToken ?? "academic-sync");
   assert.deepEqual(requests[0]?.params, {
     singleEvents: false,
     showDeleted: true,

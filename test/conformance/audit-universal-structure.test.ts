@@ -45,7 +45,7 @@ describe("auditUniversalStructure", () => {
         ),
         path,
       );
-      recordFindingEvidence(findings, "MF-AGENTS-002");
+      recordFindingEvidence(findings, "fail", "MF-AGENTS-002");
     }
   });
 
@@ -138,7 +138,7 @@ describe("auditUniversalStructure", () => {
       result.findings.map((finding) => finding.path),
       [...universalPaths.map(([path]) => path), "."],
     );
-    recordFindingEvidence(result.findings, "MF-UNIVERSAL-001");
+    recordFindingEvidence(result.findings, "pass", "MF-UNIVERSAL-001");
   });
 
   it("reports missing paths, wrong kinds, loose root files, and unknown root directories [MF-ROOT-002]", () => {
@@ -222,6 +222,6 @@ describe("auditUniversalStructure", () => {
       assert.notEqual(finding.explanation, "");
       assert.notEqual(finding.applicability, "");
     }
-    recordFindingEvidence(result.findings, "MF-ROOT-002");
+    recordFindingEvidence(result.findings, "fail", "MF-ROOT-002");
   });
 });

@@ -29,7 +29,7 @@ describe("auditLearningWorkspace", () => {
       findings.map(({ path }) => path),
       learningWorkspacePaths.map(([path]) => path),
     );
-    recordFindingEvidence(findings, "MF-LEARNING-001");
+    recordFindingEvidence(findings, "pass", "MF-LEARNING-001");
   });
 
   it("reports a missing activity area, a missing records folder, and a file where a folder belongs", () => {

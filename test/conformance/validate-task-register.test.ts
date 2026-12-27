@@ -32,7 +32,7 @@ describe("validateTaskRegister", () => {
     );
     assert.equal(mirrored.status, "pass");
     assert.match(mirrored.evidence, /mirrors 2 tasks of list MDkxMjM0/u);
-    recordFindingEvidence([seeded, mirrored], "MF-TASKS-001");
+    recordFindingEvidence([seeded, mirrored], "pass", "MF-TASKS-001");
   });
 
   it("retains historical provenance when the source moved to a private library", () => {

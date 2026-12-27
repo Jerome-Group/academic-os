@@ -294,6 +294,8 @@ describe("the served task tools", () => {
 
 it("changes local provenance on the same task without patching unrelated Google fields", async (t) => {
   const fixture = setupFixture(t);
+  const writer = fixture.list.writer;
+  const patch = t.mock.method(writer, "patchTask");
   const before = fixture.list.tasks();
   const result = await call(fixture, "tasks_change", {
     task_id: "mirrored",
@@ -301,6 +303,7 @@ it("changes local provenance on the same task without patching unrelated Google 
   });
   assert.equal(result.failed, false);
   assert.equal((result.report as TaskExecutionReport).taskId, "mirrored");
+  assert.equal(patch.mock.callCount(), 0);
   assert.deepEqual(fixture.list.tasks(), before);
   const refreshed = await call(fixture, "tasks_read_register", {});
   const row = (refreshed.report as TaskRegisterReadReport).tasks.find(

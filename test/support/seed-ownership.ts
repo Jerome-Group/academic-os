@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {
   access,
   mkdir,
-  readFile,
   readdir,
+  readFile,
   rename,
   rm,
   symlink,
@@ -39,8 +39,14 @@ export function seedOwnershipTests(
         await release.promise;
       },
     });
-    await entered.promise;
+    let result: Awaited<typeof owner>;
     try {
+      await Promise.race([
+        entered.promise,
+        owner.then((result) =>
+          assert.fail(`Owner exited before staging: ${JSON.stringify(result)}`),
+        ),
+      ]);
       const directory = join(fixture.stateRoot, "journals", "seeds");
       const path = join(directory, (await readdir(directory))[0] ?? "missing");
       const before = await readFile(path);
@@ -52,8 +58,9 @@ export function seedOwnershipTests(
       assert.deepEqual(await readdir(fixture.parentRoot), mountedBefore);
     } finally {
       release.resolve();
-      await owner;
+      result = await owner;
     }
+    assert.equal(result.outcome, "completed");
     assert.equal((await fixture.run({ resume: true })).outcome, "completed");
   });
   for (const substitution of [

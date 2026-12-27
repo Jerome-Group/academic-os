@@ -26,7 +26,7 @@ afterEach(async () => {
 describe("academic-os calendar promote", () => {
   for (const ambiguous of [false, true]) {
     it(`promotes a public fixed-event Proposal with Google defaults after ${ambiguous ? "a lost" : "a successful"} response and retries once`, async () => {
-      const fixture = await setupFixture();
+      const fixture = await setupCalendarWorkspace();
       const inputPath = join(fixture.inputRoot, "fixed-event.json");
       await writeFile(
         inputPath,
@@ -93,7 +93,7 @@ describe("academic-os calendar promote", () => {
   }
 
   it("promotes one bulk Academic Proposal and retries without duplicates", async () => {
-    const fixture = await setupFixture();
+    const fixture = await setupCalendarWorkspace();
     const inputPath = join(fixture.inputRoot, "academic-timetable.json");
     await writeFile(
       inputPath,
@@ -171,7 +171,7 @@ describe("academic-os calendar promote", () => {
   });
 
   it("accepts Google-normalized defaults and recurrence order", async () => {
-    const fixture = await setupFixture();
+    const fixture = await setupCalendarWorkspace();
     const inputPath = join(fixture.inputRoot, "academic-timetable.json");
     await writeFile(
       inputPath,
@@ -235,7 +235,7 @@ describe("academic-os calendar promote", () => {
     const journalPath = join(fixture.calendarRoot, "promotions.jsonl");
     const firstJournal = await readFile(journalPath, "utf8").catch(
       (error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT")
+        if (error.code === "ENOENT" && error.path === journalPath)
           assert.fail(
             "promotion receipt is missing at the expected journal path",
           );
@@ -832,6 +832,45 @@ describe("academic-os calendar promote", () => {
     }
   });
 
+  it("blocks exception replay when only a different replacement anchor is present", async () => {
+    const fixture = await setupRecurringChangeFixture("this-and-future");
+    await mutateProvider(fixture, (provider) => {
+      const [entry] = Object.entries(provider.instanceEvents ?? {});
+      assert.ok(entry);
+      const [key, [instance]] = entry;
+      assert.ok(instance && typeof instance === "object");
+      const differentAnchor = "2026-09-03T02:00:00.000Z";
+      provider.instanceEvents = {
+        [key.replace(/[^/]+$/u, differentAnchor)]: [
+          {
+            ...instance,
+            originalStartTime: { dateTime: differentAnchor },
+          },
+        ],
+      };
+    });
+
+    const result = await runPromote(fixture, "proposal-recurring", "--json");
+    assert.equal(result.exitCode, 3, JSON.stringify(result));
+    assert.match(
+      JSON.parse(result.stdout).reason,
+      /Provider readback differs from the exact assessed write/u,
+    );
+    const { requests } = await readProvider(fixture);
+    assert.deepEqual(
+      requests
+        .filter(({ url }) => url.endsWith("/instances"))
+        .map(({ params }) => params),
+      [{ originalStart: "2026-08-27T02:00:00.000Z", showDeleted: true }],
+    );
+    assert.deepEqual(
+      requests
+        .filter(({ method }) => method !== "GET")
+        .map(({ method }) => method),
+      ["PATCH", "DELETE", "DELETE", "POST"],
+    );
+  });
+
   it("retries this-and-future after the master was trimmed before replacement creation", async () => {
     const fixture = await setupRecurringChangeFixture("this-and-future");
     const proposal = JSON.parse(
@@ -1167,7 +1206,7 @@ describe("academic-os calendar promote", () => {
 
   for (const rejected of [true, false]) {
     it(`re-previews an admitted create only after a definitive rejection (${rejected})`, async () => {
-      const fixture = await setupFixture();
+      const fixture = await setupCalendarWorkspace();
       const input = await writeBufferedInput(fixture, 5);
       const journal = join(fixture.calendarRoot, "promotions.jsonl");
       const initial = await runCalendarPropose(fixture, input, "--json");
@@ -1301,7 +1340,7 @@ describe("academic-os calendar promote", () => {
   }
 
   it("keeps evicted Calendar approval IDs unusable after re-preview", async () => {
-    const fixture = await setupFixture();
+    const fixture = await setupCalendarWorkspace();
     const input = await writeBufferedInput(fixture, 0);
     const initial = await runCalendarPropose(fixture, input, "--json");
     assert.equal(initial.exitCode, 0, JSON.stringify(initial));
@@ -1337,7 +1376,7 @@ describe("academic-os calendar promote", () => {
   });
 
   it("binds different travel buffers to distinct approvals for one provider event", async () => {
-    const fixture = await setupFixture();
+    const fixture = await setupCalendarWorkspace();
     const inputPath = await writeBufferedInput(fixture, 5);
     const initial = await runCalendarPropose(fixture, inputPath, "--json");
     assert.equal(initial.exitCode, 0, JSON.stringify(initial));
@@ -1377,7 +1416,7 @@ describe("academic-os calendar promote", () => {
   });
 
   it("refuses another Routine publication after only the travel buffer changes", async () => {
-    const fixture = await setupFixture();
+    const fixture = await setupCalendarWorkspace();
     await mutateProvider(fixture, (provider) => {
       const routine = provider.calendars[2];
       assert.ok(routine);
@@ -1760,7 +1799,7 @@ describe("academic-os calendar promote", () => {
       "entire-series",
       "this-and-future",
     ] as const) {
-      const fixture = await setupRecurringChangeFixture(scope);
+      const fixture = await setupRecurringDraft(scope);
       const statePath = join(fixture.calendarRoot, "pending-proposals.json");
       const state = JSON.parse(await readFile(statePath, "utf8"));
       const change = state.proposals[0];
@@ -1939,7 +1978,7 @@ describe("academic-os calendar promote", () => {
   }
 
   it("refuses a future cancellation when the provider accepts but ignores the trim", async () => {
-    const fixture = await setupRecurringChangeFixture("this-and-future");
+    const fixture = await setupRecurringDraft("this-and-future");
     const statePath = join(fixture.calendarRoot, "pending-proposals.json");
     const state = JSON.parse(await readFile(statePath, "utf8"));
     const change = state.proposals[0];
@@ -2014,7 +2053,7 @@ function providerTarget(url: string, eventId: string): string {
   return url;
 }
 
-async function setupFixture(): Promise<Fixture> {
+async function setupCalendarWorkspace(): Promise<Fixture> {
   const root = await mkdtemp(join(tmpdir(), "academic-os-calendar-promote-"));
   temporaryRoots.push(root);
   const driveMount = join(root, "Drive");
@@ -2080,52 +2119,6 @@ async function setupFixture(): Promise<Fixture> {
   }
   const idempotencyKey = `create-${"a".repeat(64)}`;
   const eventId = `a${crypto.createHash("sha256").update(idempotencyKey).digest("hex").slice(0, 31)}`;
-  await writeFile(
-    join(calendarRoot, "pending-proposals.json"),
-    `${JSON.stringify({
-      schemaVersion: 1,
-      proposals: [
-        {
-          id: "proposal-ready",
-          status: "ready",
-          operation: "create",
-          source: { kind: "instruction", reference: "private-request" },
-          itemKind: "fixed-event",
-          target: { calendarRole: "Academic", calendarId: "academic-id" },
-          intendedEvent: {
-            summary: "Topology seminar",
-            visibility: "private",
-            transparency: "opaque",
-            start: {
-              dateTime: "2026-08-20T10:00:00+08:00",
-              timeZone: "Asia/Singapore",
-            },
-            end: {
-              dateTime: "2026-08-20T11:00:00+08:00",
-              timeZone: "Asia/Singapore",
-            },
-          },
-          inheritedDefaults: { calendarColorId: null, reminders: [] },
-          targetCalendarVersion: {
-            calendarId: "academic-id",
-            etag: "academic-version",
-          },
-          idempotencyKey,
-          liveVersions: [],
-          relevantAvailabilityVersion: {
-            digest:
-              "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            interval: {
-              start: "2026-08-20T02:00:00.000Z",
-              end: "2026-08-20T03:00:00.000Z",
-            },
-            checkedCalendarCount: 4,
-          },
-          conflictSummary: { blockers: 0, warnings: 0 },
-        },
-      ],
-    })}\n`,
-  );
   const providerPath = join(root, "provider.json");
   await writeFile(
     providerPath,
@@ -2175,7 +2168,7 @@ async function setupFixture(): Promise<Fixture> {
       },
     })}\n`,
   );
-  const fixture = {
+  return {
     calendarRoot,
     configPath,
     eventId,
@@ -2184,6 +2177,60 @@ async function setupFixture(): Promise<Fixture> {
     providerPath,
     writeCredential,
   };
+}
+
+async function writeCreateDraft({ calendarRoot, idempotencyKey }: Fixture) {
+  await writeFile(
+    join(calendarRoot, "pending-proposals.json"),
+    `${JSON.stringify({
+      schemaVersion: 1,
+      proposals: [
+        {
+          id: "proposal-ready",
+          status: "ready",
+          operation: "create",
+          source: { kind: "instruction", reference: "private-request" },
+          itemKind: "fixed-event",
+          target: { calendarRole: "Academic", calendarId: "academic-id" },
+          intendedEvent: {
+            summary: "Topology seminar",
+            visibility: "private",
+            transparency: "opaque",
+            start: {
+              dateTime: "2026-08-20T10:00:00+08:00",
+              timeZone: "Asia/Singapore",
+            },
+            end: {
+              dateTime: "2026-08-20T11:00:00+08:00",
+              timeZone: "Asia/Singapore",
+            },
+          },
+          inheritedDefaults: { calendarColorId: null, reminders: [] },
+          targetCalendarVersion: {
+            calendarId: "academic-id",
+            etag: "academic-version",
+          },
+          idempotencyKey,
+          liveVersions: [],
+          relevantAvailabilityVersion: {
+            digest:
+              "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            interval: {
+              start: "2026-08-20T02:00:00.000Z",
+              end: "2026-08-20T03:00:00.000Z",
+            },
+            checkedCalendarCount: 4,
+          },
+          conflictSummary: { blockers: 0, warnings: 0 },
+        },
+      ],
+    })}\n`,
+  );
+}
+
+async function setupFixture(): Promise<Fixture> {
+  const fixture = await setupCalendarWorkspace();
+  await writeCreateDraft(fixture);
   await reviewCalendarProposalFixture(fixture);
   return fixture;
 }
@@ -2191,7 +2238,8 @@ async function setupFixture(): Promise<Fixture> {
 async function setupReadbackFixture(
   operation: "create" | "restore",
 ): Promise<Fixture> {
-  const fixture = await setupFixture();
+  const fixture = await setupCalendarWorkspace();
+  await writeCreateDraft(fixture);
   const statePath = join(fixture.calendarRoot, "pending-proposals.json");
   const state = JSON.parse(await readFile(statePath, "utf8"));
   const proposal = state.proposals[0];
@@ -2257,14 +2305,10 @@ async function setupReadbackFixture(
   return fixture;
 }
 
-async function setupChangeFixture(
-  targetRole: "Academic" | "Routine",
-  patch: Record<string, unknown> = targetRole === "Academic"
-    ? { summary: "Updated title" }
-    : {},
+async function seedOwnedEvent(
+  fixture: Fixture,
   eventOverrides: Record<string, unknown> = {},
-): Promise<Fixture> {
-  const fixture = await setupFixture();
+) {
   const event = {
     id: "owned-event",
     etag: "event-version-1",
@@ -2293,6 +2337,21 @@ async function setupChangeFixture(
     { actualCalendarRole: "Academic", access: "owned", event },
   ];
   await writeFile(academicMirrorPath, `${JSON.stringify(academicMirror)}\n`);
+  await mutateProvider(fixture, (provider) => {
+    provider.events["academic-id"] = [event];
+  });
+  return event;
+}
+
+async function setupChangeFixture(
+  targetRole: "Academic" | "Routine",
+  patch: Record<string, unknown> = targetRole === "Academic"
+    ? { summary: "Updated title" }
+    : {},
+  eventOverrides: Record<string, unknown> = {},
+): Promise<Fixture> {
+  const fixture = await setupCalendarWorkspace();
+  const event = await seedOwnedEvent(fixture, eventOverrides);
   await writeFile(
     join(fixture.calendarRoot, "pending-proposals.json"),
     `${JSON.stringify({
@@ -2331,22 +2390,13 @@ async function setupChangeFixture(
       ],
     })}\n`,
   );
-  await mutateProvider(fixture, (provider) => {
-    provider.events["academic-id"] = [event];
-  });
   await reviewCalendarProposalFixture(fixture);
   return fixture;
 }
 
 async function setupCancellationFixture(): Promise<Fixture> {
-  const fixture = await setupChangeFixture("Academic");
-  const mirror = JSON.parse(
-    await readFile(
-      join(fixture.calendarRoot, "mirrors", "academic.json"),
-      "utf8",
-    ),
-  );
-  const event = mirror.items[0].event;
+  const fixture = await setupCalendarWorkspace();
+  const event = await seedOwnedEvent(fixture);
   await writeFile(
     join(fixture.calendarRoot, "pending-proposals.json"),
     `${JSON.stringify({
@@ -2383,7 +2433,7 @@ async function setupCancellationFixture(): Promise<Fixture> {
 }
 
 async function setupEntireSeriesCancellationFixture(): Promise<Fixture> {
-  const fixture = await setupRecurringChangeFixture("entire-series");
+  const fixture = await setupRecurringDraft("entire-series");
   const statePath = join(fixture.calendarRoot, "pending-proposals.json");
   const state = JSON.parse(await readFile(statePath, "utf8"));
   const [proposal] = state.proposals;
@@ -2403,7 +2453,21 @@ async function setupRecurringChangeFixture(
   targetRole: "Academic" | "Routine" = "Academic",
   selectOccurrenceForEntireSeries = false,
 ): Promise<Fixture> {
-  const fixture = await setupFixture();
+  const fixture = await setupRecurringDraft(
+    recurrenceScope,
+    targetRole,
+    selectOccurrenceForEntireSeries,
+  );
+  await reviewCalendarProposalFixture(fixture);
+  return fixture;
+}
+
+async function setupRecurringDraft(
+  recurrenceScope: "this-occurrence" | "entire-series" | "this-and-future",
+  targetRole: "Academic" | "Routine" = "Academic",
+  selectOccurrenceForEntireSeries = false,
+): Promise<Fixture> {
+  const fixture = await setupCalendarWorkspace();
   const master = {
     id: "weekly-class",
     summary: "Weekly class",
@@ -2529,8 +2593,31 @@ async function setupRecurringChangeFixture(
   );
   await mutateProvider(fixture, (provider) => {
     provider.events["academic-id"] = [master, instance, exception];
+    if (recurrenceScope !== "this-and-future") return;
+    const calendarId = targetRole === "Academic" ? "academic-id" : "routine-id";
+    const idempotencyKey = "recurring-this-and-future";
+    const seriesId = `a${crypto.createHash("sha256").update(idempotencyKey).digest("hex").slice(0, 31)}`;
+    const originalStart = "2026-08-27T02:00:00.000Z";
+    provider.instanceEvents = {
+      [`${calendarId}/${seriesId}/${originalStart}`]: [
+        {
+          id: "replacement-future-instance",
+          recurringEventId: seriesId,
+          originalStartTime: { dateTime: originalStart },
+          summary: "Changed this-and-future",
+          description: master.description,
+          start: { dateTime: originalStart, timeZone: "Asia/Singapore" },
+          end: {
+            dateTime: "2026-08-27T03:00:00.000Z",
+            timeZone: "Asia/Singapore",
+          },
+          extendedProperties: {
+            private: { academicOsIdempotencyKey: idempotencyKey },
+          },
+        },
+      ],
+    };
   });
-  await reviewCalendarProposalFixture(fixture);
   return fixture;
 }
 
@@ -2606,6 +2693,7 @@ async function readProvider(fixture: Fixture): Promise<{
   preserveDetachedOnDelete?: boolean;
   calendars: Array<{ etag?: string }>;
   createdEventOverrides?: Record<string, Record<string, unknown>>;
+  instanceEvents?: Record<string, unknown[]>;
   eventReadFailures?: string[];
   eventCreateFailures?: string[];
   rejectCreateOnce?: string;

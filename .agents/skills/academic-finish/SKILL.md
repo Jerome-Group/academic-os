@@ -100,6 +100,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   The mapped runtime tests cover exact paper and tutorial artifact custody,
   legacy identifiers, split-work continuation, and an interrupted attempt
   publication recovered from fresh discovery of its unchanged original.
+  Run the configured inspect reused-name case. The old record resolves to the same
+  edition, the new record keeps its own Task, and missing, duplicate, stale or
+  cross-edition mappings fail. Check that an exact paper resumes the working
+  record alongside a historical appendix but refuses tied independent work.
+  These are runtime guards.
   The numbered-record replay groups exact historical copies, resolves a numeric
   replacement within its work scope, and preserves unrelated original bytes
   and Final Review Task evidence. A mixed-source replay binds the issued paper by

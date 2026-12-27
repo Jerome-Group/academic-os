@@ -75,7 +75,9 @@ active practice boundary across pauses and linked selections.
 
 If the cursor is missing, ambiguous, stale or unavailable, check the numbered Markdown
 in the relevant area's `records/`. Use verified scope, session dates, supersession and
-linked sources or artifacts to find the latest applicable work. Exclude unrelated records from the academic read.
+linked sources or artifacts to find the latest applicable work. For renamed past papers
+resolve original references once using `latestRecord.fileMoves` or the matching basename
+and SHA-256 in `records/file-renames.json`. A different paper can reuse an old name. Exclude unrelated records from the academic read.
 When chronology stays unclear, continue from corroborated work and ask only if a choice
 changes what to teach. Read Task state when the work depends on it.
 Recover the exact Finish receipt and verify the Task before dependent effects.

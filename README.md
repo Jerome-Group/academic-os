@@ -185,6 +185,8 @@ With explicit owner authorization, Finish can
 [retire an exact practice or Final Review Task](skills/finish/references/operations.md#retire-a-final-task)
 or append a correction for an already-completed Task. The record preserves the
 supported study scope. The Task status alone grants no practice or review credit.
+After a paper is renamed, inspect can return the [current file references](docs/module-folder-contract.md#the-teaching-workspace)
+for a historical record even when another edition now uses the old name.
 For exercise sets, include the mapped issued questions and any lecture or textbook
 sources used from the set’s declared units.
 For a selected Module or Research folder, the copied Finish skill builds the

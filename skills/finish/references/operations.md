@@ -19,7 +19,7 @@ When the live controls are already reviewed or startup is unavailable, inspect
 with an exact configured `target` as in the [inspect examples](../SKILL.md#first-configured-call).
 Use [readback](#verify) after a commit. Omit unknown IDs.
 
-Batch the selected procedure, Definition, mapped sources and artifact checks. Match `definitionSha256` to the reviewed Definition. Check `latestRecord.path` and its bytes against `latestRecord.sha256`. Verify scope and sources for `prior-record-legacy`. Use matching mounted records and sources for independent academic work if the cursor cannot be verified.
+Batch the selected procedure, Definition, mapped sources and artifact checks. Match `definitionSha256` to the reviewed Definition. Check `latestRecord.path` and its bytes against `latestRecord.sha256`. Verify scope and sources for `prior-record-legacy`. Apply returned `fileMoves` once per original reference. Keep the old record intact and cite the current path in new work. Use matching mounted records and sources for independent academic work if the cursor cannot be verified.
 
 Read `pending` and `recent` for this activity. Pending receipts span all sessions. Add `sessionId` only for a known session's recent results and scoped record cursor, including mounted corrections. Without a work cursor, the latest record spans the target. The record cursor is independent of receipt pages. Same-day measured work follows its final spell. Page relevant results using `recentOffset`, `pendingOffset` or `taskOffset` and returned counts. For a known Task ID leave `taskOffset` zero. Task count and freshness describe the whole register. An empty filtered result establishes absence only when `tasks.freshness` is `fresh` and the offset is zero.
 

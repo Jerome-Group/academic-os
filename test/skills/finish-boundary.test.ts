@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
+import { sha256 } from "../../src/checksum.js";
 import { parseFinishRequest } from "../../src/finish/request.js";
 import { actualSchema } from "../../src/finish/time.js";
 
@@ -15,7 +24,9 @@ function jsonExamples(markdown: string): unknown[] {
 }
 
 test("the copied Finish skill discovers its references and usable runtime examples", async (t) => {
-  const fixture = await mkdtemp(join(tmpdir(), "finish-skill-copy-"));
+  const fixture = await realpath(
+    await mkdtemp(join(tmpdir(), "finish-skill-copy-")),
+  );
   t.after(() => rm(fixture, { recursive: true, force: true }));
   const installed = join(fixture, "finish");
   await cp("skills/finish", installed, { recursive: true });
@@ -75,10 +86,75 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     );
     return jsonExamples(text).map(parseFinishRequest);
   }
-  const examples = [
-    ...jsonExamples(skill).map(parseFinishRequest),
-    ...(await readRequests("operations.md")),
-  ];
+  const examples = jsonExamples(skill).map(parseFinishRequest);
+  const inspections = examples.filter(
+    (example) => example.action === "inspect",
+  );
+  const operations = await readFile(
+    join(installed, "references", "operations.md"),
+    "utf8",
+  );
+  const reviewed = jsonExamples(operations) as {
+    record: { sources: { file: string }[]; artifacts: { path: string }[] };
+  }[];
+  assert.equal(reviewed.length, inspections.length);
+  for (const [index, input] of reviewed.entries()) {
+    const inspection = inspections[index];
+    assert(inspection?.recordCursor);
+    const { target, recordCursor } = inspection;
+    assert(!("definitionSha256" in target));
+    const research = "researchProject" in target;
+    const root = join(
+      fixture,
+      research ? target.researchProject : target.module,
+    );
+    const definition = research
+      ? "00 Project Admin/10 Project Definition.json"
+      : "00 Module Admin/10 Module Definition.json";
+    const definitionBytes = JSON.stringify(
+      research
+        ? {
+            project: {
+              folder: target.researchProject,
+              key: target.researchProject,
+            },
+          }
+        : { module: { code: target.module } },
+    );
+    for (const path of [
+      definition,
+      ...input.record.sources.map(({ file }) => file),
+      ...input.record.artifacts.map(({ path }) => path),
+    ]) {
+      const destination = join(root, path);
+      await mkdir(dirname(destination), { recursive: true });
+      await writeFile(
+        destination,
+        path === definition ? definitionBytes : path,
+      );
+    }
+    const report = join(fixture, "startup.json");
+    const inputFile = join(fixture, "reviewed.json");
+    await writeFile(
+      report,
+      JSON.stringify({
+        command: "finish",
+        schemaVersion: 1,
+        outcome: "inspected",
+        target,
+        definitionSha256: sha256(definitionBytes),
+        workspace: { cursor: recordCursor },
+      }),
+    );
+    await writeFile(inputFile, JSON.stringify(input));
+    const result = spawnSync(
+      process.execPath,
+      [join(installed, "scripts", "compose.mjs"), root, report, inputFile],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    examples.push(parseFinishRequest(JSON.parse(result.stdout)));
+  }
   const moduleInspect = examples.find(
     (example) => example.action === "inspect" && "module" in example.target,
   );

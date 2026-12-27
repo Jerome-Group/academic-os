@@ -125,7 +125,7 @@ async function fixture(t: TestContext) {
   const cli = (...args: string[]) =>
     spawnSync(process.execPath, [cliPath, "finish", ...args], {
       encoding: "utf8",
-      timeout: 4_000,
+      timeout: args.includes("--request") ? 30_000 : 4_000,
     });
   const cliFile = (file = requestPath) =>
     cli("--config", configPath, "--request", file, "--json");
@@ -1132,6 +1132,10 @@ test("Finish startup batches exact Module and Research context through CLI and O
   const copiedHelper = join(clientRoot, "inspect.mjs");
   await mkdir(clientRoot);
   await copyFile("skills/finish/scripts/inspect.mjs", copiedHelper);
+  await copyFile(
+    "skills/finish/scripts/workspace.mjs",
+    join(clientRoot, "workspace.mjs"),
+  );
   const fromWorkspace = (path: string, cursor: unknown, taskId?: string) =>
     spawnSync(
       process.execPath,
@@ -1173,9 +1177,9 @@ test("Finish startup batches exact Module and Research context through CLI and O
       status: 0,
       report: inspected,
     });
+    const { recordCursor: _cursor, ...unscoped } = request;
     assert.equal(
-      (await f.mcpRequest({ ...request, recordCursor: undefined })).report
-        .failure.code,
+      (await f.mcpRequest(unscoped)).report.failure.code,
       "invalid-arguments",
     );
     assert.equal(
@@ -1223,6 +1227,10 @@ test("Finish startup batches exact Module and Research context through CLI and O
     const readback = await f.mcpRequest(JSON.parse(stale.stdout));
     assert.equal(readback.failed, true);
     assert.deepEqual(readback.report, refused);
+    assert.deepEqual(await f.cliRequest(JSON.parse(stale.stdout)), {
+      status: 2,
+      report: refused,
+    });
 
     await writeFile(clientDefinition, "private-definition-content");
     const malformed = fromWorkspace(selection, exact.recordCursor, taskId);
@@ -1422,5 +1430,263 @@ test("Finish startup batches exact Module and Research context through CLI and O
       JSON.parse(result.content[0].text).failure.code,
       "invalid-arguments",
     );
+  }
+
+  await f.saveModule(source, sourceText);
+  const composeHelper = join(clientRoot, "compose.mjs");
+  await copyFile("skills/finish/scripts/compose.mjs", composeHelper);
+  const startupPath = join(f.root, "startup.json");
+  const inputPath = join(f.root, "reviewed.json");
+  const compose = (root: string) =>
+    spawnSync(process.execPath, [composeHelper, root, startupPath, inputPath], {
+      cwd: clientRoot,
+      encoding: "utf8",
+      timeout: 4_000,
+    });
+  const researchSource = `20 Supervisor Meetings/${meeting}/Sources/Background.md`;
+  const researchUnit = `20 Supervisor Meetings/${meeting}/10 Learning/01 Example`;
+  const researchRegister = "00 Project Admin/30 Task Register.json";
+  const map = "00 Project Admin/40 Research Map.json";
+  const researchArtifacts = [
+    { path: `${researchUnit}/Example.tex`, role: "walkthrough" },
+    {
+      path: `${researchUnit}/Example.pdf`,
+      role: "walkthrough",
+      inspected: true,
+    },
+  ];
+  for (const path of [
+    researchSource,
+    ...researchArtifacts.map(({ path }) => path),
+  ]) {
+    await mkdir(dirname(join(projectRoot, path)), { recursive: true });
+    await writeFile(
+      join(projectRoot, path),
+      path.endsWith(".pdf") ? "%PDF-1.4\n" : sourceText,
+    );
+  }
+  await writeFile(
+    join(projectRoot, "00 Project Admin/20 Source Register.json"),
+    JSON.stringify({
+      sources: [{ id: "example-source", local_file: researchSource }],
+    }),
+  );
+  await writeFile(
+    join(projectRoot, map),
+    JSON.stringify({ threads: [{ key: "example-thread", meeting_work: [] }] }),
+  );
+  await writeFile(
+    join(projectRoot, researchRegister),
+    JSON.stringify({
+      list_id: "research-list",
+      tasks: [
+        {
+          task_id: "research-task",
+          title: "Synthetic meeting",
+          status: "open",
+        },
+      ],
+    }),
+  );
+  const researchWithTask = { ...researchRequest, taskId: "research-task" };
+  const cases = [
+    {
+      root: f.moduleRoot,
+      startup: module,
+      inspect: moduleRequest,
+      kind: "lecture",
+      register: "00 Module Admin/30 Task Register.json",
+      scope: { units: ["01 Example"] },
+      sources: [
+        { file: source, locator: "Section 1", sha256: sha256(sourceText) },
+      ],
+      artifacts: [],
+    },
+    {
+      root: projectRoot,
+      startup: await start(researchWithTask),
+      inspect: researchWithTask,
+      kind: "research-learning",
+      register: researchRegister,
+      scope: { thread: "example-thread", basis: "source" },
+      sources: [
+        {
+          file: researchSource,
+          locator: "Section 1",
+          sourceId: "example-source",
+        },
+      ],
+      artifacts: researchArtifacts,
+    },
+  ];
+  for (const [index, fixture] of cases.entries()) {
+    const { root, startup, inspect: selection } = fixture;
+    const date = index === 0 ? "2026-12-26" : "2026-12-27";
+    const input = {
+      sessionId: `compose-${index}`,
+      activityId: "review-proof",
+      date,
+      kind: fixture.kind,
+      title: "Reviewed proof",
+      evidenceRef: `example:compose-${index}:review-proof:owner-finish`,
+      actual: {
+        kind: "measured",
+        intervals: [
+          {
+            start: `${date}T09:05+08:00`,
+            end: `${date}T09:13+08:00`,
+            timezone: "Asia/Singapore",
+            evidence: { source: "timer", ref: "first" },
+          },
+          {
+            start: `${date}T10:40+08:00`,
+            end: `${date}T10:50+08:00`,
+            timezone: "Asia/Singapore",
+            evidence: { source: "timer", ref: "second" },
+          },
+        ],
+      },
+      record: {
+        scope: fixture.scope,
+        status: "partial",
+        covered: "Reviewed the first implication.",
+        next: "Try the converse.",
+        outstanding: ["The converse is open."],
+        openTask: { listId: startup.tasks.listId, taskId: selection.taskId },
+        sources: fixture.sources,
+        artifacts: fixture.artifacts,
+      },
+    };
+    await writeFile(inputPath, JSON.stringify(input));
+    if ("researchProject" in startup.target) {
+      await writeFile(
+        startupPath,
+        JSON.stringify({
+          ...startup,
+          target: { researchProject: "different-research-project" },
+        }),
+      );
+      const mismatched = compose(root);
+      assert.equal(mismatched.status, 2);
+      assert.equal(mismatched.stdout, "");
+      assert.match(mismatched.stderr, /target and cursor must match/u);
+    }
+    await writeFile(startupPath, JSON.stringify(startup));
+    const result = compose(root);
+    assert.equal(result.status, 0, result.stderr);
+    const request = JSON.parse(result.stdout);
+    assertNoStoragePaths(request, f.root);
+    assert.deepEqual(request.record.scope, {
+      ...input.record.scope,
+      ...selection.recordCursor,
+    });
+    assert.deepEqual(request.record.openTask, input.record.openTask);
+    assert.deepEqual(request.actual, input.actual);
+    assert.equal(request.record.sources[0].sha256, sha256(sourceText));
+    assert.equal(
+      request.record.sources[0].sourceId,
+      index === 0 ? undefined : "example-source",
+    );
+
+    if (index === 0) {
+      const expectRefusal = (pattern: RegExp) => {
+        const refused = compose(root);
+        assert.equal(refused.status, 2, refused.stderr);
+        assert.equal(refused.stdout, "");
+        assert.match(refused.stderr, pattern);
+        assert(!refused.stderr.includes(f.root));
+      };
+      await writeFile(
+        inputPath,
+        JSON.stringify(input).replace(
+          '"status":"partial"',
+          '"status":"complete","status":"partial"',
+        ),
+      );
+      expectRefusal(/Reviewed inputs.*unique keys/u);
+      await writeFile(
+        startupPath,
+        JSON.stringify({ ...startup, workspace: undefined }),
+      );
+      await writeFile(inputPath, JSON.stringify(input));
+      expectRefusal(/successful Finish startup report/u);
+      await writeFile(startupPath, JSON.stringify(startup));
+
+      const priorPath = join(root, startup.latestRecord.path);
+      const priorBytes = await readFile(priorPath);
+      await writeFile(priorPath, "Changed prior record.");
+      expectRefusal(/Prior record.*bytes changed/u);
+      await writeFile(priorPath, priorBytes);
+
+      const definitionPath = join(
+        root,
+        "00 Module Admin/10 Module Definition.json",
+      );
+      const definitionBytes = await readFile(definitionPath);
+      await writeFile(
+        definitionPath,
+        Buffer.concat([definitionBytes, Buffer.from(" ")]),
+      );
+      expectRefusal(/Definition.*bytes changed/u);
+      await writeFile(definitionPath, definitionBytes);
+
+      await f.saveModule(source, "Changed source byte.");
+      expectRefusal(/record\.sources\[0\].*bytes changed/u);
+      await rm(join(root, source));
+      expectRefusal(/record\.sources\[0\].*reopen the ordinary mounted file/u);
+      await symlink(privateSource, join(root, source));
+      expectRefusal(/record\.sources\[0\].*reopen the ordinary mounted file/u);
+      await rm(join(root, source));
+      await f.saveModule(source, sourceText);
+      await writeFile(
+        inputPath,
+        JSON.stringify({
+          ...input,
+          record: {
+            ...input.record,
+            sources: [{ file: "../outside-source.md", locator: "Section 1" }],
+          },
+        }),
+      );
+      expectRefusal(/record\.sources\[0\].*relative to the academic root/u);
+      await writeFile(inputPath, JSON.stringify(input));
+      assert.equal(compose(root).stdout, result.stdout);
+      assert.deepEqual(await readdir(f.stateRoot), []);
+    }
+
+    const registerPath = join(root, fixture.register);
+    const before = sha256(await readFile(registerPath, "utf8"));
+    const bound = fromWorkspace(root, selection.recordCursor, selection.taskId);
+    assert.equal(bound.status, 0, bound.stderr);
+    const applied =
+      index === 0
+        ? (await f.cliRequest(request)).report
+        : (await f.mcpRequest(request)).report;
+    assert.equal(applied.outcome, "applied", JSON.stringify(applied));
+    const replay =
+      index === 0
+        ? (await f.mcpRequest(request)).report
+        : (await f.cliRequest(request)).report;
+    assert.deepEqual(replay.receipt.record, applied.receipt.record);
+    assert.equal(replay.receipt.taskLink, undefined);
+    assert.equal(replay.clock, undefined);
+    const { status, report: after } = await f.cliRequest(
+      JSON.parse(bound.stdout),
+    );
+    assert.equal(status, 0, JSON.stringify(after));
+    assert.equal(after.outcome, "inspected");
+    assert.deepEqual(after.target, startup.target);
+    assert.equal(after.latestRecord.path, applied.receipt.record.path);
+    assert.equal(after.latestRecord.sha256, applied.receipt.record.sha256);
+    assert.equal(after.tasks.entries[0].taskId, selection.taskId);
+    assert.equal(after.tasks.entries[0].status, "open");
+    assert.deepEqual(after.effort.measuredMinutes, 18);
+    assert.equal(sha256(await readFile(registerPath, "utf8")), before);
+    const saved = await readFile(
+      join(root, applied.receipt.record.path),
+      "utf8",
+    );
+    assert.equal(sha256(saved), applied.receipt.record.sha256);
+    assert(saved.includes(JSON.stringify(input.record.openTask)));
   }
 });

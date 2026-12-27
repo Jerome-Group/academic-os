@@ -116,7 +116,10 @@ and flags ambiguous or altered records. Pass `recordCursor` for the exact area a
 For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`
 on the configured CLI to read live controls and the prior record in one call.
 The Finish skill shows how to display those controls while retaining the full
-private CLI result, and gives checked Module and Research commit examples.
+private result. Its copied Node helper uses the startup report and reviewed
+Module or Research inputs to build a commit request for CLI or Operations.
+The routine command uses those inputs directly, fills the selected work cursor
+and hashes the exact cited mounted files.
 Exact stock controls return closeout and filing excerpts, with more sections available as needed.
 Customized controls use the full bounded read.
 Finish can review effort from the authorized current thread's indexed local Codex
@@ -151,8 +154,9 @@ sources used from the set’s declared units.
 For a selected Module or Research folder, the copied Finish skill builds the
 startup inspect request from its local Definition and exact work cursor.
 CLI and Operations match its digest to the configured copy and return the
-canonical target. Reuse that inspect request for readback without reloading
-the controls. Client mount paths stay local.
+canonical target. The [readback command](skills/finish/references/operations.md#verify)
+checks the published record's digest and reuses that bound inspect request
+without reloading the controls. Client mount paths stay local.
 For a single request shape, send `{"action":"schema","for":"commit"}` as the
 Operations tool's `request_json`, or run `academic-os finish --schema --action commit`.
 Omit `--action` for the full draft-7 schema with local references. Use

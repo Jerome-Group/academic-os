@@ -17,7 +17,7 @@ Read MCP JSON text even on `isError` and CLI JSON even on exit 2. Check `outcome
 
 When the live controls are already reviewed or startup is unavailable, inspect
 with an exact configured `target` as in the [inspect examples](../SKILL.md#first-configured-call).
-For readback, repeat the original inspect without requesting the startup controls. Omit unknown IDs.
+Use [readback](#verify) after a commit. Omit unknown IDs.
 
 Batch the selected procedure, Definition, mapped sources and artifact checks. Match `definitionSha256` to the reviewed Definition. Check `latestRecord.path` and its bytes against `latestRecord.sha256`. Verify scope and sources for `prior-record-legacy`. Use matching mounted records and sources for independent academic work if the cursor cannot be verified.
 
@@ -25,26 +25,48 @@ Read `pending` and `recent` for this activity. Pending receipts span all session
 
 ## Commit
 
-Reuse reviewed sources, attempts, outputs and timeline while their bindings stay current. Submit one activity per commit. Reuse the same `sessionId`, `activityId`, effective work date and request on retry. Qualify `evidenceRef` with target, session, activity and the reviewed Owner turn. Retain the original Owner turn separately in reported effort. Copy the helper's matching `actual` unchanged, including separate spells and uncertainty. Omit `plan` when retaining a settled plan. Use the settled plan's digest as `supersedes` for that activity.
+Use the successful startup report and one reviewed input below. Save the input
+as private JSON in `input`. Replace all example values with checked facts.
+The helper supplies the commit action, canonical target, Definition digest,
+work cursor and missing citation hashes. Keep exact verified hashes already
+available, including the attempt receipt. It checks the Definition, prior
+record and citations before sending any request. Keep `commit_request` and
+`commit_report` at fresh private paths, distinct from startup evidence.
 
-Use `record.scope.target` for the exact Module work name or issued final questions path. An assignment also needs `assignmentBrief` bound in sources. For a complete tutorial or exercise set, cite the exact mapped questions with a locator and use the declared units and their relevant supporting sources. For Final Review, use the canonical title, exact issued questions file, the inspected Solutions and Concepts pairs and the paper-specific Task binding from `tasks_final_study`. Keep paper artifacts in the named work folder using the question filename stem with the `_Questions` suffix removed when creating it. Use exact relative paths and digests, with Research Source IDs when applicable. Use `inspected: true` on reviewed PDFs in their TeX/PDF pairs. List missing outputs and unresolved work in `outstanding`. Use `unaided` only for exact unaided evidence.
+```sh
+(
+  umask 077
+  set -C
+  node "$finish_skill/scripts/compose.mjs" "$academic_root" "$report" "$input" > "$commit_request" ||
+    exit "$?"
+  finish_code=0
+  academic-os finish --config "$config" --request "$commit_request" --json > "$commit_report" ||
+    finish_code=$?
+  jq -c '{outcome,failure,error,issue,observations,task,clock,
+          receipt:(.receipt | {sessionId,activityId,digest,phase,record,taskLink})}' \
+    "$commit_report" || exit "$?"
+  exit "$finish_code"
+)
+```
 
-Choose the Task effect from the reviewed scope:
+For Operations, save the JSON text of the startup report, run just the composer
+line, and send the emitted JSON text as `request_json`. Finish validates the
+mounted inputs again. Retain the emitted request and reuse its exact IDs,
+effective work date and intent on retry. Use the configuration and entry
+point that returned startup.
 
-- **Partial or parked record.** Omit `task`. Use `record.openTask: {listId, taskId}` only for an exact open Task verified in the selected mounted register. A title alone does not establish the link. For `record-open-task-unverified`, reconcile the exact Task or correct the unallocated intent without the association.
-- **Complete record.** For an evidenced full Task and authorized completion, set `task: {name: "complete", listId, taskId}`, `status: "complete"` and `outstanding: []`. Omit `record.openTask`. See the [settled plan example](planning.md#close-the-same-planned-activity).
-- **Already completed Task or effort-only tracking.** Use `task: {name: "track", listId, taskId}` with `actual`. Preserve completion and follow [historical effort](effort.md#historical-tasks) for separately scoped past work.
+The inputs below give the routine shape directly. Copy a matching reviewed
+`actual` unchanged, preserving the evidence grade and separate spells. Include
+file locators, exact relative paths, Research Source IDs where applicable, and
+both members of an inspected TeX/PDF pair with `inspected: true` on its PDF.
+Artifact roles are `attempt`, `walkthrough`, `solutions`, `concepts`,
+`feedback`, `notes`, `cheatsheet` and `other`. List omitted required outputs
+and remaining work in `outstanding`. Preserve exact checked academic coverage.
 
 ### Module tutorial
 
-This partial tutorial has one open Task and two measured spells. Substitute
-current reviewed identities, paths and digests.
-
 ```json
 {
-  "action":"commit",
-  "target":{"semester":"Y2S1","module":"EXAMPLE"},
-  "definitionSha256":"0000000000000000000000000000000000000000000000000000000000000000",
   "sessionId":"example-session",
   "activityId":"example-tutorial",
   "date":"2027-01-08",
@@ -56,16 +78,16 @@ current reviewed identities, paths and digests.
     {"start":"2027-01-08T10:00+08:00","end":"2027-01-08T10:18+08:00","timezone":"Asia/Singapore","evidence":{"source":"timer","ref":"example-second-spell"}}
   ]},
   "record":{
-    "scope":{"area":"20 Tutorials","target":"Example tutorial","units":["01 Sets"]},
+    "scope":{"units":["01 Sets"]},
     "status":"partial",
     "openTask":{"listId":"example-list","taskId":"example-task-id"},
     "covered":"Checked the first proof.",
     "next":"Attempt the second proof.",
-    "sources":[{"file":"20 Tutorials/Example tutorial.pdf","locator":"Question 1","sha256":"2222222222222222222222222222222222222222222222222222222222222222"}],
+    "sources":[{"file":"20 Tutorials/Example tutorial.pdf","locator":"Question 1"}],
     "artifacts":[
-      {"path":"70 Learning/20 Tutorials/Example tutorial/Example tutorial_Attempt.pdf","sha256":"3333333333333333333333333333333333333333333333333333333333333333","role":"attempt"},
-      {"path":"70 Learning/20 Tutorials/Example tutorial/Feedback.tex","sha256":"4444444444444444444444444444444444444444444444444444444444444444","role":"feedback"},
-      {"path":"70 Learning/20 Tutorials/Example tutorial/Feedback.pdf","sha256":"5555555555555555555555555555555555555555555555555555555555555555","role":"feedback","inspected":true}
+      {"path":"70 Learning/20 Tutorials/Example tutorial/Example tutorial_Attempt.pdf","role":"attempt"},
+      {"path":"70 Learning/20 Tutorials/Example tutorial/Feedback.tex","role":"feedback"},
+      {"path":"70 Learning/20 Tutorials/Example tutorial/Feedback.pdf","role":"feedback","inspected":true}
     ],
     "outstanding":["The second proof remains open."]
   }
@@ -74,15 +96,11 @@ current reviewed identities, paths and digests.
 
 ### Research session
 
-This partial learning record binds a mapped source and an inspected walkthrough.
-Use the exact existing meeting, area, thread and unit. For exercises use
-`research-exercises` with `20 Exercises`. Copy the matching effort helper output.
+Use `research-exercises` for the `20 Exercises` cursor. Set the reviewed basis
+to `source`, `owner-question`, or `supervisor-assignment`.
 
 ```json
 {
-  "action": "commit",
-  "target": {"researchProject":"example-project"},
-  "definitionSha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "sessionId": "example-session",
   "activityId": "example-learning",
   "date": "2027-01-08",
@@ -94,43 +112,96 @@ Use the exact existing meeting, area, thread and unit. For exercises use
     {"start":"2027-01-08T10:00+08:00","end":"2027-01-08T10:18+08:00","timezone":"Asia/Singapore","evidence":{"source":"timer","ref":"example-second-spell"}}
   ]},
   "record": {
-    "scope": {"area":"10 Learning","meeting":"2027-01-08 Example","thread":"example-thread","unit":"01 Examples","basis":"source"},
+    "scope": {"thread":"example-thread","basis":"source"},
     "status": "partial",
     "openTask": {"listId":"example-list","taskId":"example-task-id"},
     "covered": "Checked the first implication together.",
     "next": "Check the reverse implication.",
     "sources": [
-      {"file":"10 Source Materials/20 Core Sources/example.pdf","locator":"Lemma 2, p. 4","sha256":"2222222222222222222222222222222222222222222222222222222222222222","sourceId":"example-source"}
+      {"file":"10 Source Materials/20 Core Sources/example.pdf","locator":"Lemma 2, p. 4","sourceId":"example-source"}
     ],
     "artifacts": [
-      {"path":"20 Supervisor Meetings/2027-01-08 Example/10 Learning/01 Examples/Walkthrough.tex","sha256":"4444444444444444444444444444444444444444444444444444444444444444","role":"walkthrough"},
-      {"path":"20 Supervisor Meetings/2027-01-08 Example/10 Learning/01 Examples/Walkthrough.pdf","sha256":"5555555555555555555555555555555555555555555555555555555555555555","role":"walkthrough","inspected":true}
+      {"path":"20 Supervisor Meetings/2027-01-08 Example/10 Learning/01 Examples/Walkthrough.tex","role":"walkthrough"},
+      {"path":"20 Supervisor Meetings/2027-01-08 Example/10 Learning/01 Examples/Walkthrough.pdf","role":"walkthrough","inspected":true}
     ],
     "outstanding": ["The reverse implication remains open."]
   }
 }
 ```
 
-For Owner-reported minutes with no supported endpoints, use the effort helper's
-`{"kind":"reported","date":"2027-01-08","timezone":"Asia/Singapore","minutes":25,"ownerTurn":"owner:example-turn"}`
-as `actual`. The minutes stay unplaced.
+### Task effect
+
+Choose the Task effect from the reviewed scope.
+
+- **Partial or parked record.** Omit `task`. Use `record.openTask: {listId, taskId}` only for an exact open Task verified in the selected mounted register. Reuse the exact startup entry and list ID. If the ID was missing or off-page, inspect that ID with the same cursor before committing. A title alone does not establish the link. For `record-open-task-unverified`, reconcile the exact Task or correct the unallocated intent without the association.
+- **Complete record.** For an evidenced full Task and authorized completion, set `task: {name: "complete", listId, taskId}`, `status: "complete"` and `outstanding: []`. Omit `record.openTask`. See the [settled plan example](planning.md#close-the-same-planned-activity).
+- **Already completed Task or effort-only tracking.** Use `task: {name: "track", listId, taskId}` with `actual`. Preserve completion and follow [historical effort](effort.md#historical-tasks) for separately scoped past work.
 
 ## Verify
 
-Read the exact `receipt.record` paths and digests, then reopen the saved bytes. Reuse the returned numbered record. Reinspect the exact Task with the same work cursor and verify status from current provider and register readback when authorized. Keep evidence for each result and pending effect. Mounted records distinguish intervals, unplaced durations and unresolved overlap. Keep raw timer references and provider notes private.
-
-For a CLI transcript, keep full private JSON and project a first read without printing unrelated register and effort histories:
+Use the original bound inspect request and its matching work cursor without
+startup controls. If the Task ID was verified later, add it to a private
+copy of the original request and use that copy as `request`. Keep a fresh
+private `readback` file. The CLI example reopens the exact published record,
+checks its digest and reinspects the activity in one call.
 
 ```sh
-jq -c '{outcome,failure,issue,observations,definitionSha256,latestRecord,page,
-        tasks:(.tasks | {listId,freshness,issue,count,entries}),
-        task,
-        receipt:(.receipt | {sessionId,activityId,digest,phase,record,taskLink}),
-        recent:[.recent[]? | {sessionId,activityId,digest,phase}],
-        pending:[.pending[]? | {sessionId,activityId,digest,phase}]}' "$report"
+(
+  umask 077
+  set -C
+  record_path=$(jq -er '.receipt.record.path' "$commit_report") || exit "$?"
+  record_sha=$(jq -er '.receipt.record.sha256' "$commit_report") || exit "$?"
+  observed=$(shasum -a 256 < "$academic_root/$record_path") || exit "$?"
+  if [ "${observed%% *}" != "$record_sha" ]; then
+    printf '%s\n' 'Published record digest changed. Reconcile the exact receipt and mounted bytes.' >&2
+    exit 2
+  fi
+  finish_code=0
+  academic-os finish --config "$config" --request "$request" --json > "$readback" ||
+    finish_code=$?
+  jq -c '
+    def receipts: map({sessionId,activityId,digest,phase,record,taskLink});
+    {outcome,failure,error,issue,observations,latestRecord,tasks,effort,pendingTaskOperations,
+     recent:(.recent // [] | receipts),pending:(.pending // [] | receipts)}
+  ' "$readback" || exit "$?"
+  exit "$finish_code"
+)
 ```
 
-Open the full pending receipt and native clock details when acting on them. A Task date or local effort record cannot establish the native clock.
+For Operations, verify the published bytes and submit the original bound
+request without `workspace_context`. Inspect both outcomes, the exact receipt,
+artifact bytes, exact Task status and freshness, and pending effects. Read the
+full privately retained receipts when acting on them. Preserve manual edits
+and require native editor readback for Task clock effects.
+
+If a bound readback reports `definition-changed`, first verify the exact
+publication's path and bytes against its receipt and independently account for
+the expected Definition change. Then retry read-only with the canonical
+`target` from the successful startup report and the same exact `recordCursor`
+and verified Task ID. Stop on unexpected drift, ambiguous identity, or
+superseded controls. For all other failed readbacks, reconcile the reported
+failure before any retry. Follow [recovery](recovery.md) when publication is
+pending or no verified record receipt exists.
+
+## Other commit shapes
+
+Without the helper, send the same input with `action: "commit"`, the canonical
+`target`, `definitionSha256`, cursor fields in `record.scope`, and exact
+`sha256` on each citation. Use [schema lookup](#schema-lookup) for fields
+outside the routine shapes.
+
+An assignment needs its exact `assignmentBrief` bound in sources. For a complete
+tutorial or exercise set, cite the mapped questions and declared units'
+supporting sources. For Final Review, use the canonical title, exact issued
+questions file, inspected Solutions and Concepts pairs, and the paper-specific
+Task binding from `tasks_final_study`. Keep artifacts in the named work folder,
+removing the `_Questions` suffix from its filename stem when creating it. Use
+`unaided` only for exact unaided evidence. Omit a retained plan and use its
+settled digest as `supersedes` for that activity.
+
+For exact Owner-reported minutes without supported endpoints, use the effort
+helper's `{"kind":"reported","date":"2027-01-08","timezone":"Asia/Singapore","minutes":25,"ownerTurn":"owner:example-turn"}`
+as `actual`. The minutes stay unplaced.
 
 ## Plan and commit
 

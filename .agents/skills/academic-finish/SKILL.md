@@ -68,6 +68,14 @@ and configured runtime proof do not attest live local journal or editor behavior
   without startup controls. In both cases refuse a
   changed client digest before loading the scoped journal or Tasks. The model
   does not include this read-only startup selection.
+- The copied `compose.mjs` prepares a regular commit from a successful startup
+  and explicitly reviewed record inputs. The same replay publishes and verifies
+  Module and Research records through CLI and Operations, reuses the two measured
+  spells, and preserves the open Task and register bytes. It reinspects the
+  publication through an exact bound request without loading startup controls.
+  The copied routine examples also run through the composer. It checks Definition,
+  prior record and cited digests, with controls for changed, missing and linked
+  files, traversal and duplicate keys. Composition adds no custody transition.
 - `request-schema.ts` derives scoped discovery and safe invalid field paths
   from the checked Finish shape. The CLI and Operations fixture checks
   discovery without configuration, expands the compact full CLI schema to its

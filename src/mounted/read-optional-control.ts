@@ -6,6 +6,8 @@ import { ensureMaterialized } from "./ensure-materialized.js";
 import { isContainedBy } from "./is-contained-by.js";
 import { readNoFollow } from "./read-safe-file.js";
 
+class InvalidControlPath extends OperationalError {}
+
 export async function readOptionalControl(
   root: string,
   relativePath: string,
@@ -20,6 +22,7 @@ export async function readOptionalControl(
     if (path === undefined) return undefined;
     return await readNoFollow(path);
   } catch (error) {
+    if (error instanceof InvalidControlPath) return undefined;
     if (error instanceof OperationalError) throw error;
     if (
       error instanceof Error &&
@@ -47,19 +50,42 @@ export async function findOrdinaryControlFile(
   const components = relativePath.split("/");
   for (const [index, component] of components.entries()) {
     if (component === "" || component === "." || component === "..") {
-      return undefined;
+      throw new InvalidControlPath(
+        "operational-failure",
+        "Control path must be relative to its root.",
+      );
     }
     path = join(path, component);
-    const metadata = await lstat(path);
+    const metadata = await optionalMetadata(path);
+    if (metadata === undefined) return undefined;
     const final = index === components.length - 1;
     if (
       metadata.isSymbolicLink() ||
       (final ? !metadata.isFile() : !metadata.isDirectory())
     ) {
-      return undefined;
+      throw new InvalidControlPath(
+        "operational-failure",
+        final
+          ? `Control must be an ordinary file: ${relativePath}.`
+          : `Control ancestor must be an ordinary directory: ${component}.`,
+      );
     }
     if (checkMaterialized) await ensureMaterialized(path, "entry");
-    if (!isContainedBy(root, await realpath(path))) return undefined;
+    if (!isContainedBy(root, await realpath(path)))
+      throw new InvalidControlPath(
+        "operational-failure",
+        "Control path is outside its root.",
+      );
   }
   return path;
+}
+
+async function optionalMetadata(path: string) {
+  try {
+    return await lstat(path);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return undefined;
+    throw error;
+  }
 }

@@ -1,11 +1,8 @@
-import { lstat } from "node:fs/promises";
-import { join } from "node:path";
 import { sha256 } from "../checksum.js";
 import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import { readResearchProjectProfile } from "../conformance/validate-research-project-definition.js";
 import { readStrictJson } from "../controls/strict-json.js";
 import { OperationalError } from "../operational-error.js";
-import { ensureMaterialized } from "./ensure-materialized.js";
 import { findOrdinaryControlFile } from "./read-optional-control.js";
 import { readBytesNoFollow, readNoFollow } from "./read-safe-file.js";
 
@@ -18,17 +15,6 @@ export async function readResearchProjectAuthority(
   projectRoot: string,
   checkMaterialized = false,
 ): Promise<ResearchProjectAuthority> {
-  const adminPath = join(projectRoot, "00 Project Admin");
-  const admin = await optionalMetadata(adminPath);
-  if (admin !== undefined && !admin.isDirectory()) {
-    throw new OperationalError(
-      "operational-failure",
-      "Research Project Admin must be an ordinary directory.",
-    );
-  }
-
-  if (checkMaterialized && admin !== undefined)
-    await ensureMaterialized(adminPath, "entry");
   const definitionSource = await readResearchProjectControl(
     projectRoot,
     researchProjectControlPaths.definition,
@@ -54,25 +40,12 @@ export async function readResearchProjectControl(
   relativePath: string,
   checkMaterialized = false,
 ): Promise<string | undefined> {
-  const path = join(projectRoot, relativePath);
-  const metadata = await optionalMetadata(path);
-  if (metadata === undefined) return undefined;
-  if (!metadata.isFile()) {
-    throw new OperationalError(
-      "operational-failure",
-      `Research control must be an ordinary file: ${relativePath}.`,
-    );
-  }
-  if (
-    checkMaterialized &&
-    (await findOrdinaryControlFile(projectRoot, relativePath, true)) ===
-      undefined
-  ) {
-    throw new OperationalError(
-      "operational-failure",
-      `Research control must be contained in the project: ${relativePath}.`,
-    );
-  }
+  const path = await findOrdinaryControlFile(
+    projectRoot,
+    relativePath,
+    checkMaterialized,
+  );
+  if (path === undefined) return undefined;
   if (!relativePath.endsWith(".json")) return readNoFollow(path);
   const bytes = await readBytesNoFollow(path);
   const parsed = readStrictJson(bytes, relativePath);
@@ -83,14 +56,4 @@ export async function readResearchProjectControl(
     );
   }
   return bytes.toString("utf8");
-}
-
-async function optionalMetadata(path: string) {
-  try {
-    return await lstat(path);
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return undefined;
-    throw error;
-  }
 }

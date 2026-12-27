@@ -144,6 +144,16 @@ it("reads ordinary optional Research controls and omits absent or linked paths",
   await writeFile(join(foreign, "AGENTS.md"), "Foreign instructions\n");
   await rm(meetingDirectory, { recursive: true });
   await rm(sharedPath);
+  await symlink(foreign, join(projectRoot, "70 Research"));
+  await assert.rejects(
+    readResearchProjectControl(
+      projectRoot,
+      researchProjectControlPaths.claims,
+      true,
+    ),
+    /ordinary directory/u,
+  );
+  await rm(join(projectRoot, "70 Research"));
   await symlink(foreign, meetingDirectory);
   await symlink(join(foreign, "AGENTS.md"), sharedPath);
   const linked = await readResearchProjectControls(projectRoot, [meetingPath]);

@@ -82,6 +82,9 @@ chat lesson's Source Map target in one call.
 It marks exact stock controls as checked and returns local teaching guidance. Read the
 relevant material, attempt and permitted grading sources together. Worked
 solutions in chat quote the complete numbered issued question before the derivation.
+For changed teaching TeX, the [installed artifact verifier](skills/learn/artifacts.md)
+builds isolated PDF candidates and page previews in one batch. Review the math and
+rendering, then publish the inspected PDF bytes beside their sources.
 
 Cheatsheets use one `support/<artifact-id>/manifest.json`. Edit ordinary JSON
 directly. The [cheatsheet helper](skills/cheatsheet/) checks the issued TeX and

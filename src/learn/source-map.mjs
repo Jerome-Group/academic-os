@@ -8,13 +8,14 @@ import { sha256, TextDecoder, TextEncoder, withModule } from "./macos.mjs";
 function matchesStockControl(name, module, bytes, text) {
   const stock = ACADEMIC_OS_STOCK_LESSON_CONTROLS[name];
   if (!stock) return false;
-  const { codeAt, sha256: expected } = stock;
+  const { codeAt, sha256: expected, legacySha256 } = stock;
   if (codeAt === undefined) return sha256(bytes) === expected;
   if (!text.startsWith(module, codeAt)) return false;
   const template = `${text.slice(0, codeAt)}MODULE_CODE${text.slice(codeAt + module.length)}`;
   const encoder = new TextEncoder();
+  const digest = sha256(encoder.encode(template));
   return (
-    sha256(encoder.encode(template)) === expected &&
+    (digest === expected || digest === legacySha256) &&
     encoder.encode(text).equals(bytes)
   );
 }

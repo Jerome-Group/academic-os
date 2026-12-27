@@ -89,15 +89,11 @@ Source IDs, Research-map keys and task IDs never change because a display path c
 
 ## LaTeX
 
-Copy a type from `60 Templates/` into the folder it serves. Compile there with:
-
-```bash
-latexmk -pdf -interaction=nonstopmode -halt-on-error -auxdir=build <file>.tex
-```
-
-The `.tex` and `.pdf` remain together; auxiliary output stays in `build/`. Inspect the rendered PDF
-before reporting it. The shared preamble controls visual style; local divergence is mathematical
-notation or macros only.
+Copy a type from `60 Templates/` into the folder it serves. Use the installed
+`/learn` artifact verifier (`artifacts.md`) for changed trusted TeX using the Research
+root as its workspace. Inspect each rendered PDF and publish the inspected bytes beside
+the TeX. Follow any deliverable-specific verification before release. The shared preamble
+controls visual style. Local divergence is limited to mathematical notation or macros.
 
 ## Settlement and correction
 

@@ -20,6 +20,12 @@ The copied reader must admit a non-semester Definition only with both evidenced 
 Require the missing-exception controls and the configured Task Register refusal.
 These are runtime reader and authority checks.
 
+Drive the copied teaching artifact verifier with the
+[teaching runtime test](../verify/features/teaching.md). Read back prepared PDF,
+text and preview evidence and the reviewed publication. The failed build with
+an existing PDF must refuse publication and preserve those bytes. These are
+runtime checks for artifacts, separate from the inventory model.
+
 Run `bin/academic-os repo-models --subsystem learning-material-availability --output "$new_output"`.
 Compare [the chart](chart.mmd) with `LearningMaterialAvailability.tla`,
 `normal.cfg` and `view.mjs`. The `ignore-partial.cfg` control must violate

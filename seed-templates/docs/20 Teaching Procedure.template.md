@@ -220,18 +220,10 @@ part of the session. Grading alone proves no understanding.
 ### 5. Verify the result
 
 Check every mathematical claim against the selected sources or state its independent derivation.
-Set `teaching_source` to the absolute path of the selected `.tex` in its Teaching workspace, then
-compile that source:
-
-```bash
-latexmk -cd -pdf -auxdir=build "$teaching_source"
-```
-
-The command runs in the source's directory. The PDF remains beside its `.tex`, and the workspace's
-`build/` contains disposable auxiliary output. Inspect the
-rendered pages at a scale proportionate to the change, including equations, glyphs, overflow, and
-page boundaries. When compilation tooling is unavailable, retain the `.tex`, record the missing
-PDF, and park only that output.
+Use the installed `/learn` artifact verifier (`artifacts.md`) for the changed teaching TeX.
+Inspect the candidate PDFs, including equations, glyphs, overflow and page boundaries, at a
+scale proportionate to the change. Publish the inspected PDFs beside their TeX using the
+verification receipt. When tooling is unavailable, retain the TeX and park the affected PDF.
 
 For a solution writeup, compare each rendered question and subpart against the issued page
 before release. Verify the complete statement appears before its solution, figures and tables

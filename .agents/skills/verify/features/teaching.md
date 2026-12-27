@@ -45,6 +45,13 @@ private ledger or adding an invalid cursor candidate outside the exact work. Kee
 original record and artifacts byte-identical. For an unresolved same-day tie, use only
 the still-verified work. Pending effects require independent receipt recovery.
 
+Run `node --test dist/test/skills/teaching-artifacts.test.js` with TeX and
+Poppler while the external scratch launcher is in effect. The copied `/learn`
+artifact verifier must return candidate text, previews, diagnostic logs and PDF
+digests in one batch, then publish the exact reviewed bytes. Require the stale
+PDF, changed input and linked source controls to refuse publication. This
+synthetic journey leaves mathematical and rendered-page review to the reviewer.
+
 For rendered navigation evidence, require the `cheatsheet-navigation` fixture under
 TeX and Poppler. It checks every column start and both normal and continuation
 placement across the two-page specimen.

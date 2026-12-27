@@ -116,7 +116,9 @@ and configured runtime proof do not attest live local journal or editor behavior
   Configured Finish inspect and Operations replay the unbound case. Operations
   also checks that it blocks review completion and mode changes with zero Task
   writes, and that an exact replacement and unrelated papers remain usable.
-  The model abstracts record contents, grouping and numbered allocation.
+  Configured Research resumes past old empty replacement markers and rejects
+  malformed replacement lists. The model abstracts record contents, grouping and
+  numbered allocation.
 
   The configured closeout replay keeps one prepared receipt when the record
   directory disappears or is replaced by a link. It checks untouched history

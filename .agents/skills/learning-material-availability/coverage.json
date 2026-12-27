@@ -33,7 +33,7 @@
     "skills/learn/scripts/verify-artifacts.mjs": "6b53182cda012154c5a725dc728213fea08ac828",
     "test/skills/teaching-artifacts.test.ts": "d47531cc159bcaef45e854a239442c3472124ece",
     "skills/learn/scripts/publish-artifact.py": "84affc33b91f30f3e6ed412af3b6b3fc2879d508",
-    "src/contract/numbered-record-identity.ts": "848a433c4cdd2b38719e32177103c988652eaacd",
+    "src/contract/numbered-record-identity.ts": "e85946d293ffb6e926a05d6d0322b184632378a9",
     "src/learn/prior-work.mjs": "e3eaf30ea7413b150f175611a65c624ff39bde3d",
     "src/contract/final-paper-identity.ts": "09cf28f4e13deb234e164a32e7f73893a21856ba",
     "test/conformance/source-map.test.ts": "d9ece80eead6daf2e3822eb69172c9457c98c647",

@@ -101,7 +101,7 @@ function canonicalFinal(
 }
 
 export function replacementNumbers(value: unknown): string[] | undefined {
-  if (value === undefined) return [];
+  if (value === undefined || value === null || value === "none") return [];
   const numbers = Array.isArray(value) ? value : [value];
   if (
     !numbers.every(

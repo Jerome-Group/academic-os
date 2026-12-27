@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 export const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
 const maxBytes = 64 * 1024 * 1024;
 const maxTurns = 64;
-const readFlags =
+export const readFlags =
   constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
 
 function requireLocal(condition) {
@@ -25,7 +25,7 @@ function requireOwnedDirectory(path) {
   );
 }
 
-function ownedFile(path) {
+export function ownedFile(path) {
   const file = lstatSync(path, { bigint: true });
   requireLocal(
     file.isFile() &&
@@ -92,7 +92,7 @@ function indexedRollout(home, threadId) {
   });
 }
 
-function sameFile(a, b) {
+export function sameFile(a, b) {
   return (
     a.dev === b.dev &&
     a.ino === b.ino &&

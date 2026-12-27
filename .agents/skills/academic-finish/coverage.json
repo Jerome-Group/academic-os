@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceHashes": {
     ".agents/skills/academic-finish/Finish.tla": "e722809d1a40831e1db67bc862c336cc2a79b18c63d7ec392d2bfc2dcfeb9ffa",
-    ".agents/skills/academic-finish/SKILL.md": "fb395b8290fcd01454e8c005310866a5ff87d6b4203372cd8b4399b8500b3034",
+    ".agents/skills/academic-finish/SKILL.md": "e667785748361d31900e65a459e415757d1189b93bb8292bf8d856dba5e854fc",
     ".agents/skills/academic-finish/accept-unconfirmed-create.cfg": "3b1b91d55c19186a5c51412e51ce8102ebf9e7f17f05cb9b30de3f95b12c2eb3",
     ".agents/skills/academic-finish/chart.mmd": "91586f184c68c0e15d20bfcbd33d21876aba1d96ffb405c3fc5a6a0f87f51e75",
     ".agents/skills/academic-finish/date-only.cfg": "bcb38f1456a2007655b43f481e3cdbfd23307d70a3eb537c3eaf02126f7c22e5",
@@ -26,9 +26,10 @@
     "skills/finish/scripts/attempt.mjs": "6fad91a3cdbf2c0c42cae2f564e8dc9c89d06d63113ce9752140b1891af938e5",
     "skills/finish/scripts/compose.mjs": "24ff4146a8c3ed8016b8225e44b1c273430175b15ce911f984fbfea7400ef8ff",
     "skills/finish/scripts/effort.mjs": "000de023a3dcd8c8b60007d89826218fe045f27ad0e8c8958633bd7db8524487",
-    "skills/finish/scripts/history.mjs": "b531a6462864633f8f91a93f5acb09b1fb0b4dfc65ca1e48409782b4ef9bde46",
+    "skills/finish/scripts/history-projection.mjs": "4440b58c6020545c3b3e6a680e211bd2ec2d4dc82f31bdfbc52a82532dee4c14",
+    "skills/finish/scripts/history.mjs": "3531ac01c8cd61fc4dad884ebfe7572b85e287e437cb6145cd5a554286c9a2de",
     "skills/finish/scripts/inspect.mjs": "2685fb172455ae1c8d5fa41f6acd35e6b684e13964f2d7f47b25950f34b1b1ea",
-    "skills/finish/scripts/local-effort.mjs": "35974d1c2c116fbac0ed12d5b1173dd12b6754d630876d97ecd6e20ab7f8ef03",
+    "skills/finish/scripts/local-effort.mjs": "fe575504c4618638ba41abefb2fb130766bb9a84f18a926d6469451a5a98f581",
     "skills/finish/scripts/place.mjs": "86eda25ff9e21a8c3489d1ed3337bd8ddd51cbed37bf9a0fed850811ace07d29",
     "skills/finish/scripts/workspace.mjs": "e39cfd04a497a2ad40cd295e96f62a3d7081d3025e1745d6b787b2487838d325",
     "src/cohort/plan-cohort-audit.ts": "005b34d61894b7d4f954110c9d243574af9292aea9cf3aedc66da11e2490af53",
@@ -83,7 +84,7 @@
     "test/operations/finish-tool.test.ts": "125c6694d4ce6959f7eecb4a6422740df808854fb4521aacae0067f45ef62e61",
     "test/skills/finish-attempt.test.ts": "95e4295a30374397f6164e52d26e6825d093adf1a11627a5b9476743c8f05720",
     "test/skills/finish-boundary.test.ts": "86832cefe931c93086c9d0826fd97c3e50c1dfdcd4aacc70bb2f0bdcd3c75520",
-    "test/skills/finish-local-effort.test.ts": "201115d75d1d35e66d6ea0046121c2251fb8ba2ed5af4fde3063a539badfc694",
+    "test/skills/finish-local-effort.test.ts": "52e65dbb6007aa5c38bf52c528965a9d94f7d0ceef7f8fbaec0f667a6d979284",
     "test/skills/finish-placement.test.ts": "e7f89de2af60b7b7650535b7f70b53817ca4f536307973d912d007ccbebf3bc8",
     "test/tasks/task-execution.test.ts": "d4ba63a997b7358761e727de86e4f0d428150ac1b3131d1e5a54d2a917f21296"
   }

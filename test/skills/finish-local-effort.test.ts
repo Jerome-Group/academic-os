@@ -515,6 +515,7 @@ test("installed history separates archive state, unavailable files and backgroun
           source: "exec",
           archived: false,
           folder: "unavailable",
+          projection: "unavailable",
         },
       ],
     },
@@ -535,4 +536,309 @@ test("installed history separates archive state, unavailable files and backgroun
   assert.equal(broad.status, 1);
   assert.equal(broad.stdout, "");
   assert.deepEqual(await readFile(database), before);
+});
+
+async function projectionFixture(
+  t: TestContext,
+  collation: "BINARY" | "RTRIM" = "BINARY",
+) {
+  const { database, home, rollout, history } = await fixture(t, "available");
+  const scope = "Modules/Research/Discrete Shifts";
+  const root = join(home, "historical drive alias", scope);
+  const cwd = join(root, "proofs");
+  const archive = join(home, "archived_sessions", basename(rollout));
+  const path = join(home, "thread_history_1.sqlite");
+  await mkdir(dirname(archive));
+  const state = new DatabaseSync(database);
+  state.exec(`PRAGMA journal_mode = WAL;
+    ALTER TABLE threads ADD COLUMN cwd TEXT;
+    ALTER TABLE threads ADD COLUMN archived INTEGER DEFAULT 1;
+    ALTER TABLE threads ADD COLUMN source TEXT DEFAULT 'vscode';
+    ALTER TABLE threads ADD COLUMN agent_path TEXT;
+    ALTER TABLE threads ADD COLUMN thread_source TEXT DEFAULT 'user';
+    ALTER TABLE threads ADD COLUMN attached_thread_parent_id TEXT;`);
+  state
+    .prepare("UPDATE threads SET cwd = ?, rollout_path = ?")
+    .run(cwd, archive);
+  state.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  t.after(() => state.close());
+  const db = new DatabaseSync(path);
+  db.exec(`PRAGMA journal_mode = WAL;
+    CREATE TABLE thread_items (
+      thread_id TEXT COLLATE ${collation} NOT NULL, turn_id TEXT NOT NULL, item_id TEXT NOT NULL,
+      rollout_ordinal INTEGER NOT NULL, item_json TEXT NOT NULL, item_type TEXT NOT NULL,
+      PRIMARY KEY (thread_id, turn_id, item_id)
+    );
+    CREATE UNIQUE INDEX idx_thread_items_page ON thread_items(thread_id, rollout_ordinal);`);
+  function add(ordinal: number, kind: string, body: object, id = threadId) {
+    const itemId = `message-${ordinal}`;
+    db.prepare("INSERT INTO thread_items VALUES (?, ?, ?, ?, ?, ?)").run(
+      id,
+      turnId(1),
+      itemId,
+      ordinal,
+      JSON.stringify({ type: kind, id: itemId, ...body }),
+      kind,
+    );
+  }
+  const learner = (ordinal: number, text: string, id?: string) =>
+    add(
+      ordinal,
+      "userMessage",
+      {
+        clientId: "composer",
+        content: [
+          {
+            type: "text",
+            text,
+            text_elements: [{ source: "private annotation" }],
+          },
+          { type: "localImage", path: "private attachment" },
+        ],
+      },
+      id,
+    );
+  function recover(...extra: string[]) {
+    return history(["--recover", scope, root, threadId, ...extra]);
+  }
+  return {
+    database,
+    state,
+    home,
+    history,
+    scope,
+    root,
+    archive,
+    path,
+    db,
+    add,
+    learner,
+    recover,
+  };
+}
+
+test("installed history recovers bounded ordered text from a missing archived projection", async (t) => {
+  const { database, home, history, scope, path, db, add, learner, recover } =
+    await projectionFixture(t);
+  learner(1, "Begin audit");
+  add(2, "reasoning", { text: "private reasoning" });
+  add(3, "mcpToolCall", { text: "private tool output" });
+  add(4, "agentMessage", {
+    phase: "commentary",
+    text: "First response",
+    delivery: null,
+    memoryCitation: { source: "private memory" },
+  });
+  add(5, "agentMessage", {
+    type: "reasoning",
+    phase: "commentary",
+    text: "private forged type",
+    delivery: null,
+  });
+  add(6, "agentMessage", {
+    phase: "final_answer",
+    text: "private delegated delivery",
+    delivery: { from: "delegate" },
+  });
+  learner(7, "private different thread", turnId(8));
+  for (let ordinal = 8; ordinal < 29; ordinal += 1) {
+    learner(ordinal, `Follow-up ${ordinal}`);
+  }
+  add(29, "agentMessage", {
+    phase: "final_answer",
+    text: "Complete",
+    delivery: null,
+  });
+  learner(30, "private oversized".repeat(65_536 / 4));
+  db.close();
+
+  const names = (await readdir(home)).sort();
+  const before = await Promise.all([readFile(path), readFile(database)]);
+  const metadata = history([scope]);
+  assert.equal(metadata.status, 0, metadata.stderr);
+  assert.deepEqual(JSON.parse(metadata.stdout)[0].matches, [
+    {
+      id: threadId,
+      source: "vscode",
+      archived: true,
+      folder: "unavailable",
+      projection: "present",
+    },
+  ]);
+  assert.doesNotMatch(
+    metadata.stdout,
+    /Begin audit|First response|message|private/u,
+  );
+
+  const stateSidecars = [`${database}-wal`, `${database}-shm`];
+  const stateBefore = await Promise.all(
+    stateSidecars.map((file) => readFile(file)),
+  );
+  const first = recover();
+  assert.equal(first.status, 0, first.stderr);
+  const page = JSON.parse(first.stdout);
+  assert.equal(page.evidence, "projection-only");
+  assert.equal(page.projection, "present");
+  assert.equal(page.archived, true);
+  assert.equal(page.nextAfter, 23);
+  assert.equal(page.omittedItems, 2);
+  assert.deepEqual(page.messages.slice(0, 2), [
+    { ordinal: 1, role: "user", text: "Begin audit", omittedParts: 1 },
+    {
+      ordinal: 4,
+      role: "assistant",
+      phase: "commentary",
+      text: "First response",
+    },
+  ]);
+  const second = recover(String(page.nextAfter));
+  assert.equal(second.status, 0, second.stderr);
+  const tail = JSON.parse(second.stdout);
+  assert.equal(tail.nextAfter, null);
+  assert.equal(tail.omittedItems, 1);
+  assert.deepEqual(tail.messages.at(-1), {
+    ordinal: 29,
+    role: "assistant",
+    phase: "final_answer",
+    text: "Complete",
+  });
+  assert.deepEqual(
+    [...page.messages, ...tail.messages].map(({ ordinal }) => ordinal),
+    [1, 4, ...Array.from({ length: 22 }, (_, index) => index + 8)],
+  );
+  assert.doesNotMatch(
+    first.stdout + second.stdout,
+    /private|started_at|turn_id/u,
+  );
+  assert.deepEqual((await readdir(home)).sort(), names);
+  assert.deepEqual(
+    await Promise.all([readFile(path), readFile(database)]),
+    before,
+  );
+  assert.deepEqual(
+    await Promise.all(stateSidecars.map((file) => readFile(file))),
+    stateBefore,
+  );
+});
+
+test("installed history refuses projection for wrong, linked, delegated or available targets", async (t) => {
+  const { state, home, history, scope, root, archive, db, learner, recover } =
+    await projectionFixture(t);
+  learner(1, "private projected text");
+  db.close();
+  function refused(result = recover()) {
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.doesNotMatch(result.stderr, /private|\.sqlite/u);
+  }
+  refused(
+    history([
+      "--recover",
+      scope,
+      join(home, "unrelated copy", scope),
+      threadId,
+    ]),
+  );
+  refused(history(["--recover", scope, root, turnId(2)]));
+  refused(history(["--recover", scope, root, threadId, scope]));
+  refused(recover("Infinity"));
+  await mkdir(dirname(root), { recursive: true });
+  await mkdir(join(home, "other"), { recursive: true });
+  await symlink(join(home, "other"), root);
+  refused();
+  await rm(root);
+  for (const [update, value] of [
+    ["agent_path", "/root/delegate"],
+    ["source", '{"subagent":{"thread_spawn":{}}}'],
+    ["source", "exec"],
+    ["thread_source", "background"],
+    ["attached_thread_parent_id", turnId(4)],
+    ["cwd", join(`${root} copied`, "proofs")],
+  ] as const) {
+    const reset = state
+      .prepare(`SELECT ${update} AS value FROM threads`)
+      .get()?.value;
+    state.prepare(`UPDATE threads SET ${update} = ?`).run(value);
+    state.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    refused();
+    state.prepare(`UPDATE threads SET ${update} = ?`).run(reset ?? null);
+  }
+  state.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  await writeFile(archive, "private real archive");
+  refused();
+  const observed = history([scope]);
+  assert.equal(observed.status, 0, observed.stderr);
+  assert.deepEqual(JSON.parse(observed.stdout)[0].matches, [
+    {
+      id: threadId,
+      source: "vscode",
+      archived: true,
+      folder: "archived_sessions",
+      compressed: false,
+    },
+  ]);
+  await rename(archive, `${archive}.moved`);
+  await symlink(`${archive}.moved`, archive);
+  refused();
+});
+
+test("installed history distinguishes absent projected text from storage and schema gaps", async (t) => {
+  const { home, state, history, scope, path, db, add, recover } =
+    await projectionFixture(t);
+  add(1, "reasoning", { text: "private reasoning" });
+  function refused() {
+    const result = recover();
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /History projection unavailable/u);
+  }
+  function status() {
+    const result = history([scope]);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout)[0].matches[0].projection;
+  }
+  assert.equal(status(), "unavailable");
+  db.close();
+  assert.equal(status(), "absent");
+  assert.deepEqual(JSON.parse(recover().stdout).messages, []);
+  state.exec("UPDATE threads SET archived = 0");
+  refused();
+  state.exec(
+    "UPDATE threads SET archived = 1; PRAGMA wal_checkpoint(TRUNCATE)",
+  );
+  await rename(path, `${path}.moved`);
+  await symlink(`${path}.moved`, path);
+  assert.equal(status(), "unavailable");
+  refused();
+  await rm(path);
+  await rename(`${path}.moved`, path);
+  const before = await readFile(path);
+  await writeFile(`${path}-journal`, "hot rollback");
+  assert.equal(status(), "unavailable");
+  assert.deepEqual(await readFile(path), before);
+  await rm(`${path}-journal`);
+  const unknown = new DatabaseSync(path);
+  unknown.exec("DROP INDEX idx_thread_items_page");
+  unknown.close();
+  assert.equal(status(), "unavailable");
+  refused();
+  assert.ok(!(await readdir(home)).includes(`${basename(path)}-wal`));
+});
+
+test("installed history refuses a projection index that conflates different thread IDs", async (t) => {
+  const { db, learner, history, scope, recover } = await projectionFixture(
+    t,
+    "RTRIM",
+  );
+  learner(1, "Adjacent thread", `${threadId} `);
+  db.close();
+  const inventory = history([scope]);
+  assert.equal(inventory.status, 0, inventory.stderr);
+  assert.equal(
+    JSON.parse(inventory.stdout)[0].matches[0].projection,
+    "unavailable",
+  );
+  const page = recover();
+  assert.equal(page.status, 1);
+  assert.equal(page.stdout, "");
 });

@@ -152,6 +152,7 @@ describe("auditModule governed content", () => {
     );
     recordFindingEvidence(
       findings,
+      "fail",
       "MF-ADMIN-001",
       "MF-NAMING-001",
       "MF-ASSESSMENTS-001",
@@ -200,7 +201,7 @@ describe("auditModule governed content", () => {
 
     assert.equal(result.outcome, "conformant");
     assert.ok(result.findings.every(({ status }) => status === "pass"));
-    recordFindingEvidence(result.findings, "MF-OPEN-001");
+    recordFindingEvidence(result.findings, "pass", "MF-OPEN-001");
   });
 
   it("uses declared module-specific tutorial groups without opening deeper structure", () => {
@@ -267,7 +268,7 @@ describe("auditModule governed content", () => {
       findings[0]?.evidence ?? "",
       /does not match MH2100_<Key>_<Division>_<NN>_<Title>\.pdf/u,
     );
-    recordFindingEvidence(findings, "MF-TEXTBOOK-004");
+    recordFindingEvidence(findings, "fail", "MF-TEXTBOOK-004");
   });
 
   it("leaves the chapter home to MF-TEXTBOOK-004 rather than reading it twice", () => {
@@ -321,7 +322,7 @@ describe("auditModule governed content", () => {
         "90 Resources/00 Unclassified/MH2100_01.pdf",
       ],
     );
-    recordFindingEvidence(findings, "MF-NAMING-002");
+    recordFindingEvidence(findings, "fail", "MF-NAMING-002");
   });
 
   it("preserves semantic filename tokens and scopes support ownership [MF-NAMING-002]", () => {
@@ -396,7 +397,7 @@ describe("auditModule governed content", () => {
       findings.map(({ path }) => path),
       ["40 Projects and Labs/Orphan/build", "build"],
     );
-    recordFindingEvidence(findings, "MF-LATEX-001");
+    recordFindingEvidence(findings, "fail", "MF-LATEX-001");
   });
 
   it("returns findings only and does not mutate the inventory", () => {

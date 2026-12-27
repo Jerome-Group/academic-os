@@ -11,11 +11,18 @@ external launcher and a fresh absolute private path outside the checkout.
 ```
 
 Read `report.json` and its named evidence at the retained paths. Check the head, base,
-tree, protected template check, and expected outcomes. Schema, shared runner, test helper
-and fixture changes require all formal owners. If `host_runtime_required`
-lists cases, run the same command with `--host-runtime` and a separate output path.
+tree, protected template check, and expected outcomes.
+Schema, shared runner, test helper and fixture changes require all formal owners.
+If `host_runtime_required` lists cases, run the same command with `--host-runtime`
+and a separate output path.
 Match every required host case to its log. The host-only invocation supplies runtime
 evidence and skips TLC.
+
+If verification warns that a direct test title disappeared, review the file
+and its named case in `repo-schema.json`. This advisory checks only literal
+titles removed from a modified Node test file. Runtime logs remain decisive.
+Failure reports identify the owner and any registered cases without exactly
+one passing result.
 
 ## Protected delivery
 

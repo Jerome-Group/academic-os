@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise proof selection and fail-closed Academic OS evidence readback."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import errno
 import hashlib
 import io
@@ -116,8 +116,12 @@ class EvidenceTests(unittest.TestCase):
             failed = self.root / "failed"
             failed.mkdir()
             (failed / "tmp").mkdir()
-            with self.assertRaisesRegex(ValueError, "did not pass its required check"):
+            diagnostics = io.StringIO()
+            with redirect_stderr(diagnostics), self.assertRaisesRegex(
+                ValueError, "did not pass its required check"
+            ):
                 gate["run_runtime"](runtime, self.coordinates, self.root, failed, failed / "tmp", os.environ, [])
+            self.assertIn("'test_rejects_changed_revision' has 0 exact passing results", diagnostics.getvalue())
             transcript = (failed / "runtime-revision-property.log").read_text()
             self.assertIn("test_rejects_changed_revision", transcript)
             self.assertIn("AssertionError: True is not false", transcript)
@@ -155,6 +159,12 @@ class EvidenceTests(unittest.TestCase):
         self.write(formal["chart"], "stateDiagram-v2\n  [*] --> Observe\n  Observe --> Settled\n")
         subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
                        capture_output=True, text=True, check=True, timeout=30)
+        self.write(formal["chart"],
+                   "stateDiagram-v2\n  state \"Isolated\" as Orphan\n  [*] --> Observe\n  Observe --> Settled\n")
+        broken = subprocess.run(["node", str(BINDING_CHECK)], cwd=self.root,
+                                capture_output=True, text=True, timeout=30)
+        self.assertNotEqual(broken.returncode, 0)
+        self.assertIn("unreachable declared state Orphan", broken.stderr)
 
     def test_model_readback_requires_exact_run_inventory_verdict_and_log(self):
         case = {"model": "Model.tla", "config": "broken.cfg", "expected": "Denied"}
@@ -178,10 +188,32 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(variant=variant), self.assertRaises(ValueError):
                 self.write("results.json", variant)
                 validate(self.root, self.coordinates, {"owner": [case]})
-        self.write("results.json", receipt)
         self.write(path.name, "Error: Invariant DifferentRule is violated.\n")
+        self.write("results.json", {**receipt, "checks": {"owner": [{**result, **self.ledger(path)}]}})
         with self.assertRaisesRegex(ValueError, "expected model result"):
             validate(self.root, self.coordinates, {"owner": [case]})
+
+    def test_runtime_registration_warns_only_when_a_direct_title_disappears(self):
+        file = "cases.test.mjs"
+        python = "test_cases.py"
+        retired = "old case (literal)"
+        plan = {"node": {file: [retired, "generated case"]}, "python": {python: ["test_old"]}}
+        self.write(file, 'it("new case", () => {});\nit(`generated ${kind}`, () => {});\n')
+
+        def git(*args):
+            if args[0] == "diff":
+                return f"{file}\0{python}\0"
+            self.assertEqual(args, ("show", f"base:{file}"))
+            return f'it(\n  "{retired}", () => {{}});\nit(`generated ${{kind}}`, () => {{}});'
+
+        warnings = gate["runtime_registration_warnings"]
+        with patch.dict(warnings.__globals__, {"ROOT": self.root, "git": git}):
+            self.assertEqual(warnings(plan, "base"), [
+                f"node: {file}: direct title {retired!r} disappeared since the base, "
+                "but repo-schema.json still selects it. Review the registration."
+            ])
+            self.write(file, f"it('{retired}', () => {{}});")
+            self.assertEqual(warnings(plan, "base"), [])
 
     def test_runtime_readback_requires_executed_exact_passing_checks(self):
         files = {"test/owner.test.ts": ["positive", "required refusal"]}
@@ -202,11 +234,15 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(variant=variant), self.assertRaises(ValueError):
                 self.write("runtime.log", variant)
                 validate(ledger, self.coordinates, {"owner": files})
-        self.write("runtime.log", receipt)
+        path.write_bytes(b"ok 1 - positive\nok 2 - required refusal\n\xff")
+        self.write("runtime.log", {**receipt, "checks": {"owner": {**result, **self.ledger(path)}}})
+        with self.assertRaisesRegex(ValueError, "did not pass"):
+            validate(ledger, self.coordinates, {"owner": files})
         for transcript in (
             "ok 1 - positive\nok 2 - required refusal # SKIP bad fixture\n",
             "ok 1 - positive\n",
             "ok 1 - positive\nok 2 - required refusal # TODO\n",
+            "ok 1 - positive\nok 2 - required refusal\nok 3 - required refusal\n",
             "    ok 1 - positive\n    ok 2 - required refusal\nnot ok 1 - suite teardown\n# fail 0\n",
         ):
             self.write(path.name, transcript)
@@ -259,8 +295,14 @@ class Owner(unittest.TestCase):
             checks = []
             args = (expected, self.coordinates, self.root, output, scratch, env, checks)
             if failed:
-                with self.assertRaisesRegex(ValueError, "signal runtime evidence did not pass"):
+                diagnostics = io.StringIO()
+                with redirect_stderr(diagnostics), self.assertRaisesRegex(
+                    ValueError, "signal runtime evidence did not pass"
+                ):
                     gate["run_runtime"](*args)
+                self.assertIn("runtime-signal failed (exit 1)", diagnostics.getvalue())
+                self.assertIn("scripts/test_signal.py: 'test_owner' has 0 exact passing results",
+                              diagnostics.getvalue())
             else:
                 gate["run_runtime"](*args)
             self.assertEqual([check["name"] for check in checks],
@@ -315,6 +357,8 @@ class Owner(unittest.TestCase):
             def git(*args, **kwargs):
                 if args[0] == "rev-parse":
                     return self.coordinates["head" if args[1] == "HEAD" else "tree"]
+                if args[0] == "diff":
+                    return ""
 
             with self.subTest(scenario=scenario), patch.dict(verify.__globals__, {
                 "profile": lambda: {"subsystems": {"owner": {"host_runtime": {"fixture": ["case"]}}}},
@@ -350,7 +394,9 @@ class Owner(unittest.TestCase):
         run = {"name": "host-runtime-owner", **self.ledger(check_log), "exit": 0, "passed": True,
                "argv": gate["runtime_command"](cases), "cases": gate["runtime_names"](cases)}
         checks = [{**run}]
-        ledger = self.write("host-runtime.log", {**self.coordinates, "checks": {"owner": run}})
+        ledger = self.write("host-runtime.log", {
+            **self.coordinates, "checks": {"owner": run},
+        })
         for name in ("template", "install", "build", "formal-bindings", "host-runtime"):
             path = ledger if name == "host-runtime" else self.write(f"{name}.log", "passed\n")
             checks.append({"name": name, **self.ledger(path), "exit": 0, "passed": True})
@@ -370,6 +416,19 @@ class Owner(unittest.TestCase):
         self.write("report.json", base)
         self.write(check_log.name, "ok 1 - retained recovery # SKIP unsupported host\n")
         with self.assertRaisesRegex(ValueError, "Changed host-runtime log"):
+            verify(path, self.coordinates, ["owner"], expected)
+        skipped_run = {**run, **self.ledger(check_log)}
+        self.write(ledger.name, {
+            **self.coordinates, "checks": {"owner": skipped_run},
+        })
+        read_back_checks = [
+            skipped_run if check["name"] == run["name"]
+            else {**check, **self.ledger(ledger)} if check["name"] == "host-runtime"
+            else check
+            for check in checks
+        ]
+        self.write(path.name, {**base, "checks": read_back_checks})
+        with self.assertRaisesRegex(ValueError, "owner runtime evidence did not pass its required check"):
             verify(path, self.coordinates, ["owner"], expected)
 
     def test_template_source_is_protected_base_or_reviewed_first_adoption_tree(self):
@@ -419,7 +478,10 @@ class Owner(unittest.TestCase):
             "profile": "fast", "outcome": "passed",
             "checks": [
                 {"action": f"npm run {name}", "outcome": "passed", "exitCode": 0}
-                for name in sorted(gate["FAST_CHECKS"])
+                for name in (
+                    "format:check", "lint", "cheatsheet-runtime:check",
+                    "learn-runtime:check", "config:check",
+                )
             ],
         }
 

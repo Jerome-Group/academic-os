@@ -29,7 +29,7 @@
     },
     "local-verification": {
       "entryPoint": "bin/academic-os repo-verify --base <full-base-sha> --output <fresh-private-directory>",
-      "observation": "Writes an exact head, base and tree report with the protected template check, named evidence and log digests. An omitted, failed or stale check blocks the repo-local squash preflight.",
+      "observation": "Writes an exact head, base and tree report with the protected template check, named evidence, failure diagnostics and log digests. An omitted, failed or stale check blocks the repo-local squash preflight.",
       "workflows": [],
       "formalSkills": ["local-verification"]
     },

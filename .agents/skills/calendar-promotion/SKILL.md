@@ -8,14 +8,24 @@ refreshed Owned mirror. For a singular cancellation, require the exact retained 
 An interrupted, unjournalled singular cancellation also requires a durable admitted plan and exact
 provider prefix before it can finish without another DELETE.
 
-Run `node .agents/skills/calendar-promotion/run.mjs` through the host's verified external launcher. Set `JAVA` to a Java 21 wrapper that supplies external `java.io.tmpdir` and `-XX:-UsePerfData`. Dependencies must match this checkout's lockfile. The runner builds one disposable tree with private incremental state and links the checkout's installed dependencies.
-It writes compact logs and `receipt.json` below external `TMPDIR` and removes the disposable tree. A cleanup failure keeps the receipt and fails the run. Calendar and Module data come from fixtures.
+Through the host's verified external launcher, run both commands from the repository root:
+
+```sh
+bin/academic-os repo-models --subsystem calendar-promotion --output "$aos_models"
+node .agents/skills/calendar-promotion/run.mjs
+```
+
+Use a fresh external output path, Java 21, and dependencies matching this checkout's lockfile.
+The shared model runner stages the pinned TLC JAR and supplies external JVM temp paths and
+disabled PerfData. The CLI runner builds one disposable tree with private incremental state and
+links the checkout's installed dependencies. It uses a simulated provider and isolated state,
+writes compact logs and `receipt.json` below external `TMPDIR` and removes the disposable tree.
+A cleanup failure keeps the receipt and fails the run.
 
 Read each TLA+ result with pstack `/statechart`; supply `Promotion.tla`, its matching config, and `view.mjs`. Keep generated `chart.mmd` and its report with the receipt. `chart.mmd` here records the checked baseline; regenerate after model changes.
 
 ## Coverage and source binding
 
-The retained model receipt is for product revision `6171c328a644d008fca653efcd7f62969a1c9c1a`.
 The runner checks exact Git blobs and SHA-256 values in `bindings.json`, including the fixture bytes.
 
 - `src/calendar/promote-calendar-proposal.ts`: `promoteCalendarProposal` checks receipt identity, assesses the approved plan, executes remaining steps, rereads results, appends the receipt, refreshes and compares mirror contents, then marks promoted.

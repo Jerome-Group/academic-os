@@ -476,17 +476,48 @@ def runtime_command(files):
     raise ValueError("Protected runtime tests must use a single runner per owner")
 
 
-def runtime_observed(log, cases, python=False):
-    output = log.read_text()
-    if not python and re.search(r"^[ \t]*not ok [1-9]\d* - ", output, re.MULTILINE):
-        return False
-    for case in cases:
-        escaped = re.escape(case)
-        pattern = (rf"^{escaped} \([^\n]+\) \.\.\. ok$" if python else
-                   rf"^[ \t]*ok [1-9]\d* - {escaped}$")
-        if len(re.findall(pattern, output, re.MULTILINE)) != 1:
-            return False
-    return bool(cases)
+def runtime_registration_warnings(plan, base):
+    changed = set(git("diff", "--no-renames", "--diff-filter=M", "--name-only",
+                      "-z", base, "HEAD").split("\0"))
+    sources = {
+        file for files in plan.values() for file in files
+        if file in changed and file.endswith((".test.ts", ".test.mjs"))
+    }
+    prior = {file: git("show", f"{base}:{file}") for file in sorted(sources)}
+    current = {file: (ROOT / file).read_text(errors="replace") for file in sources}
+    warnings = []
+    for owner, files in plan.items():
+        for file, names in files.items():
+            if file not in sources:
+                continue
+            for name in names:
+                direct = rf"\b(?:test|it|describe)\(\s*(['\"`]){re.escape(name)}\1\s*[,)]"
+                if name not in current[file] and re.search(direct, prior[file]):
+                    warnings.append(
+                        f"{owner}: {file}: direct title {name!r} disappeared since the base, "
+                        "but repo-schema.json still selects it. Review the registration."
+                    )
+    return warnings
+
+
+def runtime_problems(log, files, python=False):
+    try:
+        output = log.read_text()
+    except UnicodeError:
+        return ["runtime log contains invalid text"]
+    problems = []
+    if not python:
+        for result in re.findall(r"^[ \t]*not ok [1-9]\d* - ([^\n]*)$", output, re.MULTILINE):
+            problems.append(f"failed TAP result: {result}")
+    for file, cases in files.items():
+        for case in cases:
+            escaped = re.escape(case)
+            pattern = (rf"^{escaped} \([^\n]+\) \.\.\. ok$" if python else
+                       rf"^[ \t]*ok [1-9]\d* - {escaped}$")
+            count = len(re.findall(pattern, output, re.MULTILINE))
+            if count != 1:
+                problems.append(f"{file}: {case!r} has {count} exact passing results (expected 1)")
+    return problems if files else ["no named cases"]
 
 
 def temporary_environment(scratch):
@@ -506,8 +537,15 @@ def run_runtime(expected, coordinates, checkout, output, scratch, env, checks, l
         cases = runtime_names(files)
         runtime_env = {**env, **temporary_environment(owner_scratch),
                        "PYTHONPATH": str(checkout / "scripts")}
-        validator = lambda log: runtime_observed(log, cases, command[0] == "python3")
+        python = command[0] == "python3"
+        validator = lambda log: not runtime_problems(log, files, python)
         check = run_check(f"{label}-{name}", command, checkout, output, runtime_env, validator)
+        if not check["passed"]:
+            log = output / check["log"]
+            problems = runtime_problems(log, files, python)
+            message = f"{label}-{name} failed (exit {check['exit']}). Read {log}"
+            print("\n".join([message, *(f"  {problem}" for problem in problems)]),
+                  file=sys.stderr, flush=True)
         return name, command, cases, check
 
     executions = {}
@@ -544,7 +582,7 @@ def verified_runtime(ledger, coordinates, expected):
         if (check["argv"] != command or check["cases"] != cases
                 or check["exit"] != 0 or check["passed"] is not True
                 or check["log"] != log.name or log.is_symlink()
-                or not runtime_observed(log, cases, command[0] == "python3")):
+                or runtime_problems(log, files, command[0] == "python3")):
             raise ValueError(f"{name} runtime evidence did not pass its required check")
         with log.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != check["sha256"]:
@@ -584,6 +622,7 @@ def verify(output, base, host_runtime=False, template_tree=None):
     host_plan = {name: areas[name]["host_runtime"] for name in selected if "host_runtime" in areas[name]}
     if host_runtime and not host_plan:
         raise ValueError("Host proof needs an ordinary host checkout with selected host runtime cases")
+    registrations = host_plan if host_runtime else {name: areas[name]["protected_runtime"] for name in selected}
     if not output.is_absolute() or output.resolve().is_relative_to(ROOT):
         raise ValueError("Use a new absolute output directory outside the checkout")
     output.mkdir(mode=0o700)
@@ -594,6 +633,8 @@ def verify(output, base, host_runtime=False, template_tree=None):
               "host_runtime_required": host_plan, "template_tree": template_tree,
               "passed": False, "checks": []}
     try:
+        for warning in runtime_registration_warnings(registrations, base):
+            print(f"Runtime registration warning. {warning}", file=sys.stderr, flush=True)
         with build_workspace(output) as workspace:
             checkout = workspace / "checkout"
             scratch = workspace / "tmp"
@@ -634,13 +675,11 @@ def verify(output, base, host_runtime=False, template_tree=None):
                 if not record["passed"]:
                     raise ValueError(f"{name} failed. Read {output / record['log']}")
                 require_candidate(checkout, head, tree, env)
-            if host_runtime:
-                run_runtime(host_plan, coordinates, checkout, output, scratch, env, report["checks"], "host-runtime")
-            else:
+            if not host_runtime:
                 run_models(policy, selected, coordinates, checkout, output, scratch, env, report["checks"])
                 require_candidate(checkout, head, tree, env)
-                protected_plan = {name: areas[name]["protected_runtime"] for name in selected}
-                run_runtime(protected_plan, coordinates, checkout, output, scratch, env, report["checks"])
+            label = "host-runtime" if host_runtime else "runtime"
+            run_runtime(registrations, coordinates, checkout, output, scratch, env, report["checks"], label)
             require_candidate(checkout, head, tree, env)
         require_candidate(ROOT, head, tree)
         report["passed"] = True

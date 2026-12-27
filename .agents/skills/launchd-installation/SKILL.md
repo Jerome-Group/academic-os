@@ -31,7 +31,6 @@ violate `RecoveryRequiresVacancy` at the attempted prior bootstrap. Bypass each 
 owned compiled copy and require its fixture to fail. Suppress the prior bootstrap after a failed
 plist write and require the failed-write fixture to fail. Restore and rerun.
 
-`6171c328a644d008fca653efcd7f62969a1c9c1a` is the checked product revision.
 [coverage.json](coverage.json) binds exact installer and fixture bytes.
 `RequestUnload` maps to bootout, `ObserveAbsence` to the bounded launchd print observation,
 and `WriteReplacement` or `WriteFailure` to the atomic plist write result.

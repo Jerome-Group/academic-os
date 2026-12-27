@@ -27,7 +27,7 @@ describe("validateSourceMap", () => {
     assert.match(seeded.evidence, /declares 0 Lecture-units/u);
     assert.equal(declared.status, "pass");
     assert.match(declared.evidence, /declares 1 Lecture-unit\b/u);
-    recordFindingEvidence([seeded, declared], "MF-LEARNING-002");
+    recordFindingEvidence([seeded, declared], "pass", "MF-LEARNING-002");
   });
 
   it("accepts strict tutorial blocks without flattening their source evidence", () => {

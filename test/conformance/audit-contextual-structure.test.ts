@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { auditModule, type Inventory } from "../../src/conformance/index.js";
+import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
+import { testModuleContract } from "../fixtures/module-contract.js";
 import {
   contextualModuleDefinition,
   flatModuleDefinition,
   validModuleControls,
 } from "../fixtures/module-controls.js";
-import { learningWorkspacePaths } from "../fixtures/learning-workspace.js";
 import { universalPaths } from "../fixtures/universal-structure.js";
 import { recordFindingEvidence } from "../support/rule-evidence.js";
-import { testModuleContract } from "../fixtures/module-contract.js";
 
 const contextualPaths = [
   "20 Tutorials/CC0001",
@@ -87,6 +87,7 @@ describe("auditModule context-derived structure", () => {
     }
     recordFindingEvidence(
       result.findings,
+      "pass",
       "MF-ASSESSMENTS-001",
       "MF-TUTORIALS-001",
       "MF-WORKSPACES-001",

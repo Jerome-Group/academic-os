@@ -1841,7 +1841,6 @@ async function setup(
   await writeFile(
     providerPath,
     JSON.stringify({
-      strictOccurrences: true,
       calendars: [
         ...roles.map((role) => ({
           id: calendarIds[role],

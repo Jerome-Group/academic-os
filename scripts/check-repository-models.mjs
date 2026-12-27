@@ -179,6 +179,10 @@ async function main() {
     if (propertyOwners.length > 0)
       results.property_only_owners = propertyOwners;
     if (propertyOwners.length < subsystemIds.length) {
+      ({ jar } = await preparePinnedTlc({
+        evidence: scratch,
+        overrideJar: process.env.TLA2TOOLS_JAR,
+      }));
       const env = tlcJavaEnvironment(scratch);
       const version = spawnSync(
         java,
@@ -189,10 +193,6 @@ async function main() {
         version.status === 0 && /version "21[."]/u.test(version.stderr),
         "Model verification requires Java 21",
       );
-      ({ jar } = await preparePinnedTlc({
-        evidence: scratch,
-        overrideJar: process.env.TLA2TOOLS_JAR,
-      }));
     }
     for (const name of subsystemIds) {
       const { formal } = profile.subsystems[name];

@@ -508,7 +508,10 @@ describe("academic-os calendar propose", () => {
         timeZone: "Asia/Singapore",
       },
     });
+    assert.equal(allDayJson.exitCode, 0, JSON.stringify(allDayJson));
     const allDayReport = JSON.parse(allDayJson.stdout);
+    assert.equal(allDayReport.schemaVersion, 1);
+    assert.equal(allDayReport.command, "calendar propose");
     assert.deepEqual(allDayReport.proposal.intendedEvent, {
       summary: "Results released",
       visibility: "private",
@@ -525,8 +528,6 @@ describe("academic-os calendar propose", () => {
     assert.equal(allDayHuman.exitCode, 0, JSON.stringify(allDayHuman));
     const humanReport = parseHumanReport(allDayHuman.stdout);
     assert.partialDeepStrictEqual(humanReport, {
-      schemaVersion: allDayReport.schemaVersion,
-      command: allDayReport.command,
       outcome: allDayReport.outcome,
       workspace: allDayReport.workspace,
       proposal: {
@@ -2648,8 +2649,6 @@ function parseHumanReport(stdout: string) {
   const warnings = JSON.parse(lines[3]?.replace("Warnings: ", "") ?? "null");
   const workspace = lines[4]?.replace("Workspace: ", "").replace(" ", "-");
   return {
-    schemaVersion: 1,
-    command: "calendar propose",
     outcome,
     proposal,
     conflicts,

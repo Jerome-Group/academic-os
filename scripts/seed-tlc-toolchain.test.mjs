@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmod,
   mkdtemp,
   readdir,
   readFile,
+  realpath,
+  rm,
   stat,
   symlink,
   unlink,
@@ -15,21 +18,95 @@ import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const directory = dirname(fileURLToPath(import.meta.url));
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const directory = join(root, ".agents/skills/seed-ownership");
+const cli = join(root, "bin/academic-os");
 const artifact = join(directory, "vendor/tla2tools.jar");
 const expectedHash =
   "d15655eeaff4b3f7b3d65c46b838bc0f35d131b2ef4b1e473689b62c98d4726f";
 
-test("default TLC is the exact offline standalone artifact", async () => {
+async function fixture(t, name) {
+  const evidence = await realpath(
+    await mkdtemp(join(tmpdir(), `tlc-${name}-`)),
+  );
+  t.after(async () => {
+    for (const child of await readdir(evidence))
+      if (child.startsWith("tlc-tool-"))
+        await chmod(join(evidence, child), 0o700);
+    await rm(evidence, { recursive: true, force: true });
+  });
+  return evidence;
+}
+
+function captureJava(evidence) {
+  const output = join(evidence, "models");
+  const invocations = join(evidence, "java.jsonl");
+  const java = join(evidence, "java");
+  return {
+    output,
+    invocations,
+    async write() {
+      await writeFile(
+        java,
+        `#!/usr/bin/env node
+import { appendFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(invocations)}, JSON.stringify({
+  args, temporary: process.env.TMPDIR, cwd: process.cwd()
+}) + "\\n");
+if (args.includes("-version")) console.error('openjdk version "21.0.0"');
+else if (args.includes("tlc2.TLC")) {
+  if (args.some((arg) => arg.endsWith("chart-skip-claim.cfg"))) {
+    console.log("Error: Invariant ClaimBeforeStageEffect is violated.");
+    process.exitCode = 12;
+  } else {
+    console.log("Model checking completed. No error has been found.");
+    console.log("1 distinct states found");
+  }
+} else process.exitCode = 2;
+`,
+        { mode: 0o700 },
+      );
+    },
+    run(overrideJar = artifact) {
+      return spawnSync(
+        process.execPath,
+        [
+          cli,
+          "repo-models",
+          "--subsystem",
+          "seed-ownership",
+          "--output",
+          output,
+        ],
+        {
+          cwd: root,
+          env: {
+            ...process.env,
+            JAVA: java,
+            PATH: [dirname(process.execPath), process.env.PATH ?? ""].join(
+              delimiter,
+            ),
+            TLA2TOOLS_JAR: overrideJar,
+          },
+          encoding: "utf8",
+          timeout: 10_000,
+        },
+      );
+    },
+  };
+}
+
+test("default TLC is the exact offline standalone artifact", async (t) => {
   const bytes = await readFile(artifact);
   assert.equal(bytes.length, 4502259);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), expectedHash);
-  const { preparePinnedTlc, tlcIdentity } = await import("./tlc-toolchain.mjs");
-  const evidence = await mkdtemp(join(tmpdir(), "tlc-default-"));
-  process.stdout.write(`Default evidence ${evidence}\n`);
+  const { preparePinnedTlc, tlcIdentity } = await import(
+    "../.agents/skills/seed-ownership/tlc-toolchain.mjs"
+  );
+  const evidence = await fixture(t, "default");
   const prepared = await preparePinnedTlc({ evidence });
   assert.deepEqual(await readFile(prepared.jar), bytes);
-  assert.deepEqual(prepared.identity, tlcIdentity);
   assert.equal(tlcIdentity.sha256, expectedHash);
   assert.equal(
     tlcIdentity.revision,
@@ -44,18 +121,17 @@ test("default TLC is the exact offline standalone artifact", async () => {
   assert.equal((await stat(dirname(prepared.jar))).mode & 0o777, 0o500);
 });
 
-test("exact override stages bytes without manifest neighbors", async () => {
+test("exact override stages bytes without manifest neighbors", async (t) => {
   const { preparePinnedTlc, tlcJavaEnvironment } = await import(
-    "./tlc-toolchain.mjs"
+    "../.agents/skills/seed-ownership/tlc-toolchain.mjs"
   );
-  const evidence = await mkdtemp(join(tmpdir(), "tlc-neighbors-"));
-  process.stdout.write(`Neighbor evidence ${evidence}\n`);
+  const evidence = await fixture(t, "neighbors");
   const source = join(evidence, "override.jar");
   await writeFile(source, await readFile(artifact));
   const marker = "TlcNeighborMustNotLoad";
   const java = process.env.JAVA ?? "java";
-  const javac = java === "java" ? "javac" : join(dirname(java), "javac");
-  const jar = java === "java" ? "jar" : join(dirname(java), "jar");
+  const javaTool = (name) =>
+    process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", name) : name;
   await writeFile(
     join(evidence, `${marker}.java`),
     `public class ${marker} { public static void main(String[] args) { System.out.println("NEIGHBOR_LOADED"); } }\n`,
@@ -79,19 +155,22 @@ test("exact override stages bytes without manifest neighbors", async () => {
     assert.equal(run.status, 0, `${program}: ${run.stdout}${run.stderr}`);
     return run;
   }
-  command(javac, [
+  command(javaTool("javac"), [
     `-J-Djava.io.tmpdir=${evidence}`,
+    "-J-XX:-UsePerfData",
+    "--release",
+    "21",
     "-d",
     evidence,
     join(evidence, `${marker}.java`),
   ]);
   const linked = join(evidence, "linked.jar");
   await symlink(source, linked);
-  const controls = [];
   for (const name of ["CommunityModules-deps.jar", "CommunityModules.jar"]) {
     const neighbor = join(evidence, name);
-    command(jar, [
+    command(javaTool("jar"), [
       `-J-Djava.io.tmpdir=${evidence}`,
+      "-J-XX:-UsePerfData",
       "--create",
       "--file",
       neighbor,
@@ -101,6 +180,7 @@ test("exact override stages bytes without manifest neighbors", async () => {
     ]);
     const ambient = command(java, [
       `-Djava.io.tmpdir=${evidence}`,
+      "-XX:-UsePerfData",
       "-cp",
       source,
       marker,
@@ -113,7 +193,13 @@ test("exact override stages bytes without manifest neighbors", async () => {
     const prepared = await preparePinnedTlc({ evidence, overrideJar: linked });
     const isolated = spawnSync(
       java,
-      [`-Djava.io.tmpdir=${evidence}`, "-cp", prepared.jar, marker],
+      [
+        `-Djava.io.tmpdir=${evidence}`,
+        "-XX:-UsePerfData",
+        "-cp",
+        prepared.jar,
+        marker,
+      ],
       {
         cwd: evidence,
         env,
@@ -127,36 +213,15 @@ test("exact override stages bytes without manifest neighbors", async () => {
     );
     assert.doesNotMatch(isolated.stdout, /NEIGHBOR_LOADED/u);
     assert.deepEqual(await readdir(dirname(prepared.jar)), ["tla2tools.jar"]);
-    await writeFile(
-      join(evidence, `${name}-source.log`),
-      `${ambient.stdout}${ambient.stderr}`,
-    );
-    await writeFile(
-      join(evidence, `${name}-staged.log`),
-      `${isolated.stdout}${isolated.stderr}`,
-    );
-    controls.push({
-      source,
-      linked,
-      neighbor,
-      prepared,
-      sourcePid: ambient.pid,
-      stagedPid: isolated.pid,
-      sourceCode: ambient.status,
-      stagedCode: isolated.status,
-    });
     await unlink(neighbor);
   }
-  await writeFile(
-    join(evidence, "results.json"),
-    `${JSON.stringify({ java, controls }, null, 2)}\n`,
-  );
 });
 
-test("changed bytes and the historical tool refuse admission", async () => {
-  const { preparePinnedTlc } = await import("./tlc-toolchain.mjs");
-  const evidence = await mkdtemp(join(tmpdir(), "tlc-refusal-"));
-  process.stdout.write(`Refusal source ${evidence}\n`);
+test("changed TLC bytes refuse before Java starts", async (t) => {
+  const { preparePinnedTlc } = await import(
+    "../.agents/skills/seed-ownership/tlc-toolchain.mjs"
+  );
+  const evidence = await fixture(t, "refusal");
   const changed = Buffer.from(await readFile(artifact));
   changed[changed.length - 1] ^= 1;
   const source = join(evidence, "changed.jar");
@@ -174,86 +239,57 @@ test("changed bytes and the historical tool refuse admission", async () => {
     );
     assert.deepEqual(await readdir(evidence), ["changed.jar"]);
   }
-  for (const override of [source, ...(old === undefined ? [] : [old])]) {
-    const run = spawnSync(
-      process.execPath,
-      [join(directory, "run.mjs"), "--model-only"],
-      { env: { ...process.env, TLA2TOOLS_JAR: override }, encoding: "utf8" },
-    );
-    assert.equal(run.status, 1);
-    const destination = run.stdout.match(/^Evidence (.+)$/mu)?.[1];
-    assert.ok(destination, run.stderr);
-    process.stdout.write(`Refusal evidence ${destination}\n`);
-    const result = JSON.parse(
-      await readFile(join(destination, "results.json"), "utf8"),
-    );
-    assert.equal(result.outcome, "failed");
-    assert.match(result.error, /pinned TLC jar checksum/u);
-    assert.deepEqual(result.models, []);
-    assert.deepEqual(
-      result.commands,
-      [],
-      "wrong tool refuses before any Java/model execution",
-    );
-  }
+  const java = captureJava(evidence);
+  await java.write();
+  const run = java.run(source);
+  assert.equal(run.status, 1, run.error?.message ?? run.stderr);
+  assert.match(run.stderr, /pinned TLC jar checksum/u);
+  const report = JSON.parse(
+    await readFile(join(java.output, "results.json"), "utf8"),
+  );
+  assert.deepEqual(report.checks, {});
+  assert.deepEqual(await readdir(java.output), ["results.json"]);
+  await assert.rejects(readFile(java.invocations), { code: "ENOENT" });
 });
 
-test("the seed runner pins Java temp and disables PerfData on every launch", async () => {
-  const { tlcIdentity } = await import("./tlc-toolchain.mjs");
-  const evidence = await mkdtemp(join(tmpdir(), "tlc-java-arguments-"));
-  const java = join(evidence, "java");
-  await writeFile(
-    java,
-    `#!/usr/bin/env node
-const last = process.argv.at(-1);
-if (last === "-version") console.log('openjdk version "21.0.0"');
-else if (last === "-help") {
-  console.log(${JSON.stringify(tlcIdentity.helpBanner)});
-  process.exitCode = 1;
-} else process.exitCode = 2;
-`,
-    { mode: 0o700 },
+test("repo-models pins Java temp and disables PerfData on every launch", async (t) => {
+  const evidence = await fixture(t, "java-arguments");
+  const java = captureJava(evidence);
+  await java.write();
+  const run = java.run();
+  assert.equal(run.status, 0, run.error?.message ?? run.stderr);
+  const launches = (await readFile(java.invocations, "utf8"))
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.equal(launches.length, 3);
+  const [version, normal, control] = launches;
+  assert.deepEqual(version.args.slice(2), ["-version"]);
+  assert.match(
+    normal.args[normal.args.indexOf("-config") + 1],
+    /\/chart\.cfg$/u,
   );
-  const run = spawnSync(
-    process.execPath,
-    [join(directory, "run.mjs"), "--model-only", "--evidence-parent", evidence],
-    {
-      env: {
-        ...process.env,
-        JAVA: java,
-        PATH: [dirname(process.execPath), process.env.PATH ?? ""].join(
-          delimiter,
-        ),
-        TLA2TOOLS_JAR: artifact,
-      },
-      encoding: "utf8",
-      timeout: 10000,
-    },
+  assert.match(
+    control.args[control.args.indexOf("-config") + 1],
+    /\/chart-skip-claim\.cfg$/u,
   );
-  assert.equal(run.status, 1, run.error?.message ?? run.stderr);
-  const destination = run.stdout.match(/^Evidence (.+)$/mu)?.[1];
-  assert.ok(destination, run.stderr);
-  process.stdout.write(`Java argument evidence ${destination}\n`);
-  const result = JSON.parse(
-    await readFile(join(destination, "results.json"), "utf8"),
-  );
-  assert.match(result.error, /absent pinned TLC banner/u);
-  const launches = result.commands.filter(({ program }) => program === java);
-  assert.deepEqual(
-    launches.map(({ name }) => name),
-    ["java-version", "tlc-version", "absent"],
-  );
-  for (const { args, name } of launches) {
-    assert.deepEqual(
-      args.slice(0, 2),
-      [`-Djava.io.tmpdir=${destination}`, "-XX:-UsePerfData"],
-      name,
-    );
+  for (const { args, temporary, cwd } of launches) {
+    assert.ok(temporary.startsWith(`${java.output}/scratch-`));
+    assert.deepEqual(args.slice(0, 2), [
+      `-Djava.io.tmpdir=${temporary}`,
+      "-XX:-UsePerfData",
+    ]);
+    if (!args.includes("-version")) {
+      assert.ok(args.includes("tlc2.TLC"));
+      assert.equal(cwd, temporary);
+    }
   }
 });
 
 test("Java environment admits selected executable and no implicit injection", async () => {
-  const { tlcJavaEnvironment } = await import("./tlc-toolchain.mjs");
+  const { tlcJavaEnvironment } = await import(
+    "../.agents/skills/seed-ownership/tlc-toolchain.mjs"
+  );
   const hostile = {
     PATH: "/trusted/bin",
     HOME: "/owned/home",

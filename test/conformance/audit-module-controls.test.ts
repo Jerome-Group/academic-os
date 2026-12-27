@@ -60,6 +60,7 @@ describe("auditModuleControls", () => {
     );
     recordFindingEvidence(
       result.findings,
+      "pass",
       "MF-AGENTS-001",
       "MF-AGENTS-004",
       "MF-CURATION-001",
@@ -265,7 +266,7 @@ describe("auditModuleControls", () => {
       pinned.find(({ path }) => path === "AGENTS.md")?.evidence ?? "",
       /differs from seed-templates\/AGENTS\.template\.md at line \d+/u,
     );
-    recordFindingEvidence(result.findings, "MF-AGENTS-004");
+    recordFindingEvidence(result.findings, "fail", "MF-AGENTS-004");
   });
 
   it("flags a pinned copy interpolated for the wrong module [MF-AGENTS-004]", () => {
@@ -285,7 +286,7 @@ describe("auditModuleControls", () => {
       )?.status,
       "fail",
     );
-    recordFindingEvidence(result.findings, "MF-AGENTS-004");
+    recordFindingEvidence(result.findings, "fail", "MF-AGENTS-004");
   });
 
   it("rejects short Profile rows and malformed optional destinations", () => {

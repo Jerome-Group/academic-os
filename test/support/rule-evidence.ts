@@ -1,23 +1,26 @@
 import assert from "node:assert/strict";
-import { researchEnforcementForRule } from "../../src/conformance/index.js";
 import type {
   ContractRuleId,
   Finding,
   ResearchContractRuleId,
   ResearchFinding,
 } from "../../src/conformance/index.js";
+import { researchEnforcementForRule } from "../../src/conformance/index.js";
 
 const marker = "academic-os-rule-evidence:";
 const researchMarker = "academic-os-research-rule-evidence:";
 
 export function recordFindingEvidence(
   findings: readonly Finding[],
+  status: Finding["status"],
   ...ruleIds: ContractRuleId[]
 ): void {
   for (const ruleId of ruleIds) {
     assert.ok(
-      findings.some((finding) => finding.ruleId === ruleId),
-      `Expected behavioural output for ${ruleId}.`,
+      findings.some(
+        (finding) => finding.ruleId === ruleId && finding.status === status,
+      ),
+      `Expected ${status} output for ${ruleId}.`,
     );
     record(ruleId);
   }

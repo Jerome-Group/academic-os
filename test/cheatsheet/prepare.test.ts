@@ -238,8 +238,8 @@ it("triages historical source and assessment metadata gaps in the copied helper"
         "| Component | Weight | Timing | Permission | Evidence |\n| --- | --- | --- | --- | --- |",
       )
       .replace(
-        "| Midterm | 30% | Week 7 | NTULearn |",
-        `| Midterm A | unknown | Week 7 | ${permission} | NTULearn |`,
+        /^\| Midterm \|.*$/mu,
+        `| Midterm A | unknown | morning | ${permission} | syllabus |`,
       );
   await copyHelper();
   await writeFile(profile, assessmentProfile("unknown"));
@@ -358,7 +358,7 @@ it("reports current source digests, missing files, and assessment ambiguity", as
       "| Component | Weight | Timing | Evidence |",
       "| --- | --- | --- | --- |",
       "| Midterm A | 20% | unknown | a.md |",
-      "| Midterm B | 20% | Week 7 | b.md |",
+      "| Midterm B | 20% | afternoon | b.md |",
     ].join("\n"),
   );
   const conflict = await prepareCheatsheet(input);

@@ -70,6 +70,15 @@ it("locates and crops exact printed text through the copied helper without editi
 \noindent\makebox[50.85mm][r]{Historical boundary cue}\hspace{1mm}Neighbor in the next lane.
 \par\noindent\lane{Other subject}\lane{Another subject}\lane{Archive target heading}\lane{Neighbor topic}
 \par\noindent\lane{First condition}\lane{Second condition}\lane{$u=v+w$ if $v>0$.}\lane{Fourth condition}
+\par\noindent\lane{First}\lane{Second}\lane{$a^2$\hfill$b^2$\hfill$c^2$\hfill$d^2$\hfill$e^2$\hfill$f^2$}\lane{Other}
+\par\noindent\lane{First}\lane{Second}\lane{Hence equality holds for a square.}\lane{Other}
+\newpage\normalsize
+\newcommand{\sparsepair}[2]{\noindent\makebox[102mm][r]{#1}\hspace{0.95mm}\rule{0.1mm}{10pt}\hspace{0.95mm}#2\par}
+\sparsepair{Left entry}{First value}
+\sparsepair{Left rule}{Right result}
+\sparsepair{Left note}{Third line}
+\newpage\pdfpageattr{/Rotate 90}
+\noindent Rotation target
 \end{document}
 `;
   await writeFile(join(root, "fixture.tex"), fixtureSource);
@@ -79,6 +88,7 @@ it("locates and crops exact printed text through the copied helper without editi
     { cwd: root, timeout: 15_000 },
   );
   const pdfBytes = await readFile(join(root, "fixture.pdf"));
+  sample.constraints.pages.exact = 4;
   sample.release.pdf_sha256 = sha256Bytes(pdfBytes);
   const manifestBytes = JSON.stringify(sample);
   await writeFile(join(moduleRoot, pdf), pdfBytes);
@@ -261,6 +271,7 @@ it("locates and crops exact printed text through the copied helper without editi
       assert.equal(archive.matches[0].column, null);
       assert.equal(archive.matches[0].page, 2);
       assert.match(archive.matches[0].nearby, /if v/u);
+      assert.match(archive.matches[0].nearby, /Hence equality holds/u);
       assert.doesNotMatch(
         archive.matches[0].nearby,
         /Neighbor topic|Other subject/u,
@@ -306,6 +317,47 @@ it("locates and crops exact printed text through the copied helper without editi
       );
     },
   );
+  await t.test("isolates a sparse passage split by a narrow gutter", () => {
+    assert.equal(
+      invoke("rule Right", digestOnly).payload.status,
+      "no-text-match",
+    );
+    const sparse = invoke("Left rule", [
+      ...digestOnly,
+      "--crop-directory",
+      join(root, "sparse"),
+    ]).payload;
+    assert.doesNotMatch(sparse.matches[0].nearby, /Right result/u);
+    const { x, w } = sparse.crop.boundsPx;
+    assert.ok(x + w <= Math.ceil((105 / 25.4) * 300));
+  });
+  await t.test("uses displayed coordinates on a rotated page", () => {
+    const rotated = invoke("Rotation target", [
+      ...digestOnly,
+      "--crop-directory",
+      join(root, "rotation"),
+      "--crop-context",
+      "page",
+    ]);
+    assert.equal(rotated.status, 0, rotated.payload.error?.message);
+    const {
+      matches: [match],
+      pageOverview,
+      crop,
+    } = rotated.payload;
+    assert.match(match.nearby, /Rotation target/u);
+    assert.equal(match.column, null);
+    assert.equal(pageOverview.page, 4);
+    assert.ok(pageOverview.widthPx > pageOverview.heightPx);
+    const [left, top, right, bottom] = pageOverview.matchBoxPx;
+    assert.ok(
+      left > pageOverview.widthPx * 0.85 && right <= pageOverview.widthPx,
+    );
+    assert.ok(top > 0 && bottom < pageOverview.heightPx);
+    const { x, y, w, h } = crop.boundsPx;
+    assert.ok(x > (210 / 25.4) * 300 && w < h);
+    assert.ok(y >= 0 && y + h <= (210 / 25.4) * 300);
+  });
   const wrongDigest = invoke("Lemma 1", [
     "--pdf",
     pdf,

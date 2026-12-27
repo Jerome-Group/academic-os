@@ -8,17 +8,15 @@ import {
 } from "../conformance/research-project-control-paths.js";
 import { interpolateModuleCode } from "../contract/pinned-documents.js";
 import { seedSourceTemplatePath } from "../contract/seed-source-template-path.js";
+import { stockTeaching } from "../contract/stock-teaching.js";
 import type { RecordCursor } from "./request.js";
 
 const moduleStock = {
-  [moduleControlPaths.agents]:
-    "c9eec991e0732feb6a70ed7ed4594a33941efe626362a1fb768a38404208f2d6",
+  [moduleControlPaths.agents]: stockTeaching.router,
   [moduleControlPaths.structureAndNaming]:
     "385a792b866f6cca5496965bcd7171764b604abbba245823384ee6b27813e31d",
-  [moduleControlPaths.teachingProcedure]:
-    "5650c61e107e2eddbf297f8174d678562e9dc42c1a284790df09b9fc19baedfe",
-  [moduleControlPaths.teachingPreferences]:
-    "924b8d71afdeb1d424c45583f54f7fc56564f3b0144a3457f218cab910d28342",
+  [moduleControlPaths.teachingProcedure]: stockTeaching.procedure,
+  [moduleControlPaths.teachingPreferences]: stockTeaching.preferences,
 };
 
 const researchStock = {

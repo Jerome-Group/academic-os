@@ -811,7 +811,7 @@ export function capabilityIndex(actionId?: string) {
       "node skills/cheatsheet/scripts/cheatsheet-tool.mjs locate (see schema for arguments)",
     prerequisites: [
       "Node.js 24 or later and the installed cheatsheet helper",
-      "pdftotext; optional PNG requires pdftoppm",
+      "pdfinfo and pdftotext, plus pdftoppm for PNGs",
       "synthetic fixture or explicitly authorized Module",
     ],
     reads: ["PDF at expected SHA-256 and optional release manifest"],

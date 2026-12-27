@@ -34,9 +34,10 @@ before claiming a location. For a position question on this route, add
 `--crop-context page` when the whole page is permitted. Inspect the overview
 alongside the crop. Reuse verified passages and crops across follow-ups.
 
-- Inspect the returned PNG. Give the PDF page, visible column or position,
-  and the printed cue. Quote the words exactly and typeset the printed
-  formula in LaTeX. Use the actual crop for a visual request.
+- Inspect the crop for merged columns or clipped math. Extend an incomplete
+  excerpt from the verified page before showing it. Give the PDF page, visible
+  column or position and printed cue. Quote the words exactly and typeset
+  the formula in LaTeX. Use the actual crop for a visual request.
 - A literal miss can reflect wording, symbols or a line break. Check the rendered
   section and retry a printed fragment. Resolve ties against the surrounding text.
   Check beyond the crop for distant equations or conditions before claiming absence.

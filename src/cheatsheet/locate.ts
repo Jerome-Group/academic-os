@@ -18,9 +18,8 @@ type Line = {
   text: string;
   box: Box;
   column: number | null;
-  // A gap in an extracted line may separate columns even without a manifest.
-  left: number;
-  right: number;
+  passageLeft: number;
+  passageRight: number;
 };
 type Page = {
   width: number;
@@ -44,7 +43,7 @@ const matchLimit = 20;
 const geometryEpsilon = 0.005;
 
 async function inspectPdf(
-  tool: "pdftotext" | "pdftoppm",
+  tool: "pdftotext" | "pdftoppm" | "pdfinfo",
   args: string[],
   pdf: Buffer,
 ) {
@@ -121,8 +120,6 @@ function enclosingBox(boxes: Box[]): Box {
 }
 
 function inferColumns(width: number, height: number, lines: Word[][]): Box[] {
-  // A dense sheet leaves repeated left edges beside clear gutters. Require
-  // that signature at every division of a two-, three-, or four-column page.
   const scale = Math.min(2, 2048 / width);
   const bins = Math.ceil(width * scale);
   const ink = new Int32Array(bins + 1);
@@ -144,7 +141,7 @@ function inferColumns(width: number, height: number, lines: Word[][]): Box[] {
   }
   for (let i = 1; i < bins; i += 1) ink[i] = (ink[i] ?? 0) + (ink[i - 1] ?? 0);
 
-  const support = Math.max(6, Math.ceil(lines.length * 0.02));
+  const minimumGutterEvidence = Math.max(3, Math.ceil(lines.length * 0.02));
   const shoulder = Math.ceil(6 * scale);
   const reach = Math.ceil(3 * scale);
   const tolerance = Math.ceil(0.04 * bins);
@@ -153,17 +150,21 @@ function inferColumns(width: number, height: number, lines: Word[][]): Box[] {
     for (let column = 1; column < count; column += 1) {
       const expected = Math.round((bins * column) / count);
       let edge: number | undefined;
-      let evidence = support - 1;
+      let evidence = minimumGutterEvidence - 1;
       for (let i = expected - tolerance; i <= expected + tolerance; i += 1) {
         const startsHere = starts[i] ?? 0;
         if (startsHere <= evidence) continue;
         for (let cut = i - 1; cut >= i - reach; cut -= 1) {
           if (
             ink[cut] === 0 &&
-            (ink[cut - shoulder] ?? 0) >= support &&
-            (ink[cut + shoulder] ?? 0) >= support
+            (ink[cut - shoulder] ?? 0) >= minimumGutterEvidence &&
+            (ink[cut + shoulder] ?? 0) >= minimumGutterEvidence
           ) {
-            edge = (cut + 0.5) / scale;
+            let start = cut;
+            let end = cut + 1;
+            while (ink[start - 1] === 0) start -= 1;
+            while (ink[end] === 0) end += 1;
+            edge = (start + end) / (2 * scale);
             evidence = startsHere;
             break;
           }
@@ -184,10 +185,13 @@ function inferColumns(width: number, height: number, lines: Word[][]): Box[] {
 function readPage(
   attributes: string,
   body: string,
+  rotation: number,
   constraints?: CheatsheetConstraints,
 ): Page {
-  const width = dimension(attributes, "width");
-  const height = dimension(attributes, "height");
+  // Poppler reports unrotated page extents and displayed word coordinates.
+  const sideways = rotation % 180 !== 0;
+  const width = dimension(attributes, sideways ? "height" : "width");
+  const height = dimension(attributes, sideways ? "width" : "height");
   if (!(width > 0 && height > 0))
     throw new Error("PDF lookup lacked page geometry.");
   const raw: Word[][] = [];
@@ -229,8 +233,8 @@ function readPage(
         text: words.map((word) => word.text).join(" "),
         box: enclosingBox(words.map((word) => word.box)),
         column,
-        left,
-        right,
+        passageLeft: left,
+        passageRight: right,
       });
     };
     for (const word of original) {
@@ -276,8 +280,8 @@ function passage(page: Page, anchor: Line) {
       (line) =>
         line.column === anchor.column &&
         (column !== undefined ||
-          (line.box[0] >= anchor.left &&
-            line.box[2] <= anchor.right &&
+          (line.box[0] >= anchor.passageLeft &&
+            line.box[2] <= anchor.passageRight &&
             line.box[0] < anchor.box[2] &&
             line.box[2] > anchor.box[0])),
     )
@@ -285,15 +289,16 @@ function passage(page: Page, anchor: Line) {
   const index = candidates.indexOf(anchor);
   let start = index;
   let end = index + 1;
-  let leftLimit = anchor.left;
-  let rightLimit = anchor.right;
+  let leftLimit = anchor.passageLeft;
+  let rightLimit = anchor.passageRight;
   let content = anchor.box;
   for (const [direction, limit] of [
     [-1, 1],
-    [1, 5],
+    [1, column === undefined ? 5 : 10],
   ] as const) {
     let previous = anchor;
-    for (let step = 1; step <= limit; step += 1) {
+    let rows = 0;
+    for (let step = 1; ; step += 1) {
       const line = candidates[index + direction * step];
       if (line === undefined) break;
       const [before, after] =
@@ -308,9 +313,12 @@ function passage(page: Page, anchor: Line) {
           ? Math.min(18, height * 2)
           : Math.min(12, height * 1.25);
       if (gap > gapLimit) break;
+      // A single printed equation can be many overlapping Poppler lines.
+      if (column === undefined || gap >= -0.3 * height) rows += 1;
+      if (rows > limit) break;
       const combined = enclosingBox([content, line.box]);
-      const left = Math.max(line.left, leftLimit);
-      const right = Math.min(line.right, rightLimit);
+      const left = Math.max(line.passageLeft, leftLimit);
+      const right = Math.min(line.passageRight, rightLimit);
       if (column === undefined && (combined[0] < left || combined[2] > right))
         break;
       content = combined;
@@ -348,6 +356,7 @@ function passage(page: Page, anchor: Line) {
 
 function findMatches(
   xml: string,
+  rotations: Map<number, number>,
   query: string,
   constraints?: CheatsheetConstraints,
 ) {
@@ -365,7 +374,11 @@ function findMatches(
     /<page\b([^>]*)>([\s\S]*?)<\/page>/gu,
   )) {
     page += 1;
-    const geometry = readPage(attributes, body, constraints);
+    const rotation = rotations.get(page);
+    if (rotation === undefined || rotation % 90 !== 0)
+      throw new Error("PDF lookup lacked page orientation.");
+    const pageConstraints = rotation === 0 ? constraints : undefined;
+    const geometry = readPage(attributes, body, rotation, pageConstraints);
     hasText ||= geometry.lines.length > 0;
     for (const line of geometry.lines) {
       for (const { 0: text, index } of line.text.matchAll(expression)) {
@@ -381,7 +394,7 @@ function findMatches(
         if (matchCount === 1) anchor = { geometry, line };
         matches.push({
           page,
-          column: constraints?.layout === undefined ? null : line.column,
+          column: pageConstraints?.layout === undefined ? null : line.column,
           text,
           nearby: line.text.slice(
             Math.max(0, index - 80),
@@ -559,13 +572,18 @@ export async function locateCheatsheet(input: {
   const pdf = await readFile(await resolveModuleFile(moduleRoot, path));
   if (sha256Bytes(pdf) !== expected)
     throw new Error("PDF bytes do not match the expected SHA-256.");
-  const xml = await inspectPdf(
-    "pdftotext",
-    ["-enc", "UTF-8", "-bbox-layout", "-", "-"],
-    pdf,
-  );
+  const [xml, info] = await Promise.all([
+    inspectPdf("pdftotext", ["-enc", "UTF-8", "-bbox-layout", "-", "-"], pdf),
+    inspectPdf("pdfinfo", ["-f", "1", "-l", "2147483647", "-"], pdf),
+  ]);
+  const rotations = new Map<number, number>();
+  for (const [, page, degrees] of info
+    .toString("utf8")
+    .matchAll(/^Page\s+(\d+) rot:\s+(-?\d+)$/gmu))
+    rotations.set(Number(page), Number(degrees));
   const { matches, matchCount, crop, hasText } = findMatches(
     xml.toString("utf8"),
+    rotations,
     query,
     document?.manifest.constraints,
   );
@@ -584,11 +602,10 @@ export async function locateCheatsheet(input: {
     ...(document === undefined ? {} : { manifestSha256: document.sha256 }),
     query,
     scope:
-      "Literal PDF text within one line and column when available. Read the rendered release to determine whether it contains the method or decision step.",
-    columnBasis:
-      document?.manifest.constraints.layout === undefined
-        ? null
-        : "declared-equal-width-body",
+      "Extracted text can join columns or omit equations. Inspect the rendered passage for column boundaries, conditions and method.",
+    columnBasis: matches.every(({ column }) => column === null)
+      ? null
+      : "declared-equal-width-body",
     matchCount,
     matches,
     ...(cropDirectory !== undefined &&

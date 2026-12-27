@@ -84,7 +84,9 @@ release with distinct columns. Require a rounded origin to resolve to column
 one and a phrase crossing two columns to miss. Check that the rendered passage
 retains the heading, conditions and formula in its column, including with a
 digest-only PDF. Check that repeated gutter evidence isolates a dense historical
-sheet without asserting column numbers. Replay a repeated label, an absent decision phrase and a wrong
+sheet without asserting column numbers. On the sparse page require a cross-gutter
+phrase to miss. Check the displayed dimensions, position and legibility of the
+rotated passage. Replay a repeated label, an absent decision phrase and a wrong
 PDF digest. Compare the release and manifest bytes after all calls. Read the
 rendered passage to assess the printed method.
 

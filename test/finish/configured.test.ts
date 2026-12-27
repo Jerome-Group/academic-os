@@ -3929,17 +3929,15 @@ test("historical correction removes only the inherited synthetic placeholder", a
   );
   try {
     assert.equal(
-      ledger
-        .prepare("UPDATE revisions SET plan = ? WHERE digest = ?")
-        .run(
-          JSON.stringify({
-            kind: "minutes",
-            date: base.date,
-            minutes: 90,
-            basis: "default",
-          }),
-          original.receipt.digest,
-        ).changes,
+      ledger.prepare("UPDATE revisions SET plan = ? WHERE digest = ?").run(
+        JSON.stringify({
+          kind: "minutes",
+          date: base.date,
+          minutes: 90,
+          basis: "default",
+        }),
+        original.receipt.digest,
+      ).changes,
       1,
     );
   } finally {

@@ -1115,6 +1115,14 @@ test("Finish startup batches exact Module and Research context through CLI and O
     target: { researchProject: "example" },
     recordCursor: { area: "10 Learning", meeting, unit: "01 Example" },
   };
+  const startInOperations = async (request: unknown) => {
+    const mcp = await f.mcp({
+      request_json: JSON.stringify(request),
+      workspace_context: "start",
+    });
+    assert.equal(mcp.isError, false, mcp.content[0].text);
+    return JSON.parse(mcp.content[0].text);
+  };
   const start = async (request: unknown) => {
     await writeFile(f.requestPath, JSON.stringify(request));
     const result = f.cli(
@@ -1125,13 +1133,8 @@ test("Finish startup batches exact Module and Research context through CLI and O
       "--start",
     );
     assert.equal(result.status, 0, result.stderr || result.stdout);
-    const mcp = await f.mcp({
-      request_json: JSON.stringify(request),
-      workspace_context: "start",
-    });
-    assert.equal(mcp.isError, false, mcp.content[0].text);
     const packet = JSON.parse(result.stdout);
-    assert.deepEqual(packet, JSON.parse(mcp.content[0].text));
+    assert.deepEqual(packet, await startInOperations(request));
     const { workspace, ...inspection } = packet;
     assert.deepEqual(inspection, (await f.mcpRequest(request)).report);
     assertNoStoragePaths(packet, f.root);
@@ -1785,7 +1788,7 @@ test("Finish startup batches exact Module and Research context through CLI and O
       .map((line) => JSON.parse(line));
     assert.equal(summary.outcome, "inspected");
     const retained = JSON.parse(await readFile(startPath, "utf8"));
-    assert.deepEqual(retained, await start(selection));
+    assert.deepEqual(retained, await startInOperations(selection));
     assert.deepEqual(documents, retained.workspace.documents);
     for (const path of [inspectPath, startPath]) {
       assert.equal((await lstat(path)).mode & 0o777, 0o600);

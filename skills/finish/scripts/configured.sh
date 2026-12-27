@@ -83,7 +83,8 @@ case "$action" in
     node "$scripts/compose.mjs" --verify-record "$root" "$commit" >"$request" || exit "$?"
     finish_report "$report" '
       def receipts: map({sessionId,activityId,digest,phase,record,taskLink});
-      {outcome,failure,error,issue,observations,latestRecord,tasks,effort,pendingTaskOperations,
+      {outcome,failure,error,issue,observations,latestRecord,tasks,effort,page,
+       pendingTaskOperations,nextTaskOperationOffset,
        recent:(.recent // [] | receipts),pending:(.pending // [] | receipts)}
     ' --config "$config" --request "$request"
     code=$?

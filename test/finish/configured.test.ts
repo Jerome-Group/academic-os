@@ -1329,6 +1329,24 @@ describe("configured Finish", { concurrency: 3 }, () => {
       await readFile(join(f.moduleRoot, home, prior), "utf8"),
       raw("earlier"),
     );
+    const alternate = file(2025).replace("_Questions", "_XX4321_Questions");
+    const legacy = raw("earlier").replace(
+      "\n---\n",
+      "\n  - file: " + alternate + "\n---\n",
+    );
+    await f.moduleWrite(`${home}/${prior}`, legacy);
+    await write([{ ...entry, sha256: sha256(legacy) }]);
+    const other = papers.find((p) => p.questions === file(2025));
+    assert(other);
+    const mixed = [
+      ...papers,
+      { ...other, questions: alternate, codes: [code, "XX4321"] },
+    ];
+    await assert.rejects(
+      readFinalStudyRecords(f.moduleRoot, file(2024), mixed),
+      /file-renames/u,
+    );
+    await f.moduleWrite(`${home}/${prior}`, raw("earlier"));
     const copy = "0001-earlier (1).md";
     const replica = { ...entry, record: copy };
     await f.moduleWrite(`${home}/${copy}`, raw("earlier"));
@@ -1381,7 +1399,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
       recordCursor: { area: "40 Past Papers", target },
     });
     const inspect = (name: string) => f.run(inspectRequest(paper(name)));
-    const alpha = body("Alpha", "26", "Alpha original.");
+    const alpha = body("Alpha", "26", "Alpha original.", "task_id: alpha\n");
     await f.moduleWrite(path("0012-z-alpha (1)"), alpha);
     await f.moduleWrite(path("0012-z-alpha"), alpha);
     const requestPath = join(dirname(f.configPath), "paper-scope.json");
@@ -1422,7 +1440,7 @@ describe("configured Finish", { concurrency: 3 }, () => {
         "Alpha",
         "26",
         "Retrospective evidence.",
-        "historical_append: " + JSON.stringify(evidence) + "\n",
+        "task_id: alpha\nhistorical_append: " + JSON.stringify(evidence) + "\n",
       ),
     );
     assert.deepEqual(
@@ -1435,10 +1453,26 @@ describe("configured Finish", { concurrency: 3 }, () => {
         "Alpha",
         "26",
         "Independent attempt.",
-        "historical_append: " + JSON.stringify(evidence) + "\n",
+        "task_id: alpha\nhistorical_append: " + JSON.stringify(evidence) + "\n",
       ).replace("final-review", "final-attempt"),
     );
     assert.equal((await inspect("Alpha")).latestRecord, undefined);
+    const script = (name: string, extra: string) =>
+      body("Beta", "26", name, extra)
+        .replace("final-review", "final-attempt")
+        .replace(
+          "sources:\n",
+          "sources:\n  - file: " + name + "_Attempt.pdf\n",
+        );
+    const firstScript = path("0016-beta-work");
+    await f.moduleWrite(firstScript, script("first", ""));
+    const appendix = (name: string) =>
+      script(name, "historical_append: " + JSON.stringify(evidence) + "\n");
+    await f.moduleWrite(supplement, appendix("second"));
+    assert.equal((await inspect("Beta")).latestRecord, undefined);
+    await f.moduleWrite(supplement, appendix("first"));
+    assert.equal((await inspect("Beta")).latestRecord?.path, firstScript);
+    await f.moduleWrite(firstScript, body("Beta", "20", "Earlier work."));
     await f.moduleWrite(supplement, body("Alpha", "26", "Separate work."));
     assert.equal((await inspect("Alpha")).latestRecord, undefined);
     await f.moduleWrite(supplement, body("Alpha", "21", "Earlier work."));

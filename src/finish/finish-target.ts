@@ -159,6 +159,7 @@ type DatedRecord = PriorRecord & {
   script?: string | undefined;
   administrative?: boolean;
   taskId?: string | undefined;
+  listId?: string | undefined;
 };
 type RecordClaim = DatedRecord & {
   predecessor?: { path: string; sha256: string };
@@ -230,9 +231,15 @@ function legacyRecord(
       ...(next && { next }),
       ...(fileMoves && { fileMoves }),
       historicalAppend,
+      listId:
+        typeof fields.task_list_id === "string"
+          ? fields.task_list_id
+          : undefined,
       mode: typeof fields.mode === "string" ? fields.mode : undefined,
       taskId: typeof fields.task_id === "string" ? fields.task_id : undefined,
-      script: scripts.length === 1 ? scripts[0] : undefined,
+      script: scripts.length
+        ? JSON.stringify([...new Set(scripts)].sort())
+        : undefined,
       administrative:
         fields.task_disposition === "administrative-retirement" &&
         fields.study_evidence === "unknown" &&
@@ -456,15 +463,15 @@ export async function latestPriorRecord(
       original &&
       work.length === 1 &&
       latest.every((item) => {
-        if (item === original || item.administrative) return true;
-        if (item.taskId && original.taskId && item.taskId !== original.taskId)
-          return false;
-        if (item.mode && original.mode) return item.mode === original.mode;
+        if (item === original) return true;
+        if (item.administrative && !item.script) return true;
+        for (const field of ["mode", "taskId", "listId", "script"] as const) {
+          if (item[field] && original[field] && item[field] !== original[field])
+            return false;
+        }
         return (
-          item.mode === "final-attempt" &&
-          !original.mode &&
-          item.script &&
-          item.script === original.script
+          (item.script && item.script === original.script) ||
+          (item.taskId && item.taskId === original.taskId)
         );
       })
     )

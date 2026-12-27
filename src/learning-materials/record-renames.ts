@@ -44,6 +44,7 @@ const ledger = z.strictObject({
 });
 type Entry = z.infer<typeof entry> & { originals: PaperBinding[] };
 export type RecordRenames = {
+  papers: readonly PaperBinding[];
   records: ReadonlyMap<string, Entry>;
   copies: ReadonlyMap<string, ReadonlyMap<string, string>>;
 };
@@ -118,7 +119,7 @@ export async function readRecordRenames(
     }
     records.set(row.record, { ...row, originals });
   }
-  return { records, copies };
+  return { records, copies, papers };
 }
 
 export function requireRenameSources(
@@ -158,16 +159,23 @@ export function locatedRecord(
     return paths.get(value);
   }
   const { fields } = header;
+  const catalog = [
+    ...row.originals,
+    ...index.papers.filter((paper) => !paths.has(paper.questions)),
+  ];
+  const before = recordIdentity(fields, true, catalog).questions;
   if (typeof fields.target === "string") {
-    const original =
-      !paths.has(fields.target) && isNamedFinal(fields.target)
-        ? recordIdentity(fields, true, row.originals).questions
-        : undefined;
-    fields.target = resolve(original ?? fields.target);
+    const named = !paths.has(fields.target) && isNamedFinal(fields.target);
+    fields.target = resolve(named && before ? before : fields.target);
   }
   if (Array.isArray(fields.sources))
     for (const source of fields.sources)
       if (isRecord(source)) source.file = resolve(source.file);
-  if (used.size !== paths.size) invalid();
+  const expected = before && (paths.get(before) ?? before);
+  if (
+    used.size !== paths.size ||
+    recordIdentity(fields, true, index.papers).questions !== expected
+  )
+    invalid();
   return header;
 }

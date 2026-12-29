@@ -178,6 +178,22 @@ function requireWalkthrough(record, unit) {
     );
 }
 
+function studyPredecessor(report, input, area) {
+  if (area !== "10 Lectures" && area !== "20 Tutorials") return;
+  const replay = report.recent?.find(
+    (receipt) =>
+      receipt.sessionId === input.sessionId &&
+      receipt.activityId === input.activityId &&
+      receipt.record,
+  );
+  if (replay) return replay.priorRecordSha256;
+  if (report.observations?.some(({ code }) => code === "prior-record-legacy"))
+    return;
+  const { latestRecord } = report;
+  if (latestRecord && latestRecord.date === input.date)
+    return latestRecord.sha256;
+}
+
 async function compose([
   selected,
   reportPath,
@@ -250,8 +266,12 @@ async function compose([
       latestRecord.sha256,
     );
   }
+  if (Object.hasOwn(record, "priorRecordSha256"))
+    throw new Error("Use the prior record from the Finish startup report.");
+  const priorRecordSha256 = studyPredecessor(report, input, cursor.area);
   const bound = {
     ...record,
+    ...(priorRecordSha256 && { priorRecordSha256 }),
     scope: { ...record.scope, ...cursor },
     sources: await bindEvidence(root, record.sources, "file", reviewed),
     artifacts: await bindEvidence(root, record.artifacts, "path", reviewed),

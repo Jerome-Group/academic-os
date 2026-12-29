@@ -1997,6 +1997,14 @@ test("Finish startup batches exact Module and Research context through CLI and O
       assert.equal(second.outcome, "applied");
       const third = await start(selection);
       assert.equal(third.latestRecord?.next, next);
+      assert.equal(
+        continuation.record.priorRecordSha256,
+        applied.receipt.record.sha256,
+      );
+      await writeFile(startupPath, JSON.stringify(third));
+      const repeated = compose(root);
+      assert.equal(repeated.status, 0, repeated.stderr);
+      assert.deepEqual(JSON.parse(repeated.stdout), continuation);
       assert.equal(third.latestRecord.sha256, second.receipt.record.sha256);
       assert.equal(third.effort.unknownCount, 1);
       assert.equal(third.effort.measuredMinutes, 18);

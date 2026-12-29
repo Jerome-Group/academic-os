@@ -152,7 +152,11 @@ other target identities, and leaves the ledger and register bytes unchanged.
 Use the configured inspect cases in `dist/test/finish/configured.test.js` to check
 continuation across receipt pages, older meetings, and past offerings. Require date
 ordering after a historical append, an ambiguity observation for unordered same-day
-records, and no latest cursor after removing or changing an off-page winner. Restore
+records, and no latest cursor after removing or changing an off-page winner.
+Continue the same lecture without a clock using the copied composer. Check that
+CLI and Operations return the new next step, retain unknown effort and reuse
+the same request. Change an earlier linked record, fork the chain or overlap
+measured study. Each must prevent selection by the link. Restore
 its exact bytes and require the original cursor to return. Replay an area with byte-identical copies and distinct
 same-number scopes. Verify that a numeric replacement follows the exact issued paper even when comparison sources appear first, leaves the
 other paper and its Task evidence available, and reports ambiguous matching predecessors.

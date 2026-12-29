@@ -146,6 +146,9 @@ using the Module's `lecture-walkthrough.tex` and `preamble.tex`. It covers only
 what you studied, even if you stopped mid-lecture. Continue the same topic to
 extend the walkthrough. The new record points to the revised TeX and inspected
 PDF. Earlier versions stay readable, and repeating `/finish` reuses unchanged work.
+For same-day lectures and tutorials, Finish links each continuation to the verified
+previous record. You can resume without a timer. Conflicting histories still
+require review.
 If generation or verification is blocked, the session stays partial or parked.
 Tutorials keep their own attempts, feedback, solutions and concept notes according
 to the practice mode. Asking for a hint preserves the rest of the exercise.

@@ -141,6 +141,9 @@ function summarizeReceipt(receipt: Receipt, clockHistoryOnly = false) {
     ...(taskResult && { taskSettled: true }),
     ...(intent.record && {
       status: intent.record.status,
+      ...(intent.record.priorRecordSha256 && {
+        priorRecordSha256: intent.record.priorRecordSha256,
+      }),
       next: intent.record.next,
     }),
     ...(record && { record }),

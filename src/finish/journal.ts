@@ -1113,6 +1113,9 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
       ...record,
       date,
       next: intent.record.next.slice(0, 512),
+      ...(intent.record.priorRecordSha256 && {
+        priorRecordSha256: intent.record.priorRecordSha256,
+      }),
       digest,
       identity,
       sessionId,

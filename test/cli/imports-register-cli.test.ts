@@ -130,6 +130,40 @@ async function fixture(t: TestContext) {
   };
 }
 
+it("requires a printed week to agree with explicit teaching weeks before registration and on every return", async (t) => {
+  const f = await fixture(t);
+  const map = await json(f.map);
+  const unit = map.units[0];
+  unit.unit = "Handout 4";
+  unit.source.lectures = [join(f.folder, "MH2100_Lecture_08.pdf")];
+  const weeks = async (...values: number[]) => {
+    unit.source.teaching_weeks = values;
+    await writeFile(f.map, JSON.stringify(map));
+  };
+  await weeks(7);
+  const denied = await f.run(2);
+  assert.equal(denied.registered, 0);
+  assert.equal(await read(f.register), "");
+  assert.deepEqual((await json(f.feed)).sources, []);
+  await weeks(8);
+  const applied = await f.run();
+  assert.equal(applied.registrations[0].week, 8);
+  await f.file("_Annotated");
+  assert.equal((await f.run()).registered, 1);
+  const records = await read(f.register);
+  unit.source.lectures = (await json(f.map)).units[0].source.lectures;
+  await weeks(6, 7);
+  assert.equal((await f.run(2)).sources, 0);
+  await weeks(7, 8);
+  assert.equal((await f.run()).sources, 2);
+  assert.ok(
+    (await json(f.feed)).sources.every(
+      (s: { week: number | null }) => s.week === null,
+    ),
+  );
+  assert.equal(await read(f.register), records);
+});
+
 it("registers a local lecture, annotation and revision offline with exact lineage and no repeat publication", async (t) => {
   const f = await fixture(t);
   const task = join(f.moduleRoot, paths.taskRegister);

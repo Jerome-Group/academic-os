@@ -1036,6 +1036,7 @@
       },
       "protected_runtime": {
         "test/cli/imports-register-cli.test.ts": [
+          "requires a printed week to agree with explicit teaching weeks before registration and on every return",
           "binds a companion note to the exact filed lesson and source without touching either or replacing personal edits",
           "registers a local lecture, annotation and revision offline with exact lineage and no repeat publication",
           "withholds a conflicting cover, changed original, orphan and redirected file without replacing edits",

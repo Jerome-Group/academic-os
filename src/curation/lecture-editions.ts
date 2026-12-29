@@ -140,6 +140,22 @@ function unitWeek(name: string) {
     undefined
   );
 }
+function verifyWeeks(map: StudyMap, units: string[], paper: Paper) {
+  const week = printedWeek(paper.cover);
+  for (const { unit, source } of map.units) {
+    if (!units.includes(unit)) continue;
+    const label = unitWeek(unit);
+    const weeks = source.teaching_weeks;
+    if (
+      (label && weeks?.length && !weeks.includes(label)) ||
+      (week &&
+        ((label && week !== label) || (weeks?.length && !weeks.includes(week))))
+    )
+      throw new Error(
+        "Verify the printed week against the mapped teaching weeks.",
+      );
+  }
+}
 function context(map: StudyMap, p: Indexed) {
   const units = map.units.filter((u) => p.units.includes(u.unit));
   const weeks = new Set(
@@ -183,13 +199,7 @@ function originalUnits(code: string, p: Paper, map: StudyMap) {
   const filed = map.units.filter((u) => u.source.lectures.includes(p.path));
   if (!key(p.cover).split(" ").includes(code.toLowerCase()))
     throw new Error("Confirm the printed course code.");
-  if (filed.length) {
-    if (
-      filed.some((u) => week && unitWeek(u.unit) && unitWeek(u.unit) !== week)
-    )
-      throw new Error("Check the existing unit against the printed week.");
-    return filed.map((u) => u.unit);
-  }
+  if (filed.length) return filed.map((u) => u.unit);
   const candidates = map.units.filter((u) => week && unitWeek(u.unit) === week);
   if (
     !week ||
@@ -249,6 +259,7 @@ function localRow(
   if (role === "lecture" && candidates.length)
     throw new Error("Confirm the edition of the existing lecture.");
   const units = parent?.units ?? originalUnits(code, p, map);
+  verifyWeeks(map, units, p);
   const original = map.units.filter((u) => u.source.lectures.includes(p.path));
   if (original.some((u) => !units.includes(u.unit)))
     throw new Error("Resolve the conflicting Source Map relationship.");
@@ -386,14 +397,7 @@ export async function lectureEditions(
         !units.every((unit) => row.placement?.units.includes(unit))
       )
         throw new Error("Check the registered lecture in the Source Map.");
-      const week = printedWeek(paper.cover);
-      if (
-        week &&
-        units.length === 1 &&
-        unitWeek(units[0] ?? "") &&
-        week !== unitWeek(units[0] ?? "")
-      )
-        throw new Error("Verify the printed week against the registered unit.");
+      verifyWeeks(map, units, paper);
       if (seen.has(paper.digest)) {
         duplicates.push(path);
         continue;

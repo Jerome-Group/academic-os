@@ -1976,6 +1976,32 @@ test("Finish startup batches exact Module and Research context through CLI and O
       assert.equal(drifted.stdout, "");
       assert.match(drifted.stderr, /Definition.*bytes changed/u);
       await writeFile(definition, original);
+
+      const resumed = await start(selection);
+      await writeFile(startupPath, JSON.stringify(resumed));
+      const next = "Prove the converse without hints.";
+      await writeFile(
+        inputPath,
+        JSON.stringify({
+          ...input,
+          activityId: "continue-proof",
+          actual: undefined,
+          evidenceRef: "example:continue-proof:owner-finish",
+          record: { ...input.record, covered: "Tried the converse.", next },
+        }),
+      );
+      const followUp = compose(root);
+      assert.equal(followUp.status, 0, followUp.stderr);
+      const continuation = JSON.parse(followUp.stdout);
+      const second = (await f.mcpRequest(continuation)).report;
+      assert.equal(second.outcome, "applied");
+      const third = await start(selection);
+      assert.equal(third.latestRecord?.next, next);
+      assert.equal(third.latestRecord.sha256, second.receipt.record.sha256);
+      assert.equal(third.effort.unknownCount, 1);
+      assert.equal(third.effort.measuredMinutes, 18);
+      assert.equal(await readFile(published, "utf8"), saved);
+      assert.equal(sha256(await readFile(registerPath, "utf8")), before);
     }
   }
 });

@@ -25,7 +25,7 @@
     "test/cli/imports-status-cli.test.ts": "c4de6ca8acbceb5a0efb4a136f75219e9f273b1b",
     "test/cli/offering-readiness-cli.test.ts": "bd9d7dc28c7672d19b77ae7427f460401b11e485",
     "test/fixtures/imports.ts": "466d46340cf36b5bb7cd4bee313cce99f2bb2322",
-    "test/imports/paired.test.ts": "03b04068a046772532edd92d92074015d0ce3f2d",
+    "test/imports/paired.test.ts": "71db78cedfa40bcfdefed9680f9ad2cba29fc182",
     "test/imports/schedule.test.ts": "8ce1765853e110fceb9e68f61106b6c6b074f81a"
   }
 }

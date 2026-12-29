@@ -7,6 +7,10 @@ and [Task recovery procedure](../../../../docs/task-recovery.md) before recovery
 
 ## Drive
 
+Check the morning launcher receipt alongside the private morning report.
+An access wait and a failed launch both retain exit 2. Confirm the current
+child reported a wait before treating that exit as pending site access.
+
 Follow the parent skill's launch and doctor steps. Use synthetic provider state and
 temporary launchd homes. The default HTTP fixture uses IPv4 and IPv6 loopback TCP.
 

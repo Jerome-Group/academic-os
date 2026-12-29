@@ -53,15 +53,6 @@ export function profilePlan(
 ) {
   const after = { ...before };
   const newline = after.profile.includes("\r\n") ? "\r\n" : "\n";
-  const managed: Managed = {
-    teaching: "",
-    assessment: "",
-    links: sources.map((s) => s.link),
-  };
-  if (previous?.links.some((link) => !managed.links.includes(link)))
-    throw new Error(
-      "A previous Profile source is missing or unavailable. Keep the last verified facts and check its edition.",
-    );
   const topics = new Map<number, CourseSource>();
   for (const s of sources)
     if (s.topic) {
@@ -70,17 +61,49 @@ export function profilePlan(
         throw new Error(
           "Conflicting topic titles. Keep the last Profile until the correct edition is confirmed.",
         );
-      topics.set(s.topic.number, s);
+      if (
+        !prior ||
+        (prior.link.startsWith("file:") && s.link.startsWith("../"))
+      )
+        topics.set(s.topic.number, s);
     }
   const sorted = [...topics].sort(([a], [b]) => a - b);
+  const line = (i: number, s: CourseSource, link: string) =>
+    `- [Topic ${i} · ${s.topic?.title}](${link})`;
+  for (const link of previous?.links ?? []) {
+    if (sources.some((s) => s.link === link)) continue;
+    if (
+      previous &&
+      link.startsWith("file:") &&
+      !previous.assessment.includes(link) &&
+      sorted.some(
+        ([i, s]) =>
+          s.link.startsWith("../") &&
+          previous.links.includes(s.link) &&
+          previous.teaching.split(/\r?\n/u).includes(line(i, s, link)),
+      )
+    )
+      continue;
+    throw new Error(
+      "A previous Profile source is missing or unavailable. Keep the last verified facts and check its edition.",
+    );
+  }
+  const managed: Managed = {
+    teaching: "",
+    assessment: "",
+    links: sources
+      .filter(
+        (s) =>
+          !s.topic || s.assessments.length || topics.get(s.topic.number) === s,
+      )
+      .map((s) => s.link),
+  };
   if (previous?.teaching && !sorted.length)
     throw new Error(
       "Published topics are missing. Check the revised course materials.",
     );
   if (sorted.length) {
-    const lines = sorted.map(
-      ([i, s]) => `- [Topic ${i} · ${s.topic?.title}](${s.link})`,
-    );
+    const lines = sorted.map(([i, s]) => line(i, s, s.link));
     managed.teaching = ["### Published topics", "", ...lines, "", ""].join(
       newline,
     );

@@ -567,11 +567,12 @@
           "accepts explicit exclusions without treating an unknown route as excluded"
         ],
         "test/imports/paired.test.ts": [
+          "publishes verified weekly media through a nonempty partial daily outline without filing that outline",
           "keeps independent weekly proof through a later daily run and rejects a changed snapshot without blocking ordinary filing",
           "requires a pinned roster, the same daily attempt and a matching access outcome for each site",
+          "marks only a fresh empty site without other gaps as waiting for access",
           "distinguishes empty outlines, holds stale weekly proof and rejects wrong destinations and future clocks",
-          "excludes overlapping filing writers and resumes after the first releases its transaction",
-          "publishes verified weekly media through a nonempty partial daily outline without filing that outline"
+          "excludes overlapping filing writers and resumes after the first releases its transaction"
         ]
       }
     },
@@ -719,9 +720,13 @@
         "model": ".agents/skills/morning-scheduling/MorningScheduling.tla",
         "config": ".agents/skills/morning-scheduling/normal.cfg",
         "chart": ".agents/skills/morning-scheduling/chart.mmd",
-        "controls": [".agents/skills/morning-scheduling/skip-clock.cfg"],
+        "controls": [
+          ".agents/skills/morning-scheduling/skip-clock.cfg",
+          ".agents/skills/morning-scheduling/mask-failure.cfg"
+        ],
         "control_expectations": {
-          ".agents/skills/morning-scheduling/skip-clock.cfg": "DueWorkSurvivesReuse"
+          ".agents/skills/morning-scheduling/skip-clock.cfg": "DueWorkSurvivesReuse",
+          ".agents/skills/morning-scheduling/mask-failure.cfg": "WaitingNeedsAccessEvidence"
         }
       },
       "protected_runtime": {
@@ -732,6 +737,9 @@
           "a broken Source Map or absent textbook list never hides an open Task",
           "provider evidence must be fresh for this register even on cache hits",
           "a pull stays fresh across clients only for the same reader and register target"
+        ],
+        "test/routine/morning-routine-launchd-runner.test.ts": [
+          "keeps an observed access wait separate from a later failed job with the same exit code"
         ]
       }
     },
@@ -1056,6 +1064,7 @@
           "refreshes a local outline once, retains personal notes and refuses changed managed rows",
           "holds contradictory dates, excludes old or unrelated papers and keeps facts when a source disappears",
           "updates a Profile during verified filing, retaining its last state without receipts",
+          "keeps the Module topic link across a matching remote heading and offline refresh",
           "rechecks edits and evidence before recovering a stopped Profile publication",
           "reconciles only the seeded binding gap using a valid Task Register"
         ],

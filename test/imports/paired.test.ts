@@ -8,6 +8,7 @@ import { fileImports } from "../../src/curation/file.js";
 import { weeklyStatus } from "../../src/imports/attempts.js";
 import { observeImports } from "../../src/imports/observe.js";
 import { withMorningIndex } from "../../src/routine/morning-index.js";
+import { runMorningRoutine } from "../../src/routine/run-morning-routine.js";
 import { changeJson, publishFixture } from "../fixtures/imports.js";
 import { morningFixture } from "../fixtures/morning.js";
 
@@ -245,6 +246,27 @@ it("requires a pinned roster, the same daily attempt and a matching access outco
     receipt.attemptId = randomUUID();
   });
   assert.equal((await f.observe()).verified.length, 0);
+});
+
+it("marks only a fresh empty site without other gaps as waiting for access", async (t) => {
+  const f = await paired(t, true);
+  const check = () => runMorningRoutine(f.config, now);
+  assert.equal((await check()).waitingForAccess, false);
+  await changeJson<{ unread: string[]; counts: { failures: number } }>(
+    join(f.destination, "Sync status.json"),
+    (r) => {
+      r.unread = [];
+      r.counts.failures = 1;
+    },
+  );
+  const result = await check();
+  assert.equal(result.waitingForAccess, true, JSON.stringify(result.gaps));
+  assert.deepEqual(result.filing?.pending, ["lecture"]);
+  assert.equal(result.filing?.readerCalls, 0);
+  await rm(f.register);
+  assert.equal((await check()).waitingForAccess, false);
+  await rm(f.seal);
+  assert.equal((await check()).waitingForAccess, false);
 });
 
 it("distinguishes empty outlines, holds stale weekly proof and rejects wrong destinations and future clocks", async (t) => {

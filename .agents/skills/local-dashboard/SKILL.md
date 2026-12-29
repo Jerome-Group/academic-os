@@ -15,11 +15,12 @@ bin/academic-os repo-models --subsystem local-dashboard --output "$aos_proof/das
 ```
 
 [Dashboard](Dashboard.tla) pairs five possible observations in each of two
-channels with a launcher error flag. The normal configuration must pass.
+channels with a launcher error flag and three filing relationships. The normal configuration must pass.
 Require exit 12 from each control. Stale acceptance violates `DailyEvidence`,
 channel substitution violates `IndependentVideo`, a hidden timeout violates
-`LauncherFailureVisible`, private output violates `PublicFieldsOnly` and a
-mutation violates `ReadOnly`. The model abstracts time windows and file
+`LauncherFailureVisible`, private output violates `PublicFieldsOnly`, a
+mutation violates `ReadOnly` and accepting a different completed attempt
+violates `ExactFiling`. The model abstracts time windows and file
 validation into observations. Check those and the HTTP listener in the
 compiled tests.
 

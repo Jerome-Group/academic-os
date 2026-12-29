@@ -628,3 +628,49 @@ it("shows a newer launcher timeout even with a valid earlier morning report", as
   assert.doesNotMatch(page(d), new RegExp(secret, "u"));
   assert.equal(d.routes[1]?.filing.state, "processed");
 });
+it("requires the filing report to identify the exact completed daily and weekly attempts", async (t) => {
+  const f = await fixture(t);
+  const changed = "49e71751-785b-4372-a29d-327fb6989488";
+  const morning = (dailyId: string, weeklyId: string) =>
+    save(f.morning, {
+      ...f.report,
+      imports: {
+        ...f.report.imports,
+        attemptId: dailyId,
+        weekly: { attemptId: weeklyId },
+      },
+    });
+  const service = (d: Awaited<ReturnType<typeof f.view>>) =>
+    d.services.find((s) => s.name === "Morning filing")?.status.state;
+  for (const [dailyId, weeklyId] of [
+    [changed, other],
+    [attemptId, changed],
+  ] as const) {
+    await morning(dailyId, weeklyId);
+    const d = await f.view();
+    assert.equal(service(d), "review");
+    const route = d.routes[dailyId === changed ? 1 : 0];
+    assert.equal(route?.filing.state, "review");
+    assert.equal(route?.filing.lastSuccess, null);
+    assert.match(page(d), /attempts differ/u);
+    if (weeklyId === changed)
+      assert.equal(d.routes[1]?.filing.state, "processed");
+  }
+  await morning(attemptId, other);
+  assert.equal(service(await f.view()), "current");
+  const after = "2026-12-11T22:55:00.000Z";
+  await save(f.daily, { ...f.run, attemptId: changed, finishedAt: after });
+  await save(f.status, {
+    ...f.ordinary,
+    attemptId: changed,
+    finishedAt: after,
+    sites: f.ordinary.sites.map((s) =>
+      s.status === "complete" ? { ...s, lastSuccessfulAt: after } : s,
+    ),
+  });
+  const pending = await f.view();
+  assert.equal(service(pending), "pending");
+  assert.equal(pending.routes[1]?.filing.lastSuccess, at);
+  await rename(f.producer, join(f.base, "offline"));
+  assert.equal((await f.view()).routes[1]?.filing.state, "processed");
+});

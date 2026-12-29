@@ -1,16 +1,17 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    ".agents/skills/local-dashboard/Dashboard.tla": "39eb58476024a1fc9de9a71c238c15810c88b065710aa64ade999a0e82dd4ef7",
-    ".agents/skills/local-dashboard/SKILL.md": "1c316579e79e43b6eff79f6cc77229a32f85540b71193a418d4f62d28c8c3c73",
-    ".agents/skills/local-dashboard/chart.mmd": "3edc55b962ff785fc7cba6d5bd86943a97139d287e9d55202905bec1df14f1d3",
-    ".agents/skills/local-dashboard/coupled.cfg": "b3d31c274923e449e5c061a983a38994b16d9d615826c7217171a7967e33c85c",
-    ".agents/skills/local-dashboard/leak.cfg": "6398995435df7116c6b0afb598a673129d2d612b27652ba3958400524f82e718",
-    ".agents/skills/local-dashboard/mask.cfg": "03e236e50f7e641736a0ae6b06d9c101dfaf6a97624ab4a068662594e9825cda",
-    ".agents/skills/local-dashboard/normal.cfg": "eb42664d731aa01aed4c401db16865a91a6268e3b1156c50da874e1c3e221fca",
-    ".agents/skills/local-dashboard/stale.cfg": "daa7d05b8fa173a388f7e68cd26534eec8208b90841dd1221777766e0d58fc2a",
-    ".agents/skills/local-dashboard/view.mjs": "b8b993eb3edb1d0041e90d466c630e67f465f3cee958180e1e2fa87d12ecd882",
-    ".agents/skills/local-dashboard/write.cfg": "b1e625e52416cd8f8811eb470a37966a2ef87c11733ee061ac2a3c4f87f3d930",
+    ".agents/skills/local-dashboard/Dashboard.tla": "90796afb671cddf5d0b4c41514b538c5906afb7d99cfc317ae14e1e7e282385c",
+    ".agents/skills/local-dashboard/SKILL.md": "36b2b058c7dfeed2709fe2d3d8b80aa2fef7f9e80247aef1b35774e0fe5fc601",
+    ".agents/skills/local-dashboard/chart.mmd": "e167e5c79b37d6efd3f12892daeaa1dffe3c86cbcbc729c2defe70e960a32966",
+    ".agents/skills/local-dashboard/coupled.cfg": "e0238edfeaeead2763fd34edf422d0fefc2679b1fb6f02ae81df647d13139c5f",
+    ".agents/skills/local-dashboard/id.cfg": "84bbcd1e3b78ee428c235182a5223c2278447365ba187db0b00269ba637aff62",
+    ".agents/skills/local-dashboard/leak.cfg": "5be3a8b4548ede3a5cd3b01f657822db907cac2e2ea2b1112840e871e42f8df0",
+    ".agents/skills/local-dashboard/mask.cfg": "d81e5f5cda16df89f74d996de3a2bbd1c775828de916373c119d641ce7b72c8e",
+    ".agents/skills/local-dashboard/normal.cfg": "34998a61ef685cb81e1e950cfe5828ecf756b1a5eca079a10b411ddb7b85a006",
+    ".agents/skills/local-dashboard/stale.cfg": "1773156010df002916e55d541837b0d57e9dbe57cd743f4914fb0ca328636063",
+    ".agents/skills/local-dashboard/view.mjs": "c2b62a9f8ec8c69b877573b5b9f6b6807ac2bbf042c0804090bd951ff840e3a1",
+    ".agents/skills/local-dashboard/write.cfg": "574abafd068bcf65cb93a6570ff72b459cea4ddce3abb2904545db384dc7e48f",
     "docs/operator-guide.md": "a8226b4bd7c416aee6350dccc12a8181e0651a7359aa5cee648e5c0185657506",
     "scripts/install-dashboard-launchd.mjs": "fc5928ea4f449949a6ccab769ddb976a2f5df62d498ad15337bb8e99b89d3651",
     "scripts/launchd-installer-cli.mjs": "54fe856177bb08c342af6b416127a6ace6110d05148f418e99d0470f0f37e5de",
@@ -26,7 +27,7 @@
     "src/curation/register-lectures.ts": "c018ff1caf4b06264757225253e7db35c1acb3f4637bafef20b80f5a70363218",
     "src/dashboard/campus.ts": "b33872dd70b0d3f8fdcb7b95f5e29a825138bb3cc0615bd1b6b15f1a1ff71564",
     "src/dashboard/launchd-runner.ts": "888c8e06bc78d356338a162b4b9e904c983823159ad33081e19f72549edefeaf",
-    "src/dashboard/morning.ts": "f4212161338fc3b0532e1f93b39cc2c2b604829174188a1e19a36a439b2bc51d",
+    "src/dashboard/morning.ts": "59ad89c0538092b51fec2ad8ca5fd706d84435ab3b1ceda1976101e5279df846",
     "src/dashboard/observation.ts": "4f1883a226aed834e89518c0066bbf78609aa059721eaeb8d0938e23c11776fc",
     "src/dashboard/page.ts": "52f652be7809283201c7fd0fbae7c161becfc788e0520878ad75191a92ffae2b",
     "src/dashboard/server.ts": "b1c88b83c8ad64486f79f63da0fa1bcd213191b5f236bc6faf9da5f9d3c4d502",
@@ -45,6 +46,6 @@
     "src/routine/morning-routine-launchd-runner.ts": "fad2598f78ca6dff7f63c8b3fc43e7bdaf0737c89548569fdf6a2877f8ec738a",
     "src/routine/run-morning-routine.ts": "85b75f128184972c2af60b5e9a40a43dd491775ebc433283217ff07c2c508948",
     "src/routine/run-state-refresh.ts": "2391d1479a28ecafb0d6dbaafbd7a073c222ef20c8461d64cebb16fadf01d0de",
-    "test/dashboard/dashboard.test.ts": "a671eaff4648e77d28bfbc0bb68801b0ca2b3f277180151cee50cd66e3ce5cc5"
+    "test/dashboard/dashboard.test.ts": "cefe844fb5e340445123dedbf35858e93cf96c999257af39dad02b0d92b1244b"
   }
 }

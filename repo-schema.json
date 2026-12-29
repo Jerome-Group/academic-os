@@ -715,14 +715,16 @@
           ".agents/skills/local-dashboard/coupled.cfg",
           ".agents/skills/local-dashboard/mask.cfg",
           ".agents/skills/local-dashboard/leak.cfg",
-          ".agents/skills/local-dashboard/write.cfg"
+          ".agents/skills/local-dashboard/write.cfg",
+          ".agents/skills/local-dashboard/id.cfg"
         ],
         "control_expectations": {
           ".agents/skills/local-dashboard/stale.cfg": "DailyEvidence",
           ".agents/skills/local-dashboard/coupled.cfg": "IndependentVideo",
           ".agents/skills/local-dashboard/mask.cfg": "LauncherFailureVisible",
           ".agents/skills/local-dashboard/leak.cfg": "PublicFieldsOnly",
-          ".agents/skills/local-dashboard/write.cfg": "ReadOnly"
+          ".agents/skills/local-dashboard/write.cfg": "ReadOnly",
+          ".agents/skills/local-dashboard/id.cfg": "ExactFiling"
         }
       },
       "protected_runtime": {
@@ -734,7 +736,8 @@
           "requires matching registered sources and distinct mirror and filing receipts",
           "serves only the read-only loopback view and reflects recovery on refresh without changing files",
           "previews a dedicated dashboard service pointing to the compiled entry point",
-          "shows a newer launcher timeout even with a valid earlier morning report"
+          "shows a newer launcher timeout even with a valid earlier morning report",
+          "requires the filing report to identify the exact completed daily and weekly attempts"
         ]
       }
     },

@@ -69,12 +69,7 @@ export async function morningJob(root: string, path: string, now: Date) {
       last,
       "Ran with locked or empty sites. The next run checks them again.",
     );
-  return observation(
-    "current",
-    at,
-    last,
-    "Last scheduled job entry completed.",
-  );
+  return observation("current", at, last, "Last launcher run completed.");
 }
 const morningReport = z.object({
   observedAt: stamp,
@@ -137,10 +132,13 @@ export async function morning(
   )
     return null;
   const late = overdue(now, at);
-  const newer = (run: Campus | null, id: string | null | undefined) =>
-    run?.id && id !== run.id && !!run.at && run.at > at;
-  const waiting =
-    newer(daily, imports.attemptId) || newer(weekly, imports.weekly?.attemptId);
+  const compare = (run: Campus | null, id: string | null | undefined) => {
+    if (!run?.id || run.id === id) return null;
+    return run.at && run.at > at ? "newer" : "mismatch";
+  };
+  const pull = compare(daily, imports.attemptId);
+  const video = compare(weekly, imports.weekly?.attemptId);
+  let waiting = false;
   const sites = new Map<string, Observation>();
   for (const route of roster.sites) {
     const item = enabled.find((s) => s.siteId === route.siteId);
@@ -150,6 +148,10 @@ export async function morning(
       continue;
     }
     const done = filing.processed.includes(key) && item.status === "current";
+    const attempts = [
+      pull,
+      weekly?.sites.get(route.siteId)?.state === "disabled" ? null : video,
+    ];
     const held =
       item.access === "locked" ||
       (item.access === "empty" && !item.unread?.length);
@@ -161,6 +163,13 @@ export async function morning(
           null,
           "Inspect imports status and the target records.",
         );
+      if (attempts.includes("mismatch"))
+        return observation(
+          "review",
+          at,
+          null,
+          "Filing and NTULearn attempts differ. Check imports status before relying on this report.",
+        );
       if (late)
         return observation(
           "overdue",
@@ -168,13 +177,15 @@ export async function morning(
           done ? at : null,
           "Check the 06:00 filing job on the Mini.",
         );
-      if (waiting)
+      if (attempts.includes("newer")) {
+        waiting = true;
         return observation(
           "pending",
           at,
           done ? at : null,
           "New pull since filing. Check again after 06:00.",
         );
+      }
       if (done)
         return observation(
           "processed",

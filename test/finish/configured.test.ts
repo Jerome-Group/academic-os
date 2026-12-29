@@ -1254,6 +1254,115 @@ describe("configured Finish", { concurrency: 3 }, () => {
     assert.deepEqual((await inspect()).latestRecord, next.latestRecord);
   });
 
+  test("same-day study follows the verified chain and holds conflicting branches", async (t) => {
+    const f = await fixture(t, false);
+    const inspect = () =>
+      f.run({
+        action: "inspect",
+        target: moduleTarget,
+        recentOffset: 32,
+        recordCursor: { area: "10 Lectures", target: f.moduleIntent.title },
+      });
+    const publish = async (sessionId: string, priorRecordSha256?: string) => {
+      const result = await f.run({
+        ...f.moduleIntent,
+        sessionId,
+        evidenceRef: sessionId,
+        actual: undefined,
+        record: { ...f.moduleRecord, next: sessionId, priorRecordSha256 },
+      });
+      assert.equal(result.outcome, "applied");
+      assert(result.receipt?.record);
+      return result.receipt.record;
+    };
+    const first = await publish("first");
+    const second = await publish("second", first.sha256);
+    const third = await publish("third", second.sha256);
+    assert.deepEqual(await publish("third", second.sha256), third);
+    const after = await inspect();
+    assert.equal(after.recent?.length, 0);
+    assert.equal(after.latestRecord?.sha256, third.sha256);
+    assert.equal(after.effort?.unknownCount, 3);
+
+    const original = await readFile(join(f.moduleRoot, first.path), "utf8");
+    await f.moduleWrite(first.path, `${original}\n`);
+    const drift = await inspect();
+    assert.equal(drift.latestRecord, undefined);
+    assert(
+      drift.observations?.some(({ code }) => code === "prior-record-drift"),
+    );
+    await f.moduleWrite(first.path, original);
+    assert.equal((await inspect()).latestRecord?.next, "third");
+    await publish("parallel", first.sha256);
+    const branch = await inspect();
+    assert.equal(branch.latestRecord, undefined);
+    assert(
+      branch.observations?.some(
+        ({ code }) => code === "prior-record-ambiguous",
+      ),
+    );
+  });
+
+  test("a study link cannot order different work, unrelated records or overlapping spells", async (t) => {
+    for (const kind of [
+      "different target",
+      "no link",
+      "overlap",
+      "split overlap",
+    ]) {
+      const f = await fixture(t, false);
+      const publish = async (
+        sessionId: string,
+        title: string,
+        priorRecordSha256?: string,
+        spells?: [string, string][],
+      ) => {
+        const result = await f.run({
+          ...f.moduleIntent,
+          sessionId,
+          title,
+          evidenceRef: sessionId,
+          actual: spells && {
+            kind: "measured",
+            intervals: spells.map(([start, end]) => ({
+              ...localMorning(f.moduleIntent.date, start, end),
+              evidence: { source: "observed", ref: sessionId },
+            })),
+          },
+          record: { ...f.moduleRecord, priorRecordSha256 },
+        });
+        assert.equal(result.outcome, "applied");
+        assert(result.receipt?.record);
+        return result.receipt.record.sha256;
+      };
+      const timed = kind === "overlap" || kind === "split overlap";
+      let prior = await publish(
+        "first",
+        "Topic",
+        undefined,
+        timed ? [["09:00", "09:30"]] : undefined,
+      );
+      if (kind === "split overlap")
+        prior = await publish("untimed", "Topic", prior);
+      const spells: [string, string][] = [["09:10", "09:20"]];
+      if (kind === "split overlap") spells.push(["10:00", "10:30"]);
+      await publish(
+        "last",
+        kind === "different target" ? "Other topic" : "Topic",
+        kind === "no link" ? undefined : prior,
+        timed ? spells : undefined,
+      );
+      const report = await f.run({ action: "inspect", target: moduleTarget });
+      assert.equal(report.latestRecord, undefined, kind);
+      assert(
+        report.observations?.some(
+          ({ code }) => code === "prior-record-ambiguous",
+        ),
+        kind,
+      );
+    }
+  });
+
   test("configured inspect leaves same-day records with no observed order unresolved", async (t) => {
     const f = await fixture(t, false);
     const inspect = () => f.run({ action: "inspect", target: moduleTarget });

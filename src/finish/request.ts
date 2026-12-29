@@ -180,6 +180,7 @@ const retirementSchema = z.strictObject({
 const sessionRecordSchema = z
   .strictObject({
     scope: scopeSchema,
+    priorRecordSha256: sha256.optional(),
     openTask: z.strictObject({ listId: id, taskId: id }).optional(),
     status: z.enum(["complete", "partial", "parked"]),
     studyEvidence: z
@@ -193,6 +194,16 @@ const sessionRecordSchema = z
     outstanding: z.array(summary).max(64),
   })
   .superRefine((record, ctx) => {
+    if (
+      record.priorRecordSha256 &&
+      record.scope.area !== "10 Lectures" &&
+      record.scope.area !== "20 Tutorials"
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["priorRecordSha256"],
+        message: "A study continuation requires a Module lecture or tutorial",
+      });
     if (record.status === "complete" && record.outstanding.length > 0) {
       ctx.addIssue({
         code: "custom",

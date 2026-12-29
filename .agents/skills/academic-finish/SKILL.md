@@ -84,6 +84,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   blocker instead. Check the missing pair and wrong-unit refusals. The composer
   checks citations before the journal opens. Template use and the accuracy of
   the covered material require a separate teaching review.
+  Inspect can use the prior record digest from a same-day lecture or tutorial
+  to resume when timing alone leaves a tie. Check the configured replay across
+  pages, exact retries and the refusals for drift, forks, unrelated work and
+  overlapping intervals. The model binds the intent. Runtime checks establish
+  the order of study records, outside the custody transitions.
   The copied routine examples also run through the composer. It checks Definition,
   prior record and cited digests. The controls change an inspected PDF after
   the review snapshot, omit evidence, and exercise missing and linked files,

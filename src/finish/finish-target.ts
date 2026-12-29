@@ -5,7 +5,8 @@ import {
   type RecordRenames,
 } from "../learning-materials/record-renames.js";
 import { opendir } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "../checksum.js";
 import { isRecord } from "../conformance/value-shape.js";
 import { resolveConfiguredAuditTarget } from "../cohort/index.js";
@@ -164,7 +165,8 @@ type DatedRecord = PriorRecord & {
 type RecordClaim = DatedRecord & {
   predecessor?: { path: string; sha256: string };
   digest: string;
-  finalSpell?: { start: number; end: number };
+  priorRecordSha256?: string;
+  measured?: { firstStart: number; finalSpell: { start: number; end: number } };
   identity: RecordIdentity;
   sessionId: string;
 };
@@ -248,6 +250,46 @@ function legacyRecord(
     supersedes,
     identity: recordIdentity(fields, area.endsWith("/40 Past Papers"), papers),
   };
+}
+
+async function linkedStudyRecord(
+  root: string,
+  latest: DatedRecord[],
+  claims: RecordClaims,
+) {
+  const byDigest = new Map<string, RecordClaim>();
+  const cited = new Set<string>();
+  const first = latest[0] && claims.get(latest[0].path);
+  if (!first) return undefined;
+  for (const record of latest) {
+    const claim = claims.get(record.path);
+    if (
+      !claim ||
+      dirname(claim.path) !== dirname(first.path) ||
+      !isDeepStrictEqual(claim.identity, first.identity)
+    )
+      return undefined;
+    byDigest.set(claim.sha256, claim);
+    if (claim.priorRecordSha256) cited.add(claim.priorRecordSha256);
+  }
+  const tips = latest.filter(({ sha256 }) => !cited.has(sha256));
+  const tip = tips[0];
+  if (!tip || tips.length !== 1) return undefined;
+  let current = byDigest.get(tip.sha256);
+  let start = Infinity;
+  while (current) {
+    if (current.measured) {
+      if (current.measured.finalSpell.end > start) return undefined;
+      start = current.measured.firstStart;
+    }
+    if (current.path !== tip.path)
+      await requirePriorBytes(root, current, current);
+    byDigest.delete(current.sha256);
+    current = current.priorRecordSha256
+      ? byDigest.get(current.priorRecordSha256)
+      : undefined;
+  }
+  return byDigest.size === 0 ? tip : undefined;
 }
 
 export async function latestPriorRecord(
@@ -481,25 +523,26 @@ export async function latestPriorRecord(
   if (latest.length > 1) {
     const ranked = latest.map((record) => ({
       record,
-      span: claims.get(record.path)?.finalSpell,
+      span: claims.get(record.path)?.measured?.finalSpell,
     }));
     const last = ranked.reduce((a, b) =>
       (a.span?.end ?? -Infinity) >= (b.span?.end ?? -Infinity) ? a : b,
     );
     const start = last.span?.start;
-    if (
-      start === undefined ||
-      ranked.some(
+    winner =
+      start !== undefined &&
+      ranked.every(
         ({ span, record }) =>
-          record !== last.record && (!span || span.end > start),
+          record === last.record || (span && span.end <= start),
       )
-    )
+        ? last.record
+        : await linkedStudyRecord(root, latest, claims);
+    if (!winner)
       throw new FinishProblem(
         "pending",
         "prior-record-ambiguous",
         "Check which numbered record continues this session. The latest records share a date without a verified order.",
       );
-    winner = last.record;
   }
   if (!winner) return undefined;
   await requirePriorBytes(root, winner, claims.get(winner.path));

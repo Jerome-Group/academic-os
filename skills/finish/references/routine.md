@@ -47,7 +47,9 @@ bash "$finish_skill/scripts/configured.sh" "$finish_cli" commit "$config" \
 ```
 
 The composer supplies the action, canonical target, Definition digest and
-exact cursor, and checks citation and prior-record bytes. For Operations, run
+exact cursor, and checks citation and prior-record bytes. For a same-day Module
+lecture or tutorial, it retains the verified prior record digest. Keep the
+original request for retries. For Operations, run
 `node "$finish_skill/scripts/compose.mjs" "$academic_root" "$report" "$input" ${snapshot:+"$snapshot"}`
 and send its emitted JSON as `request_json`. Retain the request and full
 result in private files. Read the report on exit 2 or MCP `isError`.

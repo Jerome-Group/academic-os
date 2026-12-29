@@ -64,6 +64,14 @@ plus `.png` or `.jpg`. The body references each once under `./assets/`.
 `dateBasis` is `teaching-monday` only for a known teaching week without a
 recording date. Otherwise omit it. A week without evidence remains unfiled.
 
+Open `NTULearn.html` or `NTULearn Tutorial.html` and choose a week.
+A verified Markdown lesson can show its first topic alongside the session
+date and purpose. An estimated Monday carries an unknown-date label.
+If a recording disappears during a verified course refresh, filing reports
+a gap. The same site's index can still open an existing local lesson.
+It omits unverified media and personal headings. Retry with the original
+files to restore the links. A disconnected source cannot refresh the page.
+
 Use a Markdown reader with TeX support. **Play recording** opens the private
 video on this Mac. **Plain text** opens the local TXT. Keep each lesson and
 its `assets` directory together. Keep manual changes outside generated pages.
@@ -127,4 +135,6 @@ manual and scheduled results for the revised room notice, two distinct PDFs,
 six edition decisions and identical map links. The immediate repeat must
 leave the register unchanged and hash no unchanged source files. The
 `--lesson` mode requires the equation, crop, plain text and local video link
-after the library moves. Use `--no-lesson` for the basic producer fixture.
+after the library moves. Check one week jump and one link each to the
+lesson, TXT and current video on the tutorial page. Use `--no-lesson` for
+the basic producer fixture.

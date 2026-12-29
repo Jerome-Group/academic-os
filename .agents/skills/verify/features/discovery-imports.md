@@ -63,7 +63,12 @@ Require replay to restore only the corrected path and preserve both receipts.
 Test a revised item, a split site, a protected answer, a personal
 edit, a local figure link and a retained attachment. Open the course page and
 check the files, transcript paths and local originals. Verify that edited
-pages and transcripts survive a retry. Restore a missing illustration.
+pages and transcripts survive a retry. Follow a week jump and the direct
+lesson, TXT and video links offline. Omit a recording and preview the
+previous page format. Require an unchanged preview, a reported gap and
+a local-only lesson after filing. Refile twice, restore the recording and
+compare the page and Task Register with the originals. Exclude symbolic
+links and personal headings. Restore a missing illustration.
 Move the linked video twice. Interrupt the first update just after exchanging
 the Markdown or TXT. Retry and confirm the second move updates both links
 without changing the lesson body or leaving a recovery copy. Preserve any

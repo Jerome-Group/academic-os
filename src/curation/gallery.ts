@@ -89,7 +89,15 @@ type GalleryInput = {
   preview: boolean;
   confirm?: () => Promise<void>;
 };
-type GalleryResult = {
+export type LessonLinks = {
+  video: string;
+  text: string | null;
+  topic: string | undefined;
+  estimated: boolean;
+};
+export type WeeklyLessons = Map<string, LessonLinks | null>;
+
+export type GalleryResult = {
   status: string;
   files: string[];
   changed: number;
@@ -251,6 +259,12 @@ async function currentText(path: string) {
   if (!info) return null;
   if (!info.isFile() || info.nlink !== 1) await independentFile(path);
   return readNoFollow(path, textLimit + 16384);
+}
+
+function firstTopic(lesson: string | null) {
+  if (!lesson) return;
+  for (const [, title] of lesson.matchAll(/^##[ \t](.{1,120})/gmu))
+    if (title && /\p{L}/u.test(title)) return title.trim();
 }
 
 async function fileRecording(
@@ -487,17 +501,34 @@ async function fileRecording(
     await input.confirm?.();
     await writeState(statePath, rows);
   }
-  return { path, changed: write || repaired };
+  return {
+    path,
+    changed: write || repaired,
+    links: {
+      video: pathToFileURL(item.videoPath).href,
+      text:
+        lesson === null
+          ? null
+          : join(dirname(path), legacy ? "" : "assets", textName),
+      topic: firstTopic(lesson),
+      estimated: item.dateBasis === "teaching-monday",
+    },
+  };
 }
 
 function reason(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-export async function fileGallery(input: GalleryInput): Promise<GalleryResult> {
-  const result: GalleryResult = {
+export async function fileGallery(input: GalleryInput) {
+  const lessons: WeeklyLessons = new Map();
+  const report = await collectGallery(input, lessons);
+  return { report: { ...report, files: [...lessons.keys()] }, lessons };
+}
+
+async function collectGallery(input: GalleryInput, lessons: WeeklyLessons) {
+  const result: Omit<GalleryResult, "files"> = {
     status: "absent",
-    files: [],
     changed: 0,
     issues: [],
   };
@@ -593,7 +624,8 @@ export async function fileGallery(input: GalleryInput): Promise<GalleryResult> {
         );
         if ("issue" in filed && filed.issue)
           result.issues.push(`${item.id} · ${filed.issue}`);
-        if (!result.files.includes(filed.path)) result.files.push(filed.path);
+        if (filed.links || !lessons.has(filed.path))
+          lessons.set(filed.path, filed.links ?? null);
         if (filed.changed) {
           result.changed++;
           planned.add(filed.path);

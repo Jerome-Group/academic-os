@@ -9,13 +9,13 @@ Use [verify](../verify/SKILL.md) for the build and private scratch. With umask
 077, run the filing CLI fixtures from that build:
 
 ```sh
-node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts' \
+node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week' \
   dist/test/cli/imports-file-cli.test.js
 ```
 
 Use Java 21, the pinned [TLC jar](../seed-ownership/vendor/tla2tools.jar), and
 the host's external scratch. From this directory, set `jar` to the absolute
-jar path and `out` to an empty private output directory. Use all three configs:
+jar path and `out` to an empty private output directory. Run all four configurations.
 
 ```sh
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
@@ -24,6 +24,8 @@ java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/ignore-register" -config ignore-register.cfg EditionPlacement.tla
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/skip-assets" -config skip-assets.cfg EditionPlacement.tla
+java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
+  -workers 1 -noGenerateSpecTE -metadir "$out/drop-local" -config drop-local.cfg EditionPlacement.tla
 ```
 
 `normal.cfg` must pass. `ignore-register.cfg` must report
@@ -43,6 +45,13 @@ Require refusal of that mode when all recording lists are empty. Confirm that
 a linked week cannot suppress a healthy sibling. Compare the received body, moving link, asset bytes
 and edited copy. The model abstracts image count, link paths and pending
 file exchange. It makes no claim about upstream transcription quality.
+
+`drop-local.cfg` must violate `SavedLessonReachable`. One saved lesson
+has a safe local file and a prior site-owned index. Omit its recording,
+repeat and restore it. The model checks the choice of links at publication.
+The CLI checks path safety, the previous page format, preview, gap reporting,
+edited content and restored bytes. Remove the retention step in a disposable
+build and require the saved lesson test to fail before restoring it.
 
 Generate the [chart](chart.mmd) with Pstack statechart, using `EditionPlacement.tla`,
 `normal.cfg` and `view.mjs`. Give the runner the same pinned jar and Java

@@ -11,7 +11,8 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { request } from "node:http";
+import { type NetworkInterfaceInfoIPv4, tmpdir } from "node:os";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -532,6 +533,51 @@ it("requires matching registered sources and distinct mirror and filing receipts
   await save(join(f.root, "papers", "filing.json"), report);
   assert.equal((await f.view()).services.at(-1)?.status.state, "current");
 });
+it("serves forwarded requests for this machine's current tailnet IPv4 on the same loopback port", async (t) => {
+  const f = await fixture(t);
+  const nic: NetworkInterfaceInfoIPv4 = {
+    family: "IPv4",
+    address: "100.85.9.1",
+    netmask: "255.255.255.255",
+    mac: "00:00:00:00:00:00",
+    cidr: "100.85.9.1/32",
+    internal: false,
+  };
+  const assigned = [nic, { ...nic, address: "192.168.0.2" }];
+  const { url, server } = await serve(f.file, 0, () => ({ tunnel: assigned }));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/u);
+  const port = new URL(url).port;
+  const host = `${nic.address}:${port}`;
+  const get = (authority: string, extra: Record<string, string> = {}) =>
+    new Promise<number | undefined>((resolve, reject) => {
+      request(url, { headers: { Host: authority, ...extra } }, (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode));
+      })
+        .on("error", reject)
+        .end();
+    });
+  assert.equal(await get(host), 200);
+  assert.equal(await get(host, { origin: `http://${host}` }), 200);
+  assert.equal(await get(host, { origin: new URL(url).origin }), 403);
+  assert.equal(await get(host, { "sec-fetch-site": "cross-site" }), 403);
+  assert.equal(await get(host, { origin: `https://${host}` }), 403);
+  for (const other of [
+    `100.85.9.2:${port}`,
+    `192.168.0.2:${port}`,
+    `unknown.invalid:${port}`,
+    `${nic.address}:0`,
+    nic.address,
+  ])
+    assert.equal(await get(other, { "x-forwarded-host": host }), 403);
+  assigned.length = 0;
+  assert.equal(await get(host), 403);
+  assert.equal(await get(new URL(url).host), 200);
+});
 it("serves only the read-only loopback view and reflects recovery on refresh without changing files", async (t) => {
   const f = await fixture(t);
   const inspect = async () =>
@@ -594,13 +640,16 @@ it("previews a dedicated dashboard service pointing to the compiled entry point"
   const script = fileURLToPath(
     new URL("../../../scripts/install-dashboard-launchd.mjs", import.meta.url),
   );
-  const { stdout } = await promisify(execFile)(process.execPath, [
-    script,
-    "--config",
-    f.file,
-    "--dry-run",
-  ]);
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [script, "--config", f.file, "--dry-run"],
+    { env: { ...process.env, HOME: f.base } },
+  );
   const plan = JSON.parse(stdout);
+  assert.equal(
+    plan.plistPath,
+    join(f.base, "Library", "LaunchAgents", `${plan.label}.plist`),
+  );
   assert.equal(plan.outcome, "preview");
   assert.equal(plan.port, 4767);
   assert.match(plan.label, /\.dashboard$/u);

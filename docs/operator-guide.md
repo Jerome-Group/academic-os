@@ -457,6 +457,25 @@ Check the observation times before acting. All displayed times are in Singapore.
   Monday. Reservations stay separate. Note calls are included under media.
   Missing ledgers have no measured total.
 
+### Private Tailscale access
+
+The server always listens on loopback. To share it with your own devices,
+first check `tailscale serve status` and who can reach this host. Only enable
+the forward on a trusted tailnet with an unused port 4767. Anyone allowed
+to reach it sees the dashboard. Keep Funnel off for this port.
+
+```sh
+tailscale serve --bg --tcp=4767 tcp://127.0.0.1:4767
+tailscale serve status
+printf 'http://%s:4767/\n' "$(tailscale ip -4)"
+```
+
+Open that numeric URL while connected to Tailscale. TCP forwarding keeps
+the same port and the browser's original Host. The dashboard accepts the
+host's current tailnet IPv4 and the numeric loopback address. Run
+`tailscale serve --tcp=4767 off` to remove just this forward. Local access
+continues without Tailscale.
+
 ## Past papers
 
 Use a dedicated, empty 0700 directory on the verified external disk,

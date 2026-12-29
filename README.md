@@ -257,7 +257,8 @@ when the exact original state still holds. See [Calendar promotion](docs/operato
 Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
 machine that holds the receipts. Expand a site to compare daily materials,
 morning filing and weekly videos. The dashboard reads local reports on
-refresh. It can run with NTULearn offline.
+refresh. It can run with NTULearn offline. For direct access from your
+other devices, see [private Tailscale access](docs/operator-guide.md#private-tailscale-access).
 
 ```sh
 bin/academic-os dashboard status --config "$config" --json

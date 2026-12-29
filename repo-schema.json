@@ -734,6 +734,7 @@
           "degrades only affected channels on producer loss, failed refresh or unconfirmed filing",
           "validates current-week totals without adding note checks twice or charging missing measurements",
           "requires matching registered sources and distinct mirror and filing receipts",
+          "serves forwarded requests for this machine's current tailnet IPv4 on the same loopback port",
           "serves only the read-only loopback view and reflects recovery on refresh without changing files",
           "previews a dedicated dashboard service pointing to the compiled entry point",
           "shows a newer launcher timeout even with a valid earlier morning report",

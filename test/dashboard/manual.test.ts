@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { request } from "node:http";
+import { dirname, join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -206,6 +207,7 @@ async function setup(t: TestContext) {
   };
   return {
     ...f,
+    url,
     coursesPath,
     schedulePath,
     mode,
@@ -251,6 +253,59 @@ it("delivers one Module with both roles and then all active targets through real
   );
   assert.equal(await read(f.schedulePath), schedule);
   assert.equal(await read(f.register), tasks);
+});
+it("binds Run now to the approved HTTPS origin through filing", async (t) => {
+  const f = await setup(t);
+  await f.enable();
+  const host = "study-mini.tail123.ts.net:8444";
+  const origin = `https://${host}`;
+  const pin = join(dirname(f.configPath), "dashboard-https.origin");
+  await writeFile(pin, `${origin}\n`, { mode: 0o600 });
+  function send(ticket?: string, from?: string) {
+    return new Promise<{ status: number | undefined; html: string }>(
+      (resolve, reject) => {
+        const headers = {
+          host,
+          "x-forwarded-host": host,
+          "x-forwarded-proto": "https",
+          ...(from && { origin: from }),
+          "content-type": "application/x-www-form-urlencoded",
+        };
+        request(
+          `${f.url}run`,
+          { method: ticket ? "POST" : "GET", headers },
+          (res) => {
+            let html = "";
+            res.setEncoding("utf8");
+            res.on("data", (chunk) => {
+              html += chunk;
+            });
+            res.on("end", () => resolve({ status: res.statusCode, html }));
+          },
+        )
+          .on("error", reject)
+          .end(ticket && `run=${ticket}`);
+      },
+    );
+  }
+  const view = await send();
+  assert.equal(view.status, 200);
+  const ticket = /name="run" value="([^"]+)"[^>]*>Run MH2100</u.exec(
+    view.html,
+  )?.[1];
+  assert.ok(ticket);
+  assert.equal((await send(ticket)).status, 403);
+  assert.equal((await send(ticket, `http://${host}`)).status, 403);
+  assert.equal((await send(await f.get(), origin)).status, 403);
+  await writeFile(pin, "");
+  assert.equal((await send(ticket, origin)).status, 403);
+  assert.equal(await f.calls(), "");
+  await writeFile(pin, `${origin}\n`);
+  assert.equal((await send(ticket, origin)).status, 303);
+  assert.match(await f.wait(), />Verified</u);
+  assert.equal((await send(ticket, origin)).status, 403);
+  assert.equal(await read(f.copy), hints);
+  assert.equal(await f.calls(), "open-lecture\nnew-tutorial\n");
 });
 it("requires opt-in, same-origin one-use selection, current approval and a free handoff", async (t) => {
   const f = await setup(t);

@@ -1,11 +1,11 @@
-import { lstat, realpath } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import { decode } from "../imports/records.js";
 import { type Binding, inventory, roster } from "./campus.js";
-import { hour, readLocal } from "./observation.js";
+import { hour, owned, readLocal } from "./observation.js";
 import { installedJobs } from "./schedule.js";
 import { configuration } from "./snapshot.js";
 
@@ -15,16 +15,6 @@ const owner = z.object({
 });
 export function approvalPath(path: string) {
   return join(dirname(path), "dashboard-runs.json");
-}
-async function owned(path: string, executable = false) {
-  const info = await lstat(path);
-  if (
-    info.uid !== process.getuid?.() ||
-    info.mode & (executable ? 0o022 : 0o077) ||
-    (executable && !(info.mode & 0o100))
-  )
-    throw new Error("Check local file ownership.");
-  return readLocal(path);
 }
 
 export async function candidates(path: string) {

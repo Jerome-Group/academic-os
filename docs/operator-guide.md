@@ -520,22 +520,38 @@ filing still needs. Scheduled runs and manual results stay separate.
 
 ### Private Tailscale access
 
-The server always listens on loopback. To share it with your own devices,
-first check `tailscale serve status` and who can reach this host. Only enable
-the forward on a trusted tailnet with an unused port 4767. Anyone allowed
-to reach it sees the dashboard. Keep Funnel off for this port.
+The dashboard stays on loopback. Use [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve)
+for private HTTPS. Check `tailscale serve status` and the tailnet access
+rules first. Choose an unused port from 1024 to 65535. Allow only your
+devices. Anyone with access can see course labels and use enabled run
+controls. Keep Funnel off for this port.
+
+With MagicDNS and HTTPS enabled, pin this machine's full name and port
+beside the resolved academic configuration. This example uses `jq` and
+port 8444. It leaves existing pins alone.
 
 ```sh
-tailscale serve --bg --tcp=4767 tcp://127.0.0.1:4767
-tailscale serve status
-printf 'http://%s:4767/\n' "$(tailscale ip -4)"
+(
+  set -eC
+  umask 077
+  name=$(tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".") | select(length > 0)')
+  origin="https://$name:8444"
+  pin="$(dirname "$(realpath "$config")")/dashboard-https.origin"
+  printf '%s\n' "$origin" > "$pin"
+  tailscale serve --bg --https=8444 http://127.0.0.1:4767
+  tailscale serve status
+  printf '%s/\n' "$origin"
+)
 ```
 
-Open that numeric URL while connected to Tailscale. TCP forwarding keeps
-the same port and the browser's original Host. The dashboard accepts the
-host's current tailnet IPv4 and the numeric loopback address. Run
-`tailscale serve --tcp=4767 off` to remove just this forward. Local access
-continues without Tailscale.
+Open the printed URL on a second tailnet device. Check the certificate
+and compare the dashboard with loopback. If an old TCP forward on port
+4767 points to this dashboard, retire it with `tailscale serve --tcp=4767 off`.
+
+The server checks the owner-only file on every HTTPS request. Move
+`dashboard-https.origin` out of the directory to revoke that address.
+Use `tailscale serve --https=8444 off` to remove just this route.
+The local URL works without Tailscale.
 
 ## Past papers
 

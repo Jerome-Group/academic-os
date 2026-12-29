@@ -33,16 +33,18 @@ successful tutorial must stay distinct. Remove one producer receipt and
 reload. The other channels must remain visible. Restore it, refresh and
 verify recovery. Check that no input changed and that the view contains
 no source content, raw errors, paths, hidden courses or account IDs.
-For an approved private forward, check the current numeric IPv4 and the
-same port from another device. Compare the response to loopback. Verify
-that the listener remains local and unrelated routes are unchanged.
+For private HTTPS, open the pinned MagicDNS name and port on another
+tailnet device. Require a trusted certificate and compare to loopback.
+Verify the listener stays local, Funnel is off for this address and
+unrelated routes are unchanged. Test a revoked pin and recovery.
 Open Schedule, Usage and Stats. Verify Singapore boundaries, a price tier,
 one interrupted week rollover and a damaged history alongside a healthy
 current ledger. Confirm that a missing reading shows no invented value.
 
 Exercise [manual delivery](../../manual-delivery/SKILL.md) with an isolated
 home and the fixture producer. Check both roles, all eligible targets, a
-held pull, real filing and refresh without a second dispatch. Never approve
+held pull, real filing and refresh without a second dispatch. Verify
+an HTTPS selection cannot cross origins. Never approve
 a live pair for a fixture.
 
 ## Past papers

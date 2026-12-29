@@ -310,3 +310,59 @@ it("detects edited academic bytes after a successful producer return", async (t)
   assert.doesNotMatch(page, />Verified</u);
   assert.equal(await read(f.copy), "Edited copy");
 });
+
+it("checks the filed lesson and its plain text before claiming delivery", async (t) => {
+  for (const mode of ["normal", "lesson-edit", "attachment-edit"]) {
+    await t.test(mode, async (inner) => {
+      const f = await setup(inner);
+      const dir = join(f.config.stateRoot, "library/tut");
+      const item = {
+        id: "clip",
+        title: "Tutorial",
+        date: "2026-09-15",
+        week: 6,
+        purpose: "Tutorial",
+        videoPath: join(dir, "v.mp4"),
+        videoSha256: sha256("clip"),
+        textPath: join(dir, "v.txt"),
+        textSha256: sha256("transcript"),
+        markdownPath: join(dir, "lesson.md"),
+        markdownSha256: sha256("# Example"),
+        assets: [],
+        notes: "",
+      };
+      await writeFile(item.videoPath, "clip");
+      await writeFile(item.textPath, "transcript");
+      await writeFile(item.markdownPath, "# Example");
+      await writeFile(
+        join(dir, "recordings.json"),
+        JSON.stringify({
+          siteId: sha256("two"),
+          status: "complete",
+          errors: [],
+          recordings: [item],
+        }),
+      );
+      await f.enable();
+      await f.mode(mode);
+      assert.equal(await f.post(await f.get()), 303);
+      const html = await f.wait();
+      assert.equal(
+        html.includes(">Verified<"),
+        mode === "normal",
+        html.slice(-1360),
+      );
+      if (mode === "normal") assert.match(html, /Lessons \+1/u);
+      else {
+        assert.match(html, />Check receipt</u);
+        const folder = join(f.moduleRoot, "Media Gallery/Week 6");
+        const base = "MH2100-2026-09-15-Tutorial";
+        const path =
+          mode === "lesson-edit"
+            ? join(folder, `${base}.md`)
+            : join(folder, "assets", `${base}.txt`);
+        assert.equal(await read(path), "Local revision");
+      }
+    });
+  }
+});

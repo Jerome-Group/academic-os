@@ -55,6 +55,20 @@ const result = await runCli(
 if (result.exitCode !== 0 && result.exitCode !== 2)
   throw new Error(result.stderr);
 const filed = JSON.parse(result.stdout);
+if (
+  (mode === "lesson-edit" || mode === "attachment-edit") &&
+  filed.galleries[0]?.changed
+) {
+  const lesson = filed.galleries[0].files[0];
+  const file =
+    mode === "lesson-edit"
+      ? lesson
+      : lesson.replace(/\/([^/]+)\.md$/u, "/assets/$1.txt");
+  await writeFile(
+    join(root, "Drive/Modules/Y2S1/MH2100", file),
+    "Local revision",
+  );
+}
 const ok = result.exitCode === 0;
 if (mode === "tamper" && filed.modules[0]?.placed[0])
   await writeFile(

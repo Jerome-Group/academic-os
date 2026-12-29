@@ -27,7 +27,7 @@
     "src/curation/reader.ts": "72014f53fc094c2f1d7ee2c84b77e543576e09155e0e966c2ef8fa1a0cac4439",
     "src/curation/register-lectures.ts": "c018ff1caf4b06264757225253e7db35c1acb3f4637bafef20b80f5a70363218",
     "src/dashboard/campus.ts": "b33872dd70b0d3f8fdcb7b95f5e29a825138bb3cc0615bd1b6b15f1a1ff71564",
-    "src/dashboard/delivery.ts": "3e64f4cc173856d606adab5390aa539718ec519d5723832a942bd1ab84abd8a5",
+    "src/dashboard/delivery.ts": "5d8e75fb3ca8a8a1937c3e49a6a381829efdce897f8ae3faaa81ecef049f6b76",
     "src/dashboard/launchd-runner.ts": "888c8e06bc78d356338a162b4b9e904c983823159ad33081e19f72549edefeaf",
     "src/dashboard/morning.ts": "5dce467df38d7272cdf85318ba7760443a0ed11b2a1a04c26384d60ff0558bcc",
     "src/dashboard/observation.ts": "4f1883a226aed834e89518c0066bbf78609aa059721eaeb8d0938e23c11776fc",

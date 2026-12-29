@@ -28,3 +28,5 @@ dispatch (`OncePerSite`), a claim without readback (`CurrentProof`),
 continuing a held batch (`StopBatch`) and dropping a selection (`AllSelected`).
 Check that the selected tutorial and Research copies exist. Reopen after
 a stale receipt. A changed local copy must survive without a verified badge.
+Repeat with a personal edit to the lesson and then to its linked transcript.
+Require a clean read-only gallery preview before displaying a verified result.

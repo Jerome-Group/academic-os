@@ -834,7 +834,8 @@
           "requires opt-in, same-origin one-use selection, current approval and a free handoff",
           "holds overlapping producers and stops a batch on login",
           "rejects stale, mismatched and preview receipts and recovers on a fresh pull",
-          "detects edited academic bytes after a successful producer return"
+          "detects edited academic bytes after a successful producer return",
+          "checks the filed lesson and its plain text before claiming delivery"
         ]
       }
     },

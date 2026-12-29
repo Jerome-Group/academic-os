@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceHashes": {
     ".agents/skills/manual-delivery/Delivery.tla": "da8eb0ea7b5c41ec120395897d14d90e9bf1cce7cd9963a0e1328c752aa1dc74",
-    ".agents/skills/manual-delivery/SKILL.md": "9fdf5f02a2aed82dcbbe954f1f69d2a536380da5df7a95e3ed945c6affb41cec",
+    ".agents/skills/manual-delivery/SKILL.md": "7da5a79c98fc5519374f26bb03c5476d2c972e071a9541c3e4b74a5dc18113a1",
     ".agents/skills/manual-delivery/admit.cfg": "f29b4593a3ccf426c31bfee53c96f91d58e9648cb5f24898991a0dc4809bf06e",
     ".agents/skills/manual-delivery/chart.mmd": "d06b92387908239bb1393c4fef9f39c407d490a445de110ec1fbbb28277bd9d1",
     ".agents/skills/manual-delivery/extra.cfg": "2fcea1eeb61198c5a5cefcebf92a15aa32b3ed2ec1b2779de0afe8fe22adb588",
@@ -19,6 +19,7 @@
     "src/cli.ts": "2cb9111ec0056e1cfd25b2dcc887c382d7b64122c20b1b1411ff8542abbbaa41",
     "src/commands/dashboard-command.ts": "ad0b3c0bd7cabc5ebf4b3941cf3c992e3cae6a013a7d19a9c6fb6a91179e2b96",
     "src/config/parse-config.ts": "51d1818daa855ce16b30d2d2c7d78911d935e3bf3db9c585ac6fdaf2f94587dc",
+    "src/config/resolve-state-root.ts": "5c8fdad28e10d73efe86876742ae7a3f84be825f2e5e6fbe7683a879f57e0afe",
     "src/conformance/validate-curation-register.ts": "372d816d7359dbb659ab081fd62e12609257a6f58e20aca647c3623894a067b9",
     "src/curation/apply.ts": "358be8d57be99a592c7b27f23a780d92f51aa66ee7bcaa977260fd2484079750",
     "src/curation/file.ts": "8992df3cea341ba191b6a79fe64029d0815d7efcca1402d3d8c7a21f5312ef57",
@@ -27,7 +28,7 @@
     "src/curation/research-filing.ts": "0202a3bcda80b0084e557314c9610089b3e31cafa82e56d92e1c392b21b60caa",
     "src/curation/research.ts": "272f5a11c934c7ac59a87906247c730d49825a363e48baa53ab8a20e0217b49c",
     "src/dashboard/campus.ts": "b33872dd70b0d3f8fdcb7b95f5e29a825138bb3cc0615bd1b6b15f1a1ff71564",
-    "src/dashboard/delivery.ts": "3e64f4cc173856d606adab5390aa539718ec519d5723832a942bd1ab84abd8a5",
+    "src/dashboard/delivery.ts": "5d8e75fb3ca8a8a1937c3e49a6a381829efdce897f8ae3faaa81ecef049f6b76",
     "src/dashboard/launchd-runner.ts": "888c8e06bc78d356338a162b4b9e904c983823159ad33081e19f72549edefeaf",
     "src/dashboard/observation.ts": "4f1883a226aed834e89518c0066bbf78609aa059721eaeb8d0938e23c11776fc",
     "src/dashboard/page.ts": "bdee51fec53c676fb4e0135a54d61c421ce38bfa3d502053f57aac19089dfb9c",
@@ -43,9 +44,9 @@
     "src/imports/targets.ts": "c9b9e9aad66bb49e2d14e4535d997ae57f4ae16d2d33d6e503b6e8bcef2c46c1",
     "src/mounted/read-safe-file.ts": "51f674b153f13167dc2d426b11d1ea37b6794f1e1798a50611c39e41aede4914",
     "src/operations/tailnet-address.ts": "0fc09f96fb3a75a8affeb92f27280c3946d862935c8c6477d13c34b422a642fc",
-    "test/dashboard/manual.test.ts": "2c9bf308ea798c04455bbb9a4490925b8641be57a925374198e2c7cfa068008f",
+    "test/dashboard/manual.test.ts": "2394dd82c09308a554175de98efae8c749b9284a354040952b3d5d5453b554a2",
     "test/fixtures/imports.ts": "e568406c242183885271a874f1e25a28c39de749cd9cfa4b22bd5af52bbb1304",
-    "test/fixtures/manual-pull.ts": "341974b5e23d5f6199fd8632603724f5408fe0d2af71ecebf07f42b25bea8bdc",
+    "test/fixtures/manual-pull.ts": "65306c5cdb726afa9211ecbe1a2c51df95e60a98389f7b2c435334728e8ab2d0",
     "test/fixtures/morning.ts": "80021451801fb151a2f95e00cf9ea1dbbdd8c8d880bd0258f928aa4725cb1c1b"
   }
 }

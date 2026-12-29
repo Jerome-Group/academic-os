@@ -1,9 +1,12 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { sha256 } from "../checksum.js";
+import { resolveStateRoot } from "../config/index.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
+import { fileGallery } from "../curation/gallery.js";
 import { researchDecisions } from "../curation/research.js";
 import { access } from "../imports/attempts.js";
 import { verifyBytes } from "../imports/observe.js";
@@ -217,13 +220,31 @@ export async function delivered(
         : research && !module && !profile && !media),
   );
   const locations = await destinations(route, copies.placed);
-  if (media?.changed) {
-    requireMatch(media.files.length > 0);
-    for (const file of new Set(media.files)) {
-      requireMatch(file.startsWith("Media Gallery/"));
-      await readSafeFile(route.root, file.split("/"), "Filed lesson");
-    }
-    locations.push("Media Gallery");
+  if (media && (media.changed || media.files.length)) {
+    const { report: checked } = await fileGallery({
+      moduleRoot: route.root,
+      code: basename(route.root),
+      siteId: course.siteId,
+      siteRoot: course.destination,
+      stateRoot: join(
+        await resolveStateRoot(plan.config),
+        "filing",
+        sha256(route.root),
+      ),
+      preview: true,
+      confirm: route.confirm,
+      publisher: async () => {
+        throw new Error("Readback cannot publish.");
+      },
+    });
+    requireMatch(
+      checked.status === "complete" &&
+        !checked.changed &&
+        !checked.issues.length &&
+        media.files.length > 0 &&
+        isDeepStrictEqual(checked.files, media.files),
+    );
+    if (media.changed) locations.push("Media Gallery");
   }
   await route.confirm();
   requireMatch(

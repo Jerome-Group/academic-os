@@ -225,6 +225,9 @@ it("keeps aliases, answers, other courses and misleading or practice covers outs
     `SOLUTIONS\n${cover}`,
     cover.replace("2024-2025", "2023-2024"),
     cover.replace("II EXAM", "I EXAM"),
+    `${cover}\nSAMPLE FINAL EXAMINATION`,
+    `${cover}\nThis paper is a trial exam.`,
+    `${cover}\nModel answers`,
     cover.replace("Calculus", "Statistics"),
     `PRACTICE\n${cover}`,
   ]) {
@@ -257,7 +260,7 @@ it("rejects a practice declaration below the heading on offline seed and accepts
   await rename(offline, f.sourceRoot);
   const real = paper(
     cover +
-      "\nQuestion 1. A player spends two hours a day in practice. Find the mean.",
+      "\nQuestion 1. The sample tests have average scores of 60 and 80.\nFind the mean for the combined scores.\nQuestion 2. A player spends two hours a day in practice. Find the mean.",
     "issued",
   );
   await writeFile(f.source, real);

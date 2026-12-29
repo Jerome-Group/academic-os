@@ -36,7 +36,7 @@
     "src/mounted/resolve-target.ts": "c59071ff120f3dbee01c810ba5799663efe5056bfcb3d5925479ae1ebf8aab5d",
     "src/papers/catalog.ts": "7ab64639b8284f0518f81e0426b50e6d7a2cbf5a5e6f8ff0cb5e7dfd46758a42",
     "src/papers/file.ts": "24e4147928c51db99442dbdc503c4edbec08a380d102994eb7566f828923393b",
-    "src/papers/finals.ts": "19a639bb62a31a634a39c34a15cbd4caffee631be56e02e6a819fba5702527b5",
+    "src/papers/finals.ts": "7339a4a5dcfb39b71425c2ddf233e4ec55e4c63183a63e1212a61eddac81ec5f",
     "src/papers/launchd-runner.ts": "46405ac00212ac8f3a989677abdb4e20539679919fb0627438b41562491df352",
     "src/papers/launchd.ts": "ca6b86efe05a3aeaf2fdd9035a33f302927de895d303ad2c20f5cef3ac1beced",
     "src/papers/mirror.ts": "6ea492e1d239a7daae219768d30cb65b56b44f181e7de711501671a02628b2c6",
@@ -44,6 +44,6 @@
     "src/papers/source.ts": "5acc03b0121d657bd8acb827ad2c76f447c98cc0335f54959dee53ca5031b953",
     "src/routine/morning-index.ts": "f8bf32f0ee81bc59f1e6a78f19c05da326e607ea02e7e80463928f666d046a07",
     "test/fixtures/paper.ts": "2ceaac373bfc022d44d582039438b87e98bd512201a4805fbc1a1731d9a475a6",
-    "test/papers/papers.test.ts": "bb68b86bf672e3bf4deff9b4fd1c92a2729e599ff9638a06b1c114872635215d"
+    "test/papers/papers.test.ts": "bb24c866381c10b67dd9ea4229affe873abd37280a007d22fa118e05f541de6a"
   }
 }

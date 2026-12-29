@@ -19,6 +19,31 @@ const asWords = (text: string) =>
     .toUpperCase()
     .replace(/[^A-Z0-9]+/gu, " ")
     .trim();
+function otherPaperRole(cover: string, text: string) {
+  if (
+    /\b(?:for (?:practice|revision)(?: purposes)? only|not (?:an? |the )?(?:(?:issued|official|actual|final) )+(?:paper|exam(?:ination)?)|model answers|worked solutions|suggested solutions|marking scheme|answer key)\b/iu.test(
+      text,
+    )
+  )
+    return true;
+  if (
+    /\b(?:this(?: (?:document|paper|test|exam(?:ination)?))?|the (?:document|paper|test|exam(?:ination)?)) (?:is|was|serves as) (?:an? |the )?(?:mock|practice|sample|trial|specimen|revision|mid[ -]?term)\b/iu.test(
+      text,
+    )
+  )
+    return true;
+  return cover
+    .split(/\r?\n/u)
+    .some(
+      (line) =>
+        /^(?:solutions?|answers?|practice|mock|specimen)(?: (?:sheet|copy))?$/iu.test(
+          asWords(line),
+        ) ||
+        /^(?:mock|practice|sample|trial|specimen|revision|mid ?term) (?:final )?(?:examinations?|exams?|papers?|tests?|questions?)(?: \d+)?$/iu.test(
+          asWords(line),
+        ),
+    );
+}
 export function confirmsCover(
   cover: string,
   course: ValidatedDefinition,
@@ -28,19 +53,7 @@ export function confirmsCover(
   const [header = "", instructions] = text.split(
     /\bINSTRUCTIONS TO CANDIDATES\b/iu,
   );
-  if (
-    !instructions ||
-    /\b(?:mock|practice|sample|trial|specimen|revision|mid[ -]?term)\s+(?:final\s+)?(?:examinations?|exams?|papers?|tests?|questions?)\b/iu.test(
-      text,
-    ) ||
-    /\b(?:for (?:practice|revision)(?: purposes)? only|(?:is |was )?not (?:an? |the )?(?:(?:issued|official|actual|final) )+(?:paper|exam(?:ination)?)|model answers|worked solutions|suggested solutions|marking scheme|answer key)\b/iu.test(
-      text,
-    ) ||
-    /^\s*(?:solutions?|answers?|practice|mock|specimen)(?:\s+(?:sheet|copy))?\s*$/imu.test(
-      cover,
-    )
-  )
-    return false;
+  if (!instructions || otherPaperRole(cover, text)) return false;
   const words = asWords(header);
   const codes = new Set(words.match(/\b[A-Z]{2,4}\d{4}[A-Z]?\b/gu));
   const term = paper.semester === 1 ? "I" : "II";
@@ -130,7 +143,7 @@ export async function planFinals(input: {
       const path = objectPath(shelf, paper.sha256);
       const stamp = () => fileStamp(shelf, `objects/${paper.sha256}.pdf`, true);
       const confirmed = await index.observe(
-        `exam/2/${paper.sha256}/${sha256(JSON.stringify([course, paper.path]))}`,
+        `exam/3/${paper.sha256}/${sha256(JSON.stringify([course, paper.path]))}`,
         stamp,
         async () => {
           await verifyPaper(path, paper);

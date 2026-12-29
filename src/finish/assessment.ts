@@ -1,4 +1,13 @@
-import { lstat, mkdir, open, readdir, realpath } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import {
+  link,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  realpath,
+  unlink,
+} from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { sha256 } from "../checksum.js";
 import { checksumFile } from "../checksum-file.js";
@@ -21,6 +30,7 @@ import {
 } from "../mounted/read-safe-file.js";
 
 const caseName = /^[a-z][a-z0-9-]{0,63}$/u;
+const pending = /^\.pending-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
 const hash = /^[0-9a-f]{64}$/u;
 const homes = {
   quiz: artifactHomes.quiz,
@@ -241,7 +251,7 @@ async function history(folder: string | undefined, mod: Selection, id: string) {
   let count = 0;
   const names = folder
     ? (await readdir(folder))
-        .filter((n) => n !== "files" && n !== ".DS_Store")
+        .filter((n) => n !== "files" && n !== ".DS_Store" && !pending.test(n))
         .sort()
     : [];
   for (const name of names) {
@@ -272,6 +282,36 @@ async function history(folder: string | undefined, mod: Selection, id: string) {
     digest = sha256(bytes);
   }
   return { count, digest, checkpoint };
+}
+
+async function publish(folder: string, revision: number, body: string) {
+  const stage = join(folder, `.pending-${randomUUID()}`);
+  const handle = await open(stage, "wx", 0o600);
+  const original = await handle.stat({ bigint: true });
+  const owned = async () => {
+    const current = await lstat(stage, { bigint: true });
+    return (
+      current.isFile() &&
+      current.dev === original.dev &&
+      current.ino === original.ino
+    );
+  };
+  try {
+    await handle.writeFile(body);
+    await handle.sync();
+    if ((await readNoFollow(stage, 256 * 1024)) !== body || !(await owned()))
+      throw new Error("The staged assessment checkpoint changed.");
+    try {
+      await link(stage, join(folder, filename(revision)));
+      return true;
+    } catch (error) {
+      if (!isRecordError(error, "EEXIST")) throw error;
+      return false;
+    }
+  } finally {
+    await handle.close();
+    if (await owned()) await unlink(stage);
+  }
 }
 
 export async function assessment(
@@ -341,25 +381,16 @@ export async function assessment(
     throw new Error(
       "Assessment differs from the reviewed plan. Reopen and review.",
     );
+  let changed = false;
   if (!same) {
     const folder = await directory(root, parts, true);
     if (!folder) throw new Error("Missing assessment directory.");
-    const handle = await open(
-      join(folder, filename(prior.count + 1)),
-      "wx",
-      0o600,
-    );
-    try {
-      await handle.writeFile(body);
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
+    changed = await publish(folder, prior.count + 1, body);
     const readback = await history(folder, mod, id);
     if (readback.digest !== digest)
       throw new Error(
         "Inspect the changed assessment history before retrying.",
       );
   }
-  return { checkpoint, digest, changed: !same };
+  return { checkpoint, digest, changed };
 }

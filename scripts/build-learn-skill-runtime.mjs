@@ -6,11 +6,19 @@ import { stockTeaching } from "../src/contract/stock-teaching.ts";
 
 const target = "skills/learn/scripts/read-source-map.js";
 const macos = resolve("src/learn/macos.mjs");
-const router = await readFile("seed-templates/AGENTS.template.md");
-if (createHash("sha256").update(router).digest("hex") !== stockTeaching.router)
-  throw new Error(
-    "Review the current Module router for Learn and Finish, then update src/contract/stock-teaching.ts.",
-  );
+for (const [file, expected] of [
+  ["AGENTS.template.md", stockTeaching.router],
+  ["docs/00 Structure and Naming.template.md", stockTeaching.structure],
+]) {
+  if (
+    createHash("sha256")
+      .update(await readFile(`seed-templates/${file}`))
+      .digest("hex") !== expected
+  )
+    throw new Error(
+      `Review ${file} for Learn and Finish, then update src/contract/stock-teaching.ts.`,
+    );
+}
 const procedure = await readFile(
   "seed-templates/docs/20 Teaching Procedure.template.md",
   "utf8",

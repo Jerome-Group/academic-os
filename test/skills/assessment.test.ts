@@ -173,6 +173,47 @@ it("holds invalid paths, disabled categories, drift, unknown effects and forks",
   );
   run(["inspect", ...args], undefined, /history/);
 });
+it("retries interruption before writing and after publishing a complete checkpoint", async (t) => {
+  for (const when of ["open", "link"]) {
+    const { root, run, history } = await setup(t);
+    const args = [root, "quiz-2"];
+    const { digest } = run(["plan", ...args], request);
+    const hook = `
+     import fs from "node:fs/promises";
+     import {syncBuiltinESMExports} from "node:module";
+     const method="${when}";
+     const original=fs[method];
+     fs[method]=async function(path,flags,...rest){
+       const result=await original(path,flags,...rest);
+       if(path.includes("/.support/assessments/quiz-2/")&&(method==="link"||flags==="wx"))process.exit(71);
+       return result;
+     };
+     syncBuiltinESMExports();`;
+    const finish = ["finish", ...args, digest];
+    const stopped = spawnSync(
+      process.execPath,
+      [
+        `--import=data:text/javascript,${encodeURIComponent(hook)}`,
+        "dist/src/cli.js",
+        "assessment",
+        ...finish,
+      ],
+      { encoding: "utf8", input: JSON.stringify(request) },
+    );
+    assert.equal(stopped.status, 71, stopped.stderr);
+    assert.equal(run(["inspect", ...args]).count, when === "link" ? 1 : 0);
+    assert.equal(
+      run(finish, request, undefined, true).changed,
+      when === "open",
+    );
+    assert.equal(run(finish, request).changed, false);
+    assert.deepEqual(
+      (await readdir(history)).filter((file) => file.endsWith(".json")),
+      ["000001.json"],
+    );
+    assert.equal(run(["inspect", ...args]).digest, digest);
+  }
+});
 it("will not follow a linked support directory or create a case outside its Module", async (t) => {
   const { root, run } = await setup(t);
   await symlink(join(root, "00 Module Admin"), join(root, ".support"));

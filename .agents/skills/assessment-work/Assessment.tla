@@ -21,8 +21,20 @@ CompetingSave == /\ phase = "Plan" /\ saved = parent /\ saved < 2
 
 Exact == ~drift /\ saved = parent
 
-Append == /\ phase = "Plan" /\ saved < 2
-          /\ (Exact \/ (Fault = "skip" /\ drift))
+Prepare == /\ phase = "Plan" /\ saved < 2
+           /\ (Exact \/ (Fault = "skip" /\ drift))
+           /\ phase' = "Writing"
+           /\ UNCHANGED <<saved, parent, drift, verified>>
+
+Interrupt == /\ phase \in {"Writing", "Staged"}
+             /\ phase' = IF Fault = "partial" THEN "Torn" ELSE "Inspect"
+             /\ UNCHANGED <<saved, parent, drift, verified>>
+
+Sync == /\ phase = "Writing"
+        /\ phase' = "Staged"
+        /\ UNCHANGED <<saved, parent, drift, verified>>
+
+Append == /\ phase = "Staged"
           /\ phase' = "Readback" /\ saved' = saved + 1
           /\ verified' = Exact /\ UNCHANGED <<parent, drift>>
 
@@ -38,7 +50,8 @@ Retry == /\ phase = "Saved"
          /\ saved' = IF Fault = "repeat" THEN saved + 1 ELSE saved
          /\ UNCHANGED <<parent, drift, verified>>
 
-Next == Review \/ Edit \/ CompetingSave \/ Append \/ Hold \/ Reopen \/ Retry
+Next == Prepare \/ Interrupt \/ Sync \/ Review \/ Edit \/ CompetingSave \/ Append \/ Hold \/ Reopen \/ Retry
+CompleteCheckpoint == phase # "Torn"
 ReviewedBeforeSave == verified
 OneRevisionPerChange == saved <= 2 /\ (phase = "Inspect" => saved <= parent + 1)
 =============================================================================

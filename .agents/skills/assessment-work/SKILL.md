@@ -15,9 +15,9 @@ bin/academic-os repo-models --subsystem assessment-work --output "$aos_proof/ass
 ```
 
 The [model](Assessment.tla) bounds one case to two revisions, a competing
-save and edited input. Require the normal run to pass. Check TLC exit 12 for
+save, edits and interrupted publication. Require the normal run to pass. Check TLC exit 12 for
 `skip-proof.cfg` violating `ReviewedBeforeSave` and `repeat.cfg` violating
-`OneRevisionPerChange`. Compare the [chart](chart.mmd) with the observed
+`OneRevisionPerChange`. Require `partial.cfg` to violate `CompleteCheckpoint`. Compare the [chart](chart.mmd) with the observed
 inspect, stale refusal, review, save, reopen and unchanged retry. The [view](view.mjs)
 groups multiple edits in the same conflict state. It makes no claim about
 sync order across machines, the quality of an answer or a live assessment.

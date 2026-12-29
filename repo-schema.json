@@ -166,10 +166,12 @@
         "config": ".agents/skills/assessment-work/normal.cfg",
         "chart": ".agents/skills/assessment-work/chart.mmd",
         "controls": [
+          ".agents/skills/assessment-work/partial.cfg",
           ".agents/skills/assessment-work/skip-proof.cfg",
           ".agents/skills/assessment-work/repeat.cfg"
         ],
         "control_expectations": {
+          ".agents/skills/assessment-work/partial.cfg": "CompleteCheckpoint",
           ".agents/skills/assessment-work/skip-proof.cfg": "ReviewedBeforeSave",
           ".agents/skills/assessment-work/repeat.cfg": "OneRevisionPerChange"
         }
@@ -179,6 +181,7 @@
           "previews, closes and resumes chat-only help across hosts without Task or study effects",
           "binds a revision to declared homes, exact files, identity and parent",
           "holds invalid paths, disabled categories, drift, unknown effects and forks",
+          "retries interruption before writing and after publishing a complete checkpoint",
           "will not follow a linked support directory or create a case outside its Module"
         ]
       }

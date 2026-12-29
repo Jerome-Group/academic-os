@@ -739,6 +739,21 @@ it("keeps a filed lesson reachable when the recording disappears and restores it
   assert.ok(page.includes(link));
   const controls = [await read(f.map), await read(f.register), tasks];
 
+  const alias = { ...clip, id: "new-id" };
+  await offer([alias]);
+  assert.equal((await f.file(0, "--preview")).modules[0].changed, false);
+  assert.equal((await f.file()).modules[0].changed, false);
+  assert.equal(await read(index), page);
+  await writeFile(clip.textPath, "Other words");
+  await offer([{ ...alias, textSha256: sha256("Other words") }]);
+  await f.file(2);
+  assert.doesNotMatch(await read(index), /Plain text|Play recording/u);
+  assert.equal(await read(path), original);
+  await writeFile(clip.textPath, "Words");
+  await offer([clip]);
+  await f.file();
+  assert.equal(await read(index), page);
+
   await offer([]);
   const old = `<li><a ${link}>${label}<small>${week}</small></a></li>`;
   const sealed = `<!-- Academic OS ${sha256(lecture)} ${sha256(old)} -->\n${old}`;

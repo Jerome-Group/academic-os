@@ -16,11 +16,40 @@ targets in the private collection.
 
 For ambiguous new material, set `ntulearn.codexPath` to an authorized local
 Codex executable. It sends selected excerpts and related teaching units to
-GPT-6.3 Astra at high effort. The reader runs without tools. Software checks
+GPT-6.3 Astra at low effort. A correction with prior editions can use
+high effort. The reader runs without tools. Software checks
 its proposed role, links and destination before writing. If unavailable,
 review the item or retry after restoring access. Exact decisions and clear
 companions need no model. Use Poppler and Tesseract for PDF text and OCR
 on the Mac. Filing requires a C compiler and atomic exchange on the volume.
+
+## Reader allowance
+
+Check `readerAttempts` on the filing report. Each row includes the model,
+effort, elapsed milliseconds, edition IDs, retry flag, outcome and reported
+usage. Cached input and reasoning are already part of the totals. Missing
+usage stays null. The per-site `runs` entries repeat the same attempts.
+
+Set `ntulearn.filingBudget` to override all four defaults. Use zero calls
+to keep only deterministic and previously reviewed work.
+
+```json
+{ "runCalls": 3, "runTokens": 75000, "weeklyCalls": 6, "weeklyTokens": 150000 }
+```
+
+Filing reserves 25,000 tokens before each call in the private
+`filing/filing-reader.json` ledger. Keep that file across restarts.
+The week starts Monday at midnight in Singapore. A missing receipt keeps
+the reservation. A completed call charges its input plus output. The CLI
+reports usage after generation. An overrun stops admission and leaves the
+affected editions pending. Review the reason and retry point in `gaps`.
+The last 512 replies can be reused when the edition and its context match.
+Filing rechecks destinations, links and copies even on a cache hit.
+
+Read the printed heading when a course, week, tutorial number or stream
+conflicts. A teaching week and a tutorial number can differ. Review the
+listed original before supplying a decision. Look in the enabled Projects
+workspace under `10 Briefs` for project instructions.
 
 ## Manual filing
 

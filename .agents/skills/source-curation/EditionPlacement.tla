@@ -1,10 +1,11 @@
 ------------------------- MODULE EditionPlacement -------------------------
 EXTENDS Naturals
-CONSTANTS IgnoreRegister, SkipAssets, DropLocal
-VARIABLES phase, plan, copy, map, lines, swap, edited, navigation
-vars == <<phase, plan, copy, map, lines, swap, edited, navigation>>
+CONSTANTS IgnoreRegister, SkipAssets, DropLocal, ChargeLost
+VARIABLES phase, plan, copy, map, lines, swap, edited, navigation, meter
+vars == <<phase, plan, copy, map, lines, swap, edited, navigation, meter>>
 
-Init == /\ phase \in {"Check", "CheckLesson"} /\ plan = 0
+Init == /\ phase \in {"Check", "CheckLesson", "Reader"}
+        /\ meter = [charged |-> FALSE, calls |-> 0, cached |-> FALSE] /\ plan = 0
         /\ copy = "empty"
         /\ map = FALSE /\ lines = 0 /\ swap = "none" /\ edited = FALSE /\ navigation = "none"
 
@@ -12,93 +13,118 @@ ReadPlan == /\ phase = "Check"
             /\ phase' = CASE plan > 0 -> "Validate"
                            [] lines > 0 /\ ~IgnoreRegister -> "Done"
                            [] OTHER -> "Checkpoint"
-            /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+            /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 Checkpoint == /\ phase = "Checkpoint" /\ lines < 2
               /\ plan' = lines + 1 /\ phase' = "Validate"
-              /\ UNCHANGED <<copy, map, lines, swap, edited, navigation>>
+              /\ UNCHANGED <<copy, map, lines, swap, edited, navigation, meter>>
 
 Validate == /\ phase = "Validate"
             /\ phase' = IF edited THEN "Held" ELSE "VerifyCopy"
-            /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+            /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 VerifyCopy == /\ phase = "VerifyCopy"
               /\ \/ /\ copy = "foreign" /\ phase' = "Held" /\ UNCHANGED copy
                  \/ /\ copy = "empty" /\ phase' = "Held" /\ copy' = "foreign"
                  \/ /\ copy # "foreign" /\ phase' = "ConfirmTarget" /\ copy' = "matching"
-              /\ UNCHANGED <<plan, map, lines, swap, edited, navigation>>
+              /\ UNCHANGED <<plan, map, lines, swap, edited, navigation, meter>>
 
 ConfirmTarget == /\ phase = "ConfirmTarget" /\ phase' = "Map"
-                 /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+                 /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 StageMap == /\ phase = "Map" /\ ~map /\ swap = "none"
             /\ swap' = "mapPrepared"
-            /\ UNCHANGED <<phase, plan, copy, map, lines, edited, navigation>>
+            /\ UNCHANGED <<phase, plan, copy, map, lines, edited, navigation, meter>>
 
 ExchangeMap == /\ phase = "Map" /\ swap = "mapPrepared" /\ ~map
                /\ map' = TRUE /\ swap' = "mapCaptured"
-               /\ UNCHANGED <<phase, plan, copy, lines, edited, navigation>>
+               /\ UNCHANGED <<phase, plan, copy, lines, edited, navigation, meter>>
 
 VerifyMap == /\ phase = "Map" /\ map
              /\ phase' = "Register"
              /\ swap' = IF swap = "mapCaptured" THEN "none" ELSE swap
-             /\ UNCHANGED <<plan, copy, map, lines, edited, navigation>>
+             /\ UNCHANGED <<plan, copy, map, lines, edited, navigation, meter>>
 
 StageRegister == /\ phase = "Register" /\ lines < plan /\ swap = "none"
                  /\ swap' = "registerPrepared"
-                 /\ UNCHANGED <<phase, plan, copy, map, lines, edited, navigation>>
+                 /\ UNCHANGED <<phase, plan, copy, map, lines, edited, navigation, meter>>
 
 ExchangeRegister == /\ phase = "Register" /\ lines < plan /\ swap = "registerPrepared"
                     /\ lines' = plan /\ swap' = "registerCaptured"
-                    /\ UNCHANGED <<phase, plan, copy, map, edited, navigation>>
+                    /\ UNCHANGED <<phase, plan, copy, map, edited, navigation, meter>>
 
 VerifyRegister == /\ phase = "Register" /\ lines = plan
                   /\ phase' = "ClearCheckpoint" /\ swap' = "none"
-                  /\ UNCHANGED <<plan, copy, map, lines, edited, navigation>>
+                  /\ UNCHANGED <<plan, copy, map, lines, edited, navigation, meter>>
 
 ClearCheckpoint == /\ phase = "ClearCheckpoint" /\ plan' = 0 /\ phase' = "Done"
-                   /\ UNCHANGED <<copy, map, lines, swap, edited, navigation>>
+                   /\ UNCHANGED <<copy, map, lines, swap, edited, navigation, meter>>
 
 LessonPhases == {"CheckLesson", "CheckAssets", "SaveLesson", "LessonReady", "LessonHeld", "Indexed", "LocalOnly"}
 
 CheckLesson == /\ phase = "CheckLesson"
                /\ phase' \in {"CheckAssets", "LessonHeld"}
-               /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+               /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 CheckAssets == /\ phase = "CheckAssets"
                /\ phase' \in {"SaveLesson", "LessonHeld"}
                /\ copy' = IF phase' = "SaveLesson" /\ ~SkipAssets THEN "matching" ELSE copy
-               /\ UNCHANGED <<plan, map, lines, swap, edited, navigation>>
+               /\ UNCHANGED <<plan, map, lines, swap, edited, navigation, meter>>
 
 SaveLesson == /\ phase = "SaveLesson" /\ phase' = "LessonReady"
-              /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+              /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 PublishIndex == /\ phase = "LessonReady" /\ phase' = "Indexed"
                 /\ navigation' = "media"
-                /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
+                /\ UNCHANGED <<plan, copy, map, lines, swap, edited, meter>>
 
 MissingRecording == /\ phase \in {"Indexed", "LocalOnly"} /\ phase' = "LocalOnly"
                     /\ navigation' = IF DropLocal THEN "none" ELSE "local"
-                    /\ UNCHANGED <<plan, copy, map, lines, swap, edited>>
+                    /\ UNCHANGED <<plan, copy, map, lines, swap, edited, meter>>
 
 RecheckLesson == /\ phase \in LessonPhases \ {"CheckLesson"}
                  /\ phase' = "CheckLesson"
                  /\ copy' \in {"empty", copy}
-                 /\ UNCHANGED <<plan, map, lines, swap, edited, navigation>>
+                 /\ UNCHANGED <<plan, map, lines, swap, edited, navigation, meter>>
 
-Restart == /\ phase \notin LessonPhases /\ phase # "Check" /\ phase' = "Check"
-           /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+ReaderPhases == {"Reader", "Reserved", "Read", "Admitted", "Deferred"}
+
+Admit == /\ phase = "Reader"
+         /\ phase' = CASE meter.cached -> "Admitted"
+                       [] meter.charged -> "Deferred"
+                       [] OTHER -> "Reserved"
+         /\ meter' = [meter EXCEPT !.charged = TRUE]
+         /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+
+CallReader == /\ phase = "Reserved" /\ meter.calls < 2
+              /\ meter' = [meter EXCEPT !.calls = @ + 1]
+              /\ phase' = "Read"
+              /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+
+SaveAnswer == /\ phase = "Read"
+              /\ meter' = [meter EXCEPT !.cached = TRUE] /\ phase' = "Admitted"
+              /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+
+RetryReader == /\ phase \in ReaderPhases \ {"Reader"}
+               /\ phase' = "Reader"
+               /\ meter' = [meter EXCEPT !.charged = ~ChargeLost]
+               /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+
+ReaderWithinAllowance == meter.calls <= 1 /\ (phase = "Admitted" => meter.cached)
+
+Restart == /\ phase \notin ReaderPhases /\ phase \notin LessonPhases /\ phase # "Check" /\ phase' = "Check"
+           /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 EditMap == /\ phase = "Check" /\ plan > lines /\ map /\ ~edited
-           /\ edited' = TRUE /\ UNCHANGED <<phase, plan, copy, map, lines, swap, navigation>>
+           /\ edited' = TRUE /\ UNCHANGED <<phase, plan, copy, map, lines, swap, navigation, meter>>
 
 RestoreMap == /\ phase = "Held" /\ edited
                /\ edited' = FALSE /\ phase' = "Check"
-               /\ UNCHANGED <<plan, copy, map, lines, swap, navigation>>
+               /\ UNCHANGED <<plan, copy, map, lines, swap, navigation, meter>>
 
 Done == /\ phase = "Done" /\ UNCHANGED vars
 
-Next == ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
+Next == Admit \/ CallReader \/ SaveAnswer \/ RetryReader \/ ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
         \/ StageMap \/ ExchangeMap \/ VerifyMap
         \/ StageRegister \/ ExchangeRegister \/ VerifyRegister \/ ClearCheckpoint
         \/ Restart \/ EditMap \/ RestoreMap \/ Done

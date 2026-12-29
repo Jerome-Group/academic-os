@@ -265,6 +265,10 @@ week to open a lesson in `Media Gallery/Week N`, play its recording on the
 Mac or read the plain text. The page labels estimated Mondays. If a recording
 disappears, filing reports the gap and keeps the link to a safe local copy.
 Retry filing from saved material to restore verified links.
+Filing checks printed headings against the course, week and tutorial stream.
+Conflicting labels stay in the report. A project brief goes to the enabled
+Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-allowance).
+An unchanged apply reuses the decision.
 Manual filing covers archived sites
 and retries unfinished work. It preserves personal copies and reports
 uncertain items. Healthy gallery weeks can file while a conflicting week is

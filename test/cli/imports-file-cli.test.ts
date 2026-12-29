@@ -15,6 +15,7 @@ import { sha256 } from "../../src/checksum.js";
 import { writtenControlPaths as paths } from "../../src/conformance/control-paths.js";
 import { readSourceMap } from "../../src/conformance/source-map.js";
 import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
+import { fileImports } from "../../src/curation/file.js";
 import { editionKey } from "../../src/imports/records.js";
 import {
   type Course,
@@ -466,6 +467,294 @@ it("surfaces a late deadline change and withholds a relabelled answer despite id
   );
   assert.doesNotMatch(await read(f.map), /Tutorial 07/u);
   assert.equal(await read(f.copy), issued.body);
+});
+
+it("files printed topics and grouped activities but holds contradictory headings and duplicate weeks", async (t) => {
+  const f = await fixture(t);
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  data.structure.tutorials = {
+    layout: "grouped",
+    groups: ["Tutorial 02"],
+    evidence: ["course-site"],
+  };
+  data.structure.projects = { enabled: true, evidence: ["course-site"] };
+  await writeFile(definition, JSON.stringify(data));
+  for (const folder of [
+    "10 Learning Materials/10 Lecture Materials",
+    "20 Tutorials/Tutorial 02",
+    "40 Projects and Labs/10 Projects/10 Briefs",
+  ])
+    await mkdir(join(f.moduleRoot, folder), { recursive: true });
+  await writeFile(
+    f.map,
+    JSON.stringify({
+      units: [
+        {
+          unit: "Week 02",
+          source: {
+            topics: ["Integration"],
+            lectures: [],
+            textbook: [],
+            tutorials: [],
+          },
+        },
+      ],
+    }),
+  );
+  const materials = [
+    {
+      id: "topic",
+      path: "03 Topic 2. Line Integrals/01 Line Integrals (2).txt",
+      body: "MH2100 Calculus III Line Integrals",
+    },
+    {
+      id: "activity",
+      path: "02 Week 2/01 Session 2 Pre-Tutorial Activity.txt",
+      body: "Tutorial 2: Integration. Learning objectives",
+    },
+    {
+      id: "brief",
+      path: "04 Group_Project_info/01 Project_Proposal.txt",
+      body: "Project proposal rubric (20%)",
+    },
+    {
+      id: "clash",
+      path: "Tutorial 02 Questions.txt",
+      body: "Tutorial 3 Questions for discussion.",
+    },
+    {
+      id: "copy-a",
+      path: "Week 1 Credits.txt",
+      body: "Credits for illustrations.",
+    },
+    {
+      id: "copy-b",
+      path: "Week 2 Credits.txt",
+      body: "Credits for illustrations.",
+    },
+    {
+      id: "other",
+      path: "Lecture Notes.txt",
+      body: "MH3300 Foundations, Week 1",
+    },
+    {
+      id: "moved",
+      path: "Week 4 Lecture Slides.txt",
+      body: "MH2100 Week 6 Lecture",
+    },
+  ];
+  await f.publish([{ ...f.site, items: materials }]);
+  const preview = await f.file(2, "--preview");
+  assert.equal(await read(f.register), "");
+  assert.equal(preview.modules[0].proposals.length, 3);
+  const result = await f.file(2);
+  const site = result.modules[0];
+  assert.equal(site.placed.length, 3);
+  assert.equal(site.issues.length, 5);
+  assert.deepEqual(site.runs, []);
+  assert.match(
+    site.issues.map((i: { reason: string }) => i.reason).join(" "),
+    /MH3300/,
+  );
+  assert.equal(
+    await read(
+      join(
+        f.moduleRoot,
+        "10 Learning Materials/10 Lecture Materials/MH2100_Topic_02_Line_Integrals.txt",
+      ),
+    ),
+    materials[0]?.body,
+  );
+  assert.match(
+    site.placed.join(" "),
+    /20 Tutorials\/Tutorial 02\/MH2100_Tutorial_02/,
+  );
+  assert.match(site.placed.join(" "), /10 Projects\/10 Briefs\/MH2100_Project/);
+  const register = await read(f.register);
+  assert.equal(moduleDecisions(register).size, 3);
+  assert.match(register, /Session 2 Pre-Tutorial Activity/);
+  assert.match(await read(f.map), /Tutorial 02/);
+  assert.match(
+    await read(join(f.moduleRoot, "NTULearn.html")),
+    /MH2100_Topic_02_Line_Integrals/,
+  );
+  assert.deepEqual((await f.file(2)).modules[0].placed, []);
+  assert.equal(await read(f.register), register);
+});
+
+it("keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion", async (t) => {
+  const f = await fixture(t);
+  const work = {
+    id: "health",
+    path: "Wk 2 HL Tutorial 1 Student.txt",
+    body: "HL Tutorial 1. Explore the case.",
+  };
+  const site = { ...f.site, items: [work] };
+  await f.publish([site]);
+  const mapped = JSON.parse(empty);
+  for (const [i, track] of ["HL", "WB"].entries())
+    mapped.units[i].source.tutorials[0].block = `${track} Tutorial 01`;
+  await writeFile(f.map, JSON.stringify(mapped));
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "reader");
+  const log = join(f.root, "calls");
+  f.config.ntulearn.codexPath = reader;
+  f.config.ntulearn.filingBudget = {
+    runCalls: 1,
+    runTokens: 25000,
+    weeklyCalls: 1,
+    weeklyTokens: 25000,
+  };
+  await f.save();
+  const answer = {
+    id: key(work.body, work.id),
+    kind: "tutorial",
+    stem: "HL_Tutorial_01_Questions",
+    role: "questions",
+    units: ["Handout 4"],
+    block: "HL Tutorial 01",
+    evidence: "Printed activity.",
+    missing: "",
+  };
+  await writeFile(
+    reader,
+    [
+      "#!/bin/sh",
+      "/bin/cat >/dev/null",
+      `echo call >> '${log}'`,
+      "/bin/cat <<'END'",
+      JSON.stringify({
+        type: "item.completed",
+        item: {
+          type: "agent_message",
+          text: JSON.stringify({ items: [answer] }),
+        },
+      }),
+      JSON.stringify({
+        type: "turn.completed",
+        usage: {
+          input_tokens: 100,
+          cached_input_tokens: 50,
+          output_tokens: 22,
+          reasoning_output_tokens: 10,
+        },
+      }),
+      "END",
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+  const preview = await f.file(0, "--preview");
+  assert.equal(preview.readerAttempts[0].charged, 122);
+  assert.equal(preview.readerAttempts[0].effort, "low");
+  assert.equal(await read(f.register), "");
+  const diff = JSON.parse(JSON.stringify(mapped));
+  diff.units[0].source.topics = ["Revised course"];
+  await writeFile(f.map, JSON.stringify(diff));
+  const held = await f.file(2);
+  assert.match(held.gaps.join(" "), /allowance exhausted.*Monday/u);
+  assert.equal(await read(f.register), "");
+  await writeFile(f.map, JSON.stringify(mapped));
+  assert.deepEqual((await f.file()).readerAttempts, []);
+  const row = moduleDecisions(await read(f.register)).get(answer.id);
+  assert.deepEqual(row?.placement?.units, ["Handout 4"]);
+  assert.equal(row?.placement?.block, "HL Tutorial 01");
+  assert.equal(
+    row?.placement?.destination,
+    "20 Tutorials/MH2100_HL_Tutorial_01_Questions.txt",
+  );
+  assert.deepEqual((await f.file()).readerAttempts, []);
+  assert.equal(await read(log), "call\n");
+});
+
+it("holds an activity with a printed number shared by two streams", async (t) => {
+  const f = await fixture(t);
+  const mapped = JSON.parse(empty);
+  mapped.units[0].unit = "Week 02";
+  for (const [i, track] of ["HL", "WB"].entries())
+    mapped.units[i].source.tutorials[0].block = `${track} Tutorial 01`;
+  await writeFile(f.map, JSON.stringify(mapped));
+  const ambiguous = {
+    id: "mixed",
+    path: "02 Week 2/01 Session 2 Pre-Tutorial Activity.txt",
+    body: "Tutorial 1: Activity for discussion.",
+  };
+  await f.publish([{ ...f.site, items: [ambiguous] }]);
+  const conflict = await f.file(2);
+  assert.match(conflict.gaps.join(" "), /tutorial stream/u);
+  assert.equal(await read(f.register), "");
+  assert.deepEqual(JSON.parse(await read(f.map)), mapped);
+  assert.deepEqual(conflict.modules[0].placed, []);
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  const other = mapped.units[1].source.tutorials[0].block;
+  const intended = mapped.units[0].source.tutorials[0].block;
+  data.structure.tutorials = {
+    layout: "grouped",
+    groups: [other],
+    evidence: ["course-site"],
+  };
+  await writeFile(definition, JSON.stringify(data));
+  for (const folder of [other, intended])
+    await mkdir(join(f.moduleRoot, "20 Tutorials", folder), {
+      recursive: true,
+    });
+  const named = { ...ambiguous, body: "HL Topic 1. Discuss in class." };
+  await f.publish([{ ...f.site, items: [named] }]);
+  const wrong = await f.file(2);
+  assert.match(wrong.gaps.join(" "), /tutorial group/u);
+  assert.equal(await read(f.register), "");
+  data.structure.tutorials.groups.push(intended);
+  await writeFile(definition, JSON.stringify(data));
+  const right = await f.file();
+  assert.ok(right.modules[0].placed[0].startsWith(`20 Tutorials/${intended}/`));
+  assert.match(right.modules[0].placed[0], /Pre_Tutorial_Activity/u);
+});
+
+it("reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work", async (t) => {
+  const f = await fixture(t);
+  await f.publish([
+    {
+      ...f.site,
+      items: [
+        issued,
+        ...Array.from({ length: 7 }, (_, i) => ({
+          id: `item-${i}`,
+          path: `Unknown${i}.txt`,
+          body: `Other reading ${i}`,
+        })),
+      ],
+    },
+  ]);
+  assert.ok(f.config.ntulearn);
+  f.config.ntulearn.codexPath = join(f.root, "no-reader");
+  f.config.ntulearn.filingBudget = {
+    runCalls: 1,
+    runTokens: 25000,
+    weeklyCalls: 3,
+    weeklyTokens: 25000,
+  };
+  const run = (stamp: string) => fileImports(f.config, new Date(stamp));
+  const first = await run("2027-01-03T15:59:00Z");
+  assert.equal(first.readerAttempts.length, 1);
+  assert.equal(first.readerAttempts[0]?.status, "failed");
+  assert.equal(first.readerAttempts[0]?.usage, null);
+  assert.equal(first.readerAttempts[0]?.charged, 25000);
+  assert.equal(await read(f.copy), issued.body);
+  const denied = await run("2027-01-03T15:59:59Z");
+  assert.deepEqual(denied.readerAttempts, []);
+  assert.match(denied.gaps.join(" "), /Monday Singapore/u);
+  const resumed = await run("2027-01-03T16:00:00Z");
+  assert.equal(resumed.readerAttempts.length, 1);
+  assert.deepEqual(resumed.modules[0]?.placed, []);
+  await writeFile(
+    join(f.config.stateRoot, "filing", "filing-reader.json"),
+    "{}",
+  );
+  const corrupted = await run("2027-01-03T16:00:10Z");
+  assert.deepEqual(corrupted.readerAttempts, []);
+  assert.match(corrupted.gaps.join(" "), /ledger/u);
 });
 
 it("keeps unresolved material retryable when the configured reader is unavailable", async (t) => {

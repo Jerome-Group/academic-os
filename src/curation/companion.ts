@@ -4,6 +4,7 @@ import { isCuratedFileName } from "../conformance/curated-filename.js";
 import { verifyBytes } from "../imports/observe.js";
 import type { Edition } from "../imports/records.js";
 import { optionalLstat } from "../mounted/seed-file.js";
+import type { Packet } from "./classify.js";
 import type { StudyMap } from "./relationships.js";
 
 const tutorial =
@@ -11,6 +12,50 @@ const tutorial =
 export const number = (s: string) => s.match(tutorial)?.[1]?.padStart(2, "0");
 export const issuedNumber = (path: string) =>
   number(basename(path)) ?? number(path.split("/").at(-2) ?? "");
+
+export function tutorialScope(
+  issued: string,
+  item: Packet["items"][number],
+  units: Packet["units"],
+) {
+  const candidates = units.flatMap((u) =>
+    (u.related ?? [])
+      .filter((b) => number(b) === issued)
+      .map((block) => ({ unit: u.unit, block })),
+  );
+  const tracks = new Set(
+    candidates.flatMap(
+      ({ block }) => block.match(/^([A-Z]{2,6}) Tutorial\b/u)?.[1] ?? [],
+    ),
+  );
+  const text = `${item.name} ${item.body.slice(0, 180)}`.replaceAll("_", " ");
+  const matches = [...tracks].filter((track) =>
+    new RegExp(
+      `\\b${track} +(?:Tutorial|Topic)[ -]*0*${Number(issued)}(?!\\d)`,
+      "iu",
+    ).test(text),
+  );
+  if (tracks.size && matches.length !== 1)
+    throw new Error(
+      "Confirm which tutorial stream owns Tutorial " +
+        issued +
+        " (" +
+        [...tracks].join(", ") +
+        ").",
+    );
+  const prefix = matches[0] ? `${matches[0]} ` : "";
+  const block = `${prefix}Tutorial ${issued}`;
+  return {
+    block,
+    units: [
+      ...new Set(
+        candidates
+          .filter((c) => !prefix || c.block.startsWith(prefix))
+          .map((c) => c.unit),
+      ),
+    ],
+  };
+}
 
 export function relatedUnits(map: StudyMap) {
   return map.units.map(({ unit, source }) => ({

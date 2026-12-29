@@ -57,6 +57,10 @@ next native publication check must withhold that copy. Compare the
 manual and scheduled files, map links, changed notice and stable repeat.
 
 For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.
+Run the printed-topic, separate-stream and reader allowance cases. Compare
+the actual copy, protected role, map, register and local HTML link. Require a
+held contradiction, one reader attempt across preview and apply, no new
+attempt after exhaustion, and recovery on Monday.
 Remove the copy, links and local index. Verify recovery without duplicate
 decisions. After a verified name correction, remove the copy and links again.
 Require replay to restore only the corrected path and preserve both receipts.

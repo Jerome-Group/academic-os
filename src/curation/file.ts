@@ -19,6 +19,7 @@ import {
   type WeeklyLessons,
 } from "./gallery.js";
 import { withPublisher } from "./publication.js";
+import { FilingReader } from "./reader.js";
 import { resolution } from "./records.js";
 import { citesEdition, researchDecisions } from "./research.js";
 
@@ -131,6 +132,7 @@ export async function fileImports(
         compare: !preview,
       });
       const gaps = [...report.gaps];
+      const reader = new FilingReader(directory, config.ntulearn, now);
       const modules: Awaited<ReturnType<typeof reconcile>>[] = [];
       const research: Awaited<ReturnType<typeof checkResearch>>[] = [];
       const galleries: ({ target: string; key: string } & GalleryResult)[] = [];
@@ -187,7 +189,7 @@ export async function fileImports(
               preview,
               overrides,
               outcomes,
-              config.ntulearn?.codexPath,
+              reader,
               lessons,
             );
             modules.push(result);
@@ -229,6 +231,7 @@ export async function fileImports(
         ...(decisions.length ? { reviewed: decisions } : {}),
         gaps,
         work: index.work,
+        readerAttempts: reader.attempts,
       };
     },
     "filing",

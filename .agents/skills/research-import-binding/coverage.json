@@ -26,7 +26,7 @@
     "src/contract/load-research-project-contract.ts": "009c65742bd202af5045f0b5fc662c7a9d00ee4e",
     "src/contract/research-project-structure.ts": "cb8631bb20dfc69111e6534fe23a3b38592630ca",
     "src/controls/strict-json.ts": "112e2a5b7a7a32930dc4984e98d226274ea15cef",
-    "src/curation/file.ts": "ecfc6065b0dfe99f5a6ea7deb4afb74bb03a3b4b",
+    "src/curation/file.ts": "6aab190ddf07d127f9b5018f927c4e99feec83f1",
     "src/curation/research.ts": "b23293552d603e8d6191b371854d4a09a2b70499",
     "src/imports/targets.ts": "2acdc2c7f6f08113d3b2b9f7faebe660d1593a20",
     "src/learn/macos.mjs": "48c143bc4933f12af6fc74575a5e3a27a4f7232a",

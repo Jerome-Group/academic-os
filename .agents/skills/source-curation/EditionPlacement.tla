@@ -1,10 +1,10 @@
 ------------------------- MODULE EditionPlacement -------------------------
 EXTENDS Naturals
-CONSTANTS IgnoreRegister, SkipAssets, DropLocal, ChargeLost
+CONSTANTS IgnoreRegister, SkipAssets, DropLocal, ChargeLost, IgnoreProfileEdit
 VARIABLES phase, plan, copy, map, lines, swap, edited, navigation, meter
 vars == <<phase, plan, copy, map, lines, swap, edited, navigation, meter>>
 
-Init == /\ phase \in {"Check", "CheckLesson", "Reader"}
+Init == /\ phase \in {"Check", "CheckLesson", "Reader", "Profile"}
         /\ meter = [charged |-> FALSE, calls |-> 0, cached |-> FALSE] /\ plan = 0
         /\ copy = "empty"
         /\ map = FALSE /\ lines = 0 /\ swap = "none" /\ edited = FALSE /\ navigation = "none"
@@ -112,7 +112,31 @@ RetryReader == /\ phase \in ReaderPhases \ {"Reader"}
 
 ReaderWithinAllowance == meter.calls <= 1 /\ (phase = "Admitted" => meter.cached)
 
-Restart == /\ phase \notin ReaderPhases /\ phase \notin LessonPhases /\ phase # "Check" /\ phase' = "Check"
+ProfilePhases == {"Profile","ProfilePlan","PersonalEdit","ProfileWritten","ProfileHeld"}
+
+InspectFacts == /\ phase = "Profile"
+                /\ phase' \in {"ProfilePlan", "ProfileHeld"}
+                /\ plan' = IF phase' = "ProfilePlan" THEN 1 ELSE 0
+                /\ UNCHANGED <<copy,map,lines,swap,edited,navigation,meter>>
+
+InterruptProfile == /\ phase = "ProfilePlan" /\ phase' = "PersonalEdit"
+                    /\ copy' = "foreign"
+                    /\ UNCHANGED <<plan,map,lines,swap,edited,navigation,meter>>
+
+ApplyProfile == /\ phase \in {"ProfilePlan","PersonalEdit"}
+                /\ phase' = IF copy = "foreign" /\ ~IgnoreProfileEdit THEN "ProfileHeld" ELSE "ProfileWritten"
+                /\ lines' = lines
+                /\ map' = (phase' = "ProfileWritten")
+                /\ UNCHANGED <<plan,copy,swap,edited,navigation,meter>>
+
+ResumeProfile == /\ phase \in {"ProfileWritten","ProfileHeld","ProfilePlan"}
+                 /\ phase' = IF phase = "ProfileWritten" THEN phase ELSE "Profile"
+                 /\ copy' = "empty"
+                 /\ UNCHANGED <<plan,map,lines,swap,edited,navigation,meter>>
+
+PreserveProfile == phase = "ProfileWritten" => plan = 1 /\ map /\ copy # "foreign"
+
+Restart == /\ phase \notin ProfilePhases /\ phase \notin ReaderPhases /\ phase \notin LessonPhases /\ phase # "Check" /\ phase' = "Check"
            /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 EditMap == /\ phase = "Check" /\ plan > lines /\ map /\ ~edited
@@ -124,7 +148,8 @@ RestoreMap == /\ phase = "Held" /\ edited
 
 Done == /\ phase = "Done" /\ UNCHANGED vars
 
-Next == Admit \/ CallReader \/ SaveAnswer \/ RetryReader \/ ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
+Next == InspectFacts \/ InterruptProfile \/ ApplyProfile \/ ResumeProfile
+        \/ Admit \/ CallReader \/ SaveAnswer \/ RetryReader \/ ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
         \/ StageMap \/ ExchangeMap \/ VerifyMap
         \/ StageRegister \/ ExchangeRegister \/ VerifyRegister \/ ClearCheckpoint
         \/ Restart \/ EditMap \/ RestoreMap \/ Done

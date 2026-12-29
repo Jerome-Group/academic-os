@@ -999,13 +999,15 @@
           ".agents/skills/source-curation/ignore-register.cfg",
           ".agents/skills/source-curation/skip-assets.cfg",
           ".agents/skills/source-curation/drop-local.cfg",
-          ".agents/skills/source-curation/lose-charge.cfg"
+          ".agents/skills/source-curation/lose-charge.cfg",
+          ".agents/skills/source-curation/ignore-profile-edit.cfg"
         ],
         "control_expectations": {
           ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition",
           ".agents/skills/source-curation/skip-assets.cfg": "LessonHasAttachments",
           ".agents/skills/source-curation/drop-local.cfg": "SavedLessonReachable",
-          ".agents/skills/source-curation/lose-charge.cfg": "ReaderWithinAllowance"
+          ".agents/skills/source-curation/lose-charge.cfg": "ReaderWithinAllowance",
+          ".agents/skills/source-curation/ignore-profile-edit.cfg": "PreserveProfile"
         }
       },
       "protected_runtime": {
@@ -1029,12 +1031,20 @@
           "files a healthy gallery week and reports the linked week through imports file",
           "files printed topics and grouped activities but holds contradictory headings and duplicate weeks",
           "keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion",
-          "reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work"
+          "reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work",
+          "holds an activity with a printed number shared by two streams"
         ],
         "test/curation/gallery.test.ts": [
           "gallery previews, files and corrects recordings with stable names and resolvable links",
           "gallery rejects unsafe source and destination paths while continuing other recordings",
           "a verified Markdown lesson keeps its recording, text and board together on retries"
+        ],
+        "test/cli/module-profile-cli.test.ts": [
+          "refreshes a local outline once, retains personal notes and refuses changed managed rows",
+          "holds contradictory dates, excludes old or unrelated papers and keeps facts when a source disappears",
+          "updates a Profile during verified filing, retaining its last state without receipts",
+          "rechecks edits and evidence before recovering a stopped Profile publication",
+          "reconciles only the seeded binding gap using a valid Task Register"
         ]
       }
     },

@@ -19,7 +19,7 @@ async function tool(binary: string, args: string[]) {
   ).stdout;
 }
 
-async function excerpt(path: string, directory: string) {
+export async function excerpt(path: string, directory: string, layout = false) {
   const ext = extname(path).toLowerCase();
   if ([".docx", ".pptx", ".xlsx"].includes(ext)) {
     const pattern = {
@@ -51,6 +51,7 @@ async function excerpt(path: string, directory: string) {
       prefix.toString("latin1"),
     );
     let body = await tool("/opt/homebrew/bin/pdftotext", [
+      ...(layout ? ["-layout"] : []),
       "-f",
       "1",
       "-l",

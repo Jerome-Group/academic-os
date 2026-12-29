@@ -1,7 +1,7 @@
 # Discovery, readiness and importer observations
 
 Use `--help` and `capabilities index --json` to find action usage, effects, and mapped tests.
-Look up `config validate`, `module inspect`,
+Look up `config validate`, `module inspect`, `module profile`,
 `offering readiness`, `imports status`, `imports file` and `imports preflight`.
 
 ## Drive
@@ -13,6 +13,11 @@ bin/academic-os capabilities index --action 'capabilities verify' --json --log "
 bin/academic-os capabilities verify --workflow discovery --json --log "$aos_proof/discovery.json"
 bin/academic-os capabilities verify --workflow imports --json --log "$aos_proof/imports.json"
 ```
+
+Run `module profile --config "$config" --preview --json` on the active
+fixture before applying with `--apply`. Check cited rows and enabled folders.
+Reopen the Profile after a correction, an interruption and an edit. An
+unchanged repeat must show no changes and no reader calls.
 
 Compare the focused lookup with its full-index entry. A prefix such as `capabilities`
 must exit 2 with `invalid-arguments`. For changes to dispatch, stage selection, or freshness,

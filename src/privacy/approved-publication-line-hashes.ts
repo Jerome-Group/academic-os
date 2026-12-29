@@ -1,6 +1,11 @@
 export const approvedPublicationLineHashes: Readonly<
   Partial<Record<string, readonly string[]>>
 > = {
+  "test/cli/module-profile-cli.test.ts": [
+    "bf0ee4ba8f88902f60779a8ba4697ac3442d43d79747239804366085caf53bc3",
+    "ea72864d033c35f83576449de4151032c795831e1b116e947319d39cff0c2cb5",
+    "639ee8b395c9d70fa8a308e9c8077f537cb093dc728805ad5f1931ee84eacdad",
+  ],
   "docs/module-folder-contract.md": [
     "c0bd26ed405a981bf59eb1f3942261cbcc9daef48e5dd2c5f4389da168a5ce20",
     "891b942e4acde2f2116fc0659cced6094f958fa76e730a80af6efe476db642e4",

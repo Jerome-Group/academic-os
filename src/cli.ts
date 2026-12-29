@@ -136,6 +136,11 @@ try {
       "./commands/offering-readiness-command.js"
     );
     await runOfferingReadinessCommand(arguments_.slice(1), json);
+  } else if (arguments_[0] === "module" && arguments_[1] === "profile") {
+    const { runModuleProfileCommand } = await import(
+      "./commands/module-profile-command.js"
+    );
+    await runModuleProfileCommand(arguments_.slice(1), json);
   } else if (arguments_[0] === "module" && arguments_[1] === "inspect") {
     const { runModuleInspectCommand } = await import(
       "./commands/module-inspect-command.js"

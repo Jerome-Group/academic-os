@@ -166,7 +166,7 @@ type RecordClaim = DatedRecord & {
   predecessor?: { path: string; sha256: string };
   digest: string;
   priorRecordSha256?: string;
-  finalSpell?: { start: number; end: number };
+  measured?: { firstStart: number; finalSpell: { start: number; end: number } };
   identity: RecordIdentity;
   sessionId: string;
 };
@@ -278,9 +278,9 @@ async function linkedStudyRecord(
   let current = byDigest.get(tip.sha256);
   let start = Infinity;
   while (current) {
-    if (current.finalSpell) {
-      if (current.finalSpell.end > start) return undefined;
-      start = current.finalSpell.start;
+    if (current.measured) {
+      if (current.measured.finalSpell.end > start) return undefined;
+      start = current.measured.firstStart;
     }
     if (current.path !== tip.path)
       await requirePriorBytes(root, current, current);
@@ -523,7 +523,7 @@ export async function latestPriorRecord(
   if (latest.length > 1) {
     const ranked = latest.map((record) => ({
       record,
-      span: claims.get(record.path)?.finalSpell,
+      span: claims.get(record.path)?.measured?.finalSpell,
     }));
     const last = ranked.reduce((a, b) =>
       (a.span?.end ?? -Infinity) >= (b.span?.end ?? -Infinity) ? a : b,

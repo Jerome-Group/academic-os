@@ -1103,11 +1103,13 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
           },
       scope.area === "40 Past Papers",
     );
+    let firstStart = Infinity;
     let finalSpell: { start: number; end: number } | undefined;
     for (const interval of measured) {
+      const start = Date.parse(interval.start);
       const end = Date.parse(interval.end);
-      if (!finalSpell || finalSpell.end < end)
-        finalSpell = { start: Date.parse(interval.start), end };
+      firstStart = Math.min(firstStart, start);
+      if (!finalSpell || finalSpell.end < end) finalSpell = { start, end };
     }
     claims.set(record.path, {
       ...record,
@@ -1122,7 +1124,7 @@ function recordClaims(database: DatabaseSync | undefined, target: Target) {
       ...(intent.retirement?.predecessor && {
         predecessor: intent.retirement.predecessor,
       }),
-      ...(finalSpell && { finalSpell }),
+      ...(finalSpell && { measured: { firstStart, finalSpell } }),
     });
   }
   return claims;

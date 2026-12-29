@@ -68,6 +68,44 @@ unchanged. Exit 2 from filing means some work needs attention. Check
 `gaps`, the site issues and `galleries` for individual recording exceptions.
 Retry the same command after resolving them. Other sites can finish.
 
+## Local lecture registration
+
+Set `ntulearn.lectureSourcesPath` to an absolute `lectures.json` in an
+owner-only directory outside Drive, Git and the collection. Use the
+enrolled course IDs and one `lec` binding per active Module. Optionally
+point `ntulearn.lectureChecksPath` at the producer's private review receipt.
+Remove both keys to stop the handoff. Keep prior editions and returned notes.
+
+Run `academic-os imports register --config "$config" --preview --json`
+and inspect `registrations`, `duplicates` and `gaps`. Omit `--preview`
+to commit. Full filing runs registration after releasing its filing lock.
+The existing refresh runs it after both service pulls and records its
+outcome separately. Single-site filing and reviewed overrides leave it to
+the next refresh. Registration needs no campus access, reader or live pull.
+
+Keep local lecture PDFs under `10 Learning Materials/10 Lecture Materials`.
+A new lecture needs printed course and unit evidence. Keep the original
+and give a later copy the same stem with `_Annotated` or `_Revised`.
+Matching content must confirm the relationship. A conflicting or edited
+copy stays in place. Check the specific gap in `filing/lecture-status.json`
+under private state. Retry after restoring the verified bytes or resolving
+the unit. Preserve the private pending plan and recovery file during repair.
+
+The v4 register's optional `local` field identifies the Module, bound site
+hash, role and parent edition. A local source uses its own identity and
+a null attempt. Registration checks the Source Map and register on disk
+before publishing the v1 `lecture-sources` file. Each row identifies the
+site, target, Module-relative path, file hash, edition, role, week, topic
+and related edition. Unknown context stays null.
+
+The optional v1 `lecture-checks` receipt must bind those exact feed bytes
+and each cited source, lesson, plain text, video and review by digest.
+Registration checks page bounds and the filed copy before adding a
+separate Markdown note. A stale result waits for the next receipt. An edit
+to a companion stays in place. A new reviewed edition gets its own file.
+
+## Saved site evidence
+
 `Course.md` and `Sync status.json` identify the course and attempt. The
 receipt binds `Source manifest.json` by SHA-256. Check each unique path,
 source identity, size and digest. A verified partial pull admits only its

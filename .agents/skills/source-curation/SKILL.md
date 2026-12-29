@@ -15,7 +15,7 @@ node --test --test-name-pattern='leaves staged and interrupted|resumes an interr
 
 Use Java 21, the pinned [TLC jar](../seed-ownership/vendor/tla2tools.jar), and
 the host's external scratch. From this directory, set `jar` to the absolute
-jar path and `out` to an empty private output directory. Run all six configurations.
+jar path and `out` to an empty private output directory. Run all seven configurations.
 
 ```sh
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
@@ -30,6 +30,8 @@ java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/lose-charge" -config lose-charge.cfg EditionPlacement.tla
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/ignore-profile-edit" -config ignore-profile-edit.cfg EditionPlacement.tla
+java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
+  -workers 1 -noGenerateSpecTE -metadir "$out/early-release" -config early-release.cfg EditionPlacement.tla
 ```
 
 `normal.cfg` must pass. `ignore-register.cfg` must report
@@ -104,6 +106,12 @@ The Profile branch checks one refresh and one edit after planning.
 corrections, mixed evidence, folder creation and resume after an edit with
 `node --test dist/test/cli/module-profile-cli.test.js` at the repository root.
 The chart abstracts document parsing and sync latency.
+
+The registration branch follows one edition through readback and one
+optional note. `early-release.cfg` must violate `RegisteredBeforeReview`.
+Run `node --test dist/test/cli/imports-register-cli.test.js` to check real
+PDF metadata, duplicate detection, recovery and refusal of a stale return.
+The model abstracts document contents and producer judgment.
 
 Review the [bound sources](coverage.json) before refreshing them and use
 `/maintain-formal-verification-skill` when behavior changes.

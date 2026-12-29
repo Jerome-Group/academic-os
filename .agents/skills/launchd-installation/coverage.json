@@ -11,11 +11,11 @@
     "src/launchd/plan-launchd-job.ts": "27473669a3d8feb4ef68e525d654f3c86c8191aa",
     "src/operations/operations-server-launchd.ts": "e506c07db79296fc837ef92b98e54a00bace886e",
     "src/routine/morning-routine-launchd-runner.ts": "057303a3c6908683b88f2e6e3a5fada3ba43f093",
-    "src/routine/run-state-refresh.ts": "443abb3521a40a892d2fc327c91fe3fee4265a6d",
-    "src/routine/state-refresh-launchd-runner.ts": "bfcdc1b3e26542d95a11428c7310e73dde00f1a2",
+    "src/routine/run-state-refresh.ts": "ed398e6831fe5d6e1e885972f42132aa84ceb85b",
+    "src/routine/state-refresh-launchd-runner.ts": "a14c8d81edcccec1e4d1f74764da8b0a44f23e53",
     "src/routine/state-refresh-launchd.ts": "c4c35c5393f1ed980384e4caf3069903b3d89bfe",
     "test/launchd/install-launchd-job.test.ts": "672b0f3f1f76dc5eaa40f44f05a1ab93f63c0bf4",
-    "test/launchd/state-refresh-launchd.test.ts": "63ccb5c820d604886eccfafe88741e9e05b9afa4",
+    "test/launchd/state-refresh-launchd.test.ts": "6aecec204cc56ac6b375ae0bed34c32c8a48e7d5",
     "test/routine/morning-routine-launchd-runner.test.ts": "cc35e8d986509e6dcd5846af671824a516c1e0f7",
     "test/routine/morning-routine-launchd.test.ts": "881dc11f11caf6579b7d6d874019968c73e097cc"
   }

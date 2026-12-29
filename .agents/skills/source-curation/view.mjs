@@ -38,6 +38,10 @@ export function state({ phase, swap, edited, navigation }) {
     Register: "Publish Curation Register",
     ClearCheckpoint: "Clear verified checkpoint",
     Held: "Preserve conflict for reconciliation",
+    Released: "Expose verified edition",
+    AwaitingReview: "Keep prior lesson and wait",
+    LinkReview: "Check the frozen lesson and citations",
+    FiledReview: "Verified companion beside the lesson",
     Done: "Decision recorded",
   }[phase];
 }
@@ -46,6 +50,8 @@ export function step(action, from, to) {
   if (
     action === "Restart" &&
     from.phase !== "Done" &&
+    from.phase !== "AwaitingReview" &&
+    from.phase !== "FiledReview" &&
     from.phase !== "Held" &&
     !(from.phase === "Register" && from.swap === "registerPrepared")
   )
@@ -100,6 +106,10 @@ export function step(action, from, to) {
     Restart: "retry filing",
     EditMap: "edit map while stopped",
     RestoreMap: "restore recorded map bytes",
+    ReleaseFeed: "confirm both records",
+    ReadReturn:
+      to.phase === "LinkReview" ? "matching feed" : "missing or stale return",
+    VerifyReturn: to.phase === "FiledReview" ? "verified links" : "conflict",
     Done: "finish filing",
   }[action];
 }

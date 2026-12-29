@@ -49,6 +49,8 @@ For [filing](features/discovery-imports.md), check the week links offline,
 then compare the same page after losing and restoring the recording.
 Replay daily and weekly receipt failures, late access and a Research
 register interruption. Check the affected sites and unchanged Tasks.
+Replay `imports register` with the library offline, then return a checked
+note for a late edition and verify both links.
 For usage audits, [check study history](native-evaluation.md#review-learning-history) first.
 Use the [native evaluation](native-evaluation.md) for blinded
 Module and Research teaching trials and the split-effort Finish replay.

@@ -708,6 +708,28 @@ export const cliCapabilities: Capability[] = [
   },
   {
     ...cli(
+      "imports register",
+      [
+        "private evidence index, Curation Register, Source Map, lecture feed and verified companion notes unless previewing",
+      ],
+      [
+        "private active semester, enrolled lecture bindings and lectureSourcesPath",
+      ],
+      "imports register --preview",
+      ["test/cli/imports-register-cli.test.ts"],
+    ),
+    implementation: "src/commands/imports-command.ts",
+    usage: [importsUsage("register")],
+    reads: [
+      "local lecture PDFs, Module controls and optional saved note checks",
+    ],
+    invocation:
+      "node dist/src/cli.js imports register --config <private-config> [--preview] --json",
+    result:
+      "0 verified or 2 for gaps. Reports current editions, new registrations, linked annotations, reviews and unresolved files.",
+  },
+  {
+    ...cli(
       "imports preflight",
       [],
       [

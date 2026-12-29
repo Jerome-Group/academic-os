@@ -116,6 +116,7 @@ try {
   } else if (
     arguments_[0] === "imports" &&
     (arguments_[1] === "preflight" ||
+      arguments_[1] === "register" ||
       arguments_[1] === "status" ||
       arguments_[1] === "file")
   ) {

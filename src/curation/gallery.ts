@@ -549,6 +549,68 @@ function reason(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
+export async function verifiedFiling(
+  binding: { siteId: string; root: string; code: string },
+  siteRoot: string,
+  directory: string,
+  check: {
+    videoSha256: string;
+    lessonSha256: string;
+    lessonPath: string;
+    textSha256: string;
+  },
+) {
+  const raw = await transcriptManifest(siteRoot);
+  const manifest = manifestSchema.parse(JSON.parse(raw));
+  const matches = manifest.recordings.flatMap((value) => {
+    const parsed = recording.safeParse(value);
+    return parsed.success && parsed.data.videoSha256 === check.videoSha256
+      ? [parsed.data]
+      : [];
+  });
+  const item = matches[0];
+  if (
+    manifest.siteId !== binding.siteId ||
+    (manifest.status !== "complete" && manifest.status !== "partial") ||
+    matches.length !== 1 ||
+    !item ||
+    item.markdownPath !== join(siteRoot, check.lessonPath) ||
+    item.markdownSha256 !== check.lessonSha256 ||
+    item.textSha256 !== check.textSha256 ||
+    item.textPath !==
+      join(siteRoot, "Recordings", check.videoSha256, `${check.textSha256}.txt`)
+  )
+    throw new Error("No unique matching lesson.");
+  const rows = await readState(
+    join(directory, sha256(binding.root), "recordings.json"),
+    binding.code,
+  );
+  const row = rows.get(sha256(JSON.stringify([binding.siteId, item.id])));
+  if (
+    !row?.digest ||
+    row.pending ||
+    row.video !== item.videoSha256 ||
+    row.week !== item.week ||
+    row.lesson?.source !==
+      sha256(
+        JSON.stringify([item.markdownSha256, item.textSha256, item.dateBasis]),
+      )
+  )
+    throw new Error("Wait for the verified lesson to be filed.");
+  await verifyVideo(siteRoot, item, row);
+  await transcript(siteRoot, item.textPath, item.textSha256);
+  await transcript(siteRoot, item.markdownPath, item.markdownSha256);
+  const path = location(binding.code, row);
+  await transcript(binding.root, join(binding.root, path), row.digest);
+  return { path, week: row.week };
+}
+
+async function transcriptManifest(root: string) {
+  const file = await sourcePath(root, join(root, "recordings.json"));
+  await independentFile(file);
+  return readNoFollow(file, textLimit);
+}
+
 export async function fileGallery(input: GalleryInput) {
   const lessons: WeeklyLessons = new Map();
   const report = await collectGallery(input, lessons);

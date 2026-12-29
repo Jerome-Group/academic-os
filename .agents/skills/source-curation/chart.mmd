@@ -34,6 +34,10 @@ stateDiagram-v2
   s29: Register exchanged
   s30: Clear verified checkpoint
   s31: Decision recorded
+  s32: Expose verified edition
+  s33: Keep prior lesson and wait
+  s34: Check the frozen lesson and citations
+  s35: Verified companion beside the lesson
   [*] --> s0
   [*] --> s1
   [*] --> s2
@@ -90,8 +94,15 @@ stateDiagram-v2
   s19 --> s25: binding confirmed
   s20 --> s27: retry filing
   s31 --> s0: retry filing
+  s31 --> s32: confirm both records
   s0 --> s31: already recorded
   s23 --> s26: verify map readback
+  s32 --> s33: missing or stale return
+  s32 --> s34: matching feed
+  s33 --> s0: retry filing
+  s34 --> s33: conflict
+  s34 --> s35: verified links
   s23 --> s28: verify map readback
+  s35 --> s0: retry filing
   s23 --> s29: verify map readback
   s26 --> s30: verify register readback

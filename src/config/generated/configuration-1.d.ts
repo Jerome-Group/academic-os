@@ -82,6 +82,8 @@ export interface NtulearnConfig {
   coursesPath: string;
   schedulePath?: string;
   weeklySchedulePath?: string;
+  lectureSourcesPath?: string;
+  lectureChecksPath?: string;
   /**
    * @minItems 1
    * @maxItems 1000

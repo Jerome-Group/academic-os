@@ -141,6 +141,9 @@
           "compact installed history keeps audit candidates and counts background rows without their identities",
           "compact history distinguishes background and attached editor rows from user sessions"
         ],
+        "test/operations/task-tools.test.ts": [
+          "serves exactly the direct surface"
+        ],
         "test/skills/finish-boundary.test.ts": [
           "the copied Finish skill discovers its references and usable runtime examples"
         ]

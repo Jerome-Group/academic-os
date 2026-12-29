@@ -89,6 +89,15 @@ describe("the served task tools", () => {
       [...tools.keys()],
       ["tasks_create", "tasks_change", "tasks_complete", "tasks_read_register"],
     );
+    for (const name of ["tasks_create", "tasks_change", "tasks_complete"]) {
+      const timing = tools
+        .get(name)
+        ?.fields.find((field) => field.name === "timing_json");
+      assert.match(
+        timing?.description ?? "",
+        /Chrome on the originating machine first.*Mac mini only if/u,
+      );
+    }
     assert.deepEqual(
       tools.get("tasks_create")?.fields.map(({ name }) => name),
       [

@@ -47,9 +47,8 @@ its applicable instruction file.
    before any retry. Keep an unknown create pending with its original
    occurrence, and keep an already-completed Task's original ID and status.
 5. For every initial, rescheduled, changed, or actual start and end, use the
-   authorized Mac mini’s signed-in Chrome Google Calendar Task editor, including
-   for already-completed Tasks. Use the native identity, conflict and readback
-   checks in [native Task timing](native-task-clock.md). Use the local journal
+   [native Task timing](native-task-clock.md) editor order, identity and
+   readback checks, including for already-completed Tasks. Use the local journal
    for the prepare and witness checkpoint on this route. Persist the exact
    Task and native preimage, intended offset endpoints and named timezone,
    observed time, and any exact replacement approval. Prepare split slots with

@@ -245,7 +245,9 @@ journal or editor.
 
 Use synthetic provider and native attestations in these fixtures. For a live
 timing claim, set and reread both native start and end through computer use
-in signed-in Chrome on the authorized Mac mini. Preserve completion status,
+in signed-in Chrome on the originating machine first. Verify the Mini fallback
+when that editor is unavailable. Use one journal and the original Task ID. After
+an uncertain save, reread both endpoints before editing. Preserve completion status,
 manual edits, and split sessions. A provider date or fixture attestation supplies no live
 clock evidence.
 

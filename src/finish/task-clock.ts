@@ -1,4 +1,5 @@
 import { sha256 } from "../checksum.js";
+import { nativeTaskEditor } from "../tasks/task-timing.js";
 import {
   clockRequirement,
   matchesClockCandidate,
@@ -358,7 +359,7 @@ export function clockPending(receipt: Receipt) {
       ? "Keep the settled coursework and Task. Supply an evidenced actual interval before placing an actual time in the native Task editor."
       : limitation
         ? "Keep the original split evidence. Resolve the overlap or uneditable native interval before placement."
-        : "Use computer use in signed-in Chrome on the authorized Mac mini. Prepare the exact Task interval and attest both boundaries after reopening it.",
+        : `${nativeTaskEditor} Prepare the exact Task interval and attest both boundaries after reopening it.`,
   );
 }
 

@@ -169,8 +169,10 @@ closeout request and verified work
 can authorize completion of the exact Task. Finish durably reserves a Task
 create's source occurrence before sending and syncs each operation checkpoint.
 Set and verify Task start and end times
-through computer use in signed-in Chrome on the authorized Mac mini, including
-actual intervals on completed Tasks. If the provider version changes, reopen
+through computer use in signed-in Chrome on the machine where the task began,
+including actual intervals on completed Tasks. Use the Mac mini only when the
+originating editor is unavailable. Keep the same receipt and reopen the exact
+Task before retrying an uncertain save. If the provider version changes, reopen
 the exact Task and verify both boundaries again. Preserve a manually changed
 placement until the owner approves its exact replacement. A verified split
 keeps its Task identities and timing under the parent Finish receipt, including

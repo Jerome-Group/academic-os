@@ -16,7 +16,7 @@ import {
 } from "../tasks/index.js";
 import { moduleTaskRegisterTarget } from "../tasks/refresh-task-registers.js";
 import { parseTaskCreateReconciliation } from "../tasks/task-execution-plan.js";
-import { parseTaskTiming } from "../tasks/task-timing.js";
+import { nativeTaskEditor, parseTaskTiming } from "../tasks/task-timing.js";
 import { parseTransportJson } from "./parse-transport-json.js";
 import type {
   OperationTool,
@@ -74,8 +74,7 @@ const doDateField: OperationToolField = {
 
 export const timingField: OperationToolField = {
   name: "timing_json",
-  description:
-    "Optional JSON with Finish activity kind, workload and plan for scheduling, or actual effort when completing. Follow the native clock receipt in signed-in Chrome on the authorized Mac mini.",
+  description: `Optional JSON with Finish activity kind, workload and plan for scheduling, or actual effort when completing. Follow the native clock receipt. ${nativeTaskEditor}`,
 };
 
 export const reconcileCreateField: OperationToolField = {

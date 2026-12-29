@@ -149,4 +149,4 @@ use [readback recovery](operations.md#verify).
 Check both outcomes, artifact bytes, exact Task status, freshness and pending
 effects. Use [receipt recovery](recovery.md) for pending publication. Preserve
 manual edits and verify both endpoints for every Task clock effect in the
-[native editor](native-task-clock.md) on the authorized Mac mini.
+[native editor](native-task-clock.md).

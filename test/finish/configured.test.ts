@@ -2705,6 +2705,10 @@ describe("configured Finish", { concurrency: 3 }, () => {
     const pending = await f.run(plan);
     assert.equal(pending.issue?.code, "native-clock-pending");
     assert.equal(pending.task?.doDate, "2026-12-27");
+    assert.match(
+      pending.issue?.next ?? "",
+      /Chrome on the originating machine first.*Mac mini only if/u,
+    );
     assert.equal(pending.clock?.state, "pending");
     assert(pending.receipt);
     const interval = localMorning("2026-12-27", "10:00", "10:35");
@@ -2723,6 +2727,11 @@ describe("configured Finish", { concurrency: 3 }, () => {
     const binding = prepared.clock?.slots[0]?.binding;
     assert(binding, JSON.stringify(prepared));
     assert.equal(prepared.outcome, "pending");
+    assert.equal(prepared.issue?.next, pending.issue?.next);
+    const resumed = await f.resume(plan);
+    assert.equal(resumed.receipt?.digest, pending.receipt.digest);
+    assert.equal(resumed.clock?.slots[0]?.binding, binding);
+    assert.equal(resumed.task?.taskId, pending.task?.taskId);
     assert.equal((await f.run(requested)).clock?.slots[0]?.binding, binding);
     const reservations = (
       await f.run({

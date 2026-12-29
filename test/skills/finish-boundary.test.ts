@@ -266,7 +266,18 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     join(installed, "references", "native-task-clock.md"),
     "utf8",
   );
-  assert.match(native, /authorized Mac mini/u);
+  const editorOrder = /originating machine first[\s\S]*Mac mini only if/u;
+  assert.match(skill, editorOrder);
+  assert.match(native, editorOrder);
+  assert.match(native, /same Task before another edit/u);
+  for (const reference of visited) {
+    const text = await readFile(reference, "utf8");
+    assert.doesNotMatch(
+      text,
+      /on the authorized Mac mini|use the Mini’s computer-use connection|on the Mac mini\b/iu,
+      reference,
+    );
+  }
   assert.match(native, /tasks_read_register.*research_tasks_read_register/u);
   const clocks = jsonExamples(native).map(parseFinishRequest);
   const prepare = clocks.find(

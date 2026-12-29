@@ -202,6 +202,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   resolver case checks that ordinary status and legacy complete headers grant
   no academic credit, and review evidence never changes the registered mode.
   The model abstracts record metadata and includes no academic credit state.
+- Check the [native editor order](../../../skills/finish/references/native-task-clock.md)
+  in the copied skill, configured Task creation and the served timing fields.
+  Start on the originating machine. A Mini fallback reuses the exact receipt,
+  preimage and Task. The model covers the shared prepare and witness transitions.
+  It abstracts browser selection, account availability and the physical host.
 - `task-clock.ts`, `clock-interval.ts` and `clock-storage.ts` require a
   current native binding, fresh readback, and all required slots. The model
   allows a manual replacement only after current exact approval. Its split case

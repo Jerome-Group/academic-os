@@ -343,7 +343,9 @@ empty result as absence from the register only on a fresh read. Verify the
 exact Task ID, provider result, and register freshness. Use the Owner's direct request or standing closeout instruction with verified completion
 of the exact work. An attempt or assistant claim alone cannot establish completion. Initial scheduling, rescheduling,
 duration changes, and matching actual work require [native Chrome computer use](../skills/finish/references/native-task-clock.md)
-on the authorized Mac mini. Reopen the exact Task and verify both start and end, including for
+on the originating machine first. Fall back to the Mac mini only when that
+editor is unavailable. Keep the same receipt across machines. Reopen the exact
+Task and verify both start and end, including for
 completed Tasks. Preserve manual edits and completion status. Keep timing pending when the editor
 cannot verify it. API dates, notes, local time records, and separate Calendar events do not attest a
 Task's saved start or end.

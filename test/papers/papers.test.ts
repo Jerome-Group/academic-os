@@ -237,6 +237,35 @@ it("keeps aliases, answers, other courses and misleading or practice covers outs
   await assert.rejects(read(f.destination), { code: "ENOENT" });
   assert.equal(moduleDecisions(await read(f.register)).size, 0);
 });
+it("rejects a practice declaration below the heading on offline seed and accepts ordinary question text", async (t) => {
+  const f = await fixture(t);
+  const mock = paper(
+    cover.replace(
+      "Answer all questions.",
+      "This is a mock examination provided for practice only.\nIt is not an issued final examination.",
+    ),
+    "mock",
+  );
+  await writeFile(f.source, mock);
+  await f.mirror();
+  const offline = join(f.dir, "offline");
+  await rename(f.sourceRoot, offline);
+  const report = await f.seed();
+  assert.match(report.evidence.join(" "), /finals added 0, held 1/u);
+  await assert.rejects(read(f.destination), { code: "ENOENT" });
+  assert.equal(moduleDecisions(await read(f.register)).size, 0);
+  await rename(offline, f.sourceRoot);
+  const real = paper(
+    cover +
+      "\nQuestion 1. A player spends two hours a day in practice. Find the mean.",
+    "issued",
+  );
+  await writeFile(f.source, real);
+  const result = await f.run(0, "refresh", "--apply");
+  assert.deepEqual(result.targets[0].additions, [relative]);
+  assert.equal(await read(f.destination), real);
+  assert.equal(await read(objectPath(f.root, sha256(mock))), mock);
+});
 it("rejects source links, linked copies, redirected shelves and edits to the published index", async (t) => {
   const f = await fixture(t);
   const alias = join(f.folder, "alias.pdf");

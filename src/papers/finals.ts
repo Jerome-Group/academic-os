@@ -24,9 +24,23 @@ export function confirmsCover(
   course: ValidatedDefinition,
   paper: Paper,
 ) {
-  const header =
-    cover.replace(/\s+/gu, " ").split(/\bINSTRUCTIONS TO CANDIDATES\b/iu)[0] ??
-    "";
+  const text = cover.replace(/\s+/gu, " ");
+  const [header = "", instructions] = text.split(
+    /\bINSTRUCTIONS TO CANDIDATES\b/iu,
+  );
+  if (
+    !instructions ||
+    /\b(?:mock|practice|sample|trial|specimen|revision|mid[ -]?term)\s+(?:final\s+)?(?:examinations?|exams?|papers?|tests?|questions?)\b/iu.test(
+      text,
+    ) ||
+    /\b(?:for (?:practice|revision)(?: purposes)? only|(?:is |was )?not (?:an? |the )?(?:(?:issued|official|actual|final) )+(?:paper|exam(?:ination)?)|model answers|worked solutions|suggested solutions|marking scheme|answer key)\b/iu.test(
+      text,
+    ) ||
+    /^\s*(?:solutions?|answers?|practice|mock|specimen)(?:\s+(?:sheet|copy))?\s*$/imu.test(
+      cover,
+    )
+  )
+    return false;
   const words = asWords(header);
   const codes = new Set(words.match(/\b[A-Z]{2,4}\d{4}[A-Z]?\b/gu));
   const term = paper.semester === 1 ? "I" : "II";
@@ -43,10 +57,6 @@ export function confirmsCover(
     !!date &&
     (!date[1] ||
       date[1] === sittingYear(course, paper.academicYear, paper.semester)) &&
-    /\bINSTRUCTIONS TO CANDIDATES\b/iu.test(cover.replace(/\s+/gu, " ")) &&
-    !/\b(?:model answers|worked solutions|suggested solutions|marking scheme|answer key)\b/iu.test(
-      cover.replace(/\s+/gu, " "),
-    ) &&
     !/\b(?:ANSWERS?|SOLUTIONS?|PRACTICE|SAMPLE|MOCK|MIDTERM|SPECIMEN|QUIZ|MARKING|ANNOTATION)\b/u.test(
       words,
     )
@@ -120,7 +130,7 @@ export async function planFinals(input: {
       const path = objectPath(shelf, paper.sha256);
       const stamp = () => fileStamp(shelf, `objects/${paper.sha256}.pdf`, true);
       const confirmed = await index.observe(
-        `exam/1/${paper.sha256}/${sha256(JSON.stringify([course, paper.path]))}`,
+        `exam/2/${paper.sha256}/${sha256(JSON.stringify([course, paper.path]))}`,
         stamp,
         async () => {
           await verifyPaper(path, paper);

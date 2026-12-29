@@ -853,6 +853,7 @@
           "resumes a stopped copy without exposing a partial index or retransferring verified bytes",
           "seeds a Module offline, verifies final bytes and provenance and does not rewrite accepted work",
           "keeps aliases, answers, other courses and misleading or practice covers outside finals",
+          "rejects a practice declaration below the heading on offline seed and accepts ordinary question text",
           "rejects source links, linked copies, redirected shelves and edits to the published index",
           "pins quarterly Singapore times and refreshes through the installed runner",
           "reconciles an interrupted register exchange and preserves a newer Module edit"

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it, type TestContext } from "node:test";
+import { sha256 } from "../../src/checksum.js";
 import { writtenControlPaths as paths } from "../../src/conformance/control-paths.js";
 import { publishFixture } from "../fixtures/imports.js";
 import { morningFixture } from "../fixtures/morning.js";
@@ -180,6 +181,42 @@ it("keeps the Module topic link across a matching remote heading and offline ref
   await rm(destination, { recursive: true });
   assert.deepEqual((await f.run(0, "--apply")).profiles[0].changes, []);
   assert.equal(await f.read(), after);
+  const local = `../${topic}`;
+  const site = first.profiles[0].sources.find((s: { link: string }) =>
+    s.link.startsWith("file:"),
+  ).link;
+  const path = join(
+    f.config.stateRoot,
+    "filing",
+    `profile-${sha256(f.moduleRoot)}.json`,
+  );
+  const saved = JSON.parse(await readFile(path, "utf8"));
+  const prior = JSON.parse(saved.body);
+  const old = after.replace(local, site);
+  const upgrade = async (links: string[]) => {
+    const body = JSON.stringify({
+      ...prior,
+      teaching: prior.teaching.replace(local, site),
+      links,
+    });
+    await writeFile(
+      path,
+      JSON.stringify({ ...saved, body, digest: sha256(f.moduleRoot + body) }),
+    );
+  };
+  await f.save(old);
+  await upgrade([site]);
+  assert.match((await f.run(2, "--apply")).gaps.join(" "), /missing/u);
+  assert.equal(await f.read(), old);
+  await upgrade([local, site]);
+  await f.save(old.replace("Field Extensions", "Edited heading"));
+  assert.match((await f.run(2, "--apply")).gaps.join(" "), /edited/u);
+  await f.save(old);
+  assert.deepEqual((await f.run(0, "--apply")).profiles[0].changes, [
+    paths.profile,
+  ]);
+  assert.equal(await f.read(), after);
+  assert.deepEqual((await f.run(0, "--apply")).profiles[0].changes, []);
   await writeFile(
     join(f.moduleRoot, "MH2100_Topic_02_Another_Title.txt"),
     "MH2100 AY2026-27 Semester 1\nAnother Title\n",

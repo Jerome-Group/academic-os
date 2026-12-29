@@ -17,8 +17,11 @@ For an authorized workflow audit, go directly to the
 2. **Check the work.** Batch the exact Owner turns, issued questions or source
    passages, attempts, artifacts and applicable procedure sections for this
    activity. Preserve verified hashes. [Snapshot](references/routine.md#review)
-   other citations before review. Use [artifact recovery](references/artifacts.md)
-   for a missing attempt or required output. Grading, mastery, adoption,
+   other citations before review. For every Module lecture, even part of one,
+   [generate or update the walkthrough](references/artifacts.md#module-lectures)
+   from the Module template before recording the session. No separate request
+   is needed. For tutorials, follow [practice outputs](references/artifacts.md#practice).
+   Recover missing attempts there. Grading, mastery, adoption,
    submission, meeting settlement and deadlines need their own evidence and authority.
 3. **Commit.** Use the [routine command and matching reviewed input](references/routine.md#commit)
    for one Module or Research activity. Record partial work with exact gaps and a
@@ -77,6 +80,10 @@ Example requests:
 
 ```json
 {"action":"inspect","target":{"semester":"Y2S1","module":"EXAMPLE"},"recordCursor":{"area":"20 Tutorials","target":"Example tutorial"},"taskId":"example-task-id"}
+```
+
+```json
+{"action":"inspect","target":{"semester":"Y2S1","module":"EXAMPLE"},"recordCursor":{"area":"10 Lectures","target":"01 Sets"}}
 ```
 
 ```json

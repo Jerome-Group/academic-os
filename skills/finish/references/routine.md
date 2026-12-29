@@ -86,6 +86,34 @@ can still return an accomplished effect and a receipt. Retry the exact intent.
 }
 ```
 
+### Module lecture
+
+Use the current [walkthrough](artifacts.md#module-lectures) for the exact unit,
+including when study stopped partway through it.
+
+```json
+{
+  "sessionId":"example-session",
+  "activityId":"example-lecture",
+  "date":"2027-01-08",
+  "kind":"lecture",
+  "title":"Sets and membership",
+  "evidenceRef":"example-module:example-session:example-lecture:finish-turn",
+  "record":{
+    "scope":{"units":["01 Sets"]},
+    "status":"partial",
+    "covered":"Distinguished membership from inclusion using singleton sets.",
+    "next":"Resume at slide 6 on unions.",
+    "sources":[{"file":"10 Learning Materials/10 Lecture Materials/Sets.pdf","locator":"Slides 1–5"}],
+    "artifacts":[
+      {"path":"70 Learning/10 Lectures/01 Sets/Membership.tex","role":"walkthrough"},
+      {"path":"70 Learning/10 Lectures/01 Sets/Membership.pdf","role":"walkthrough","inspected":true}
+    ],
+    "outstanding":["Unions and intersections remain open."]
+  }
+}
+```
+
 ### Research session
 
 Use `research-exercises` for the `20 Exercises` cursor. Set the reviewed basis

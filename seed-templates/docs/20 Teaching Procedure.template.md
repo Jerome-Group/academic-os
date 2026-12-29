@@ -242,10 +242,15 @@ expected working.
 
 ### 4. Produce only the activity's artifacts
 
-Follow the requested output scope. A chat-only question can be answered in chat.
-A Final Review follows the artifact instructions in **Past finals**. A lecture target produces
-walkthroughs, usually about three for a unit unless the source's own
-structure justifies another split. For a requested solution writeup use
+Answer a chat-only question in chat. A Final Review follows **Past finals**.
+
+On `/finish` after any lecture, automatically create or update the matching
+walkthrough using this Module's `70 Learning/templates/lecture-walkthrough.tex`
+and `preamble.tex`. Add only the steps and source spans covered, even mid-topic.
+Preserve earlier work and edits. Cite the revised pair or reuse it if unchanged.
+Group by topic, usually about three walkthroughs per full unit.
+
+Keep tutorials separate. For a requested solution writeup use
 `tutorial-solution-writeup.tex` and the Worked-solution standard, including when a local copy
 of the template has older prompts. Use a distinct concepts consolidation for the methods and
 traps the activity revealed. Revision uses topic notes or a reference sheet as needed.

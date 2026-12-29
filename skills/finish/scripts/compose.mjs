@@ -147,6 +147,37 @@ async function bindSelection(root, { target, definitionSha256 }, cursor) {
   return identity;
 }
 
+function requireWalkthrough(record, unit) {
+  if (
+    (record.status === "partial" || record.status === "parked") &&
+    Array.isArray(record.outstanding) &&
+    record.outstanding.some(
+      (gap) => typeof gap === "string" && /^Walkthrough pending \S/u.test(gap),
+    )
+  )
+    return;
+
+  const home = `70 Learning/10 Lectures/${unit}/`;
+  const files = record.artifacts.filter(
+    ({ role, path }) => role === "walkthrough" && path.startsWith(home),
+  );
+  const texStems = new Set(
+    files
+      .filter(({ path }) => /\.tex$/iu.test(path))
+      .map(({ path }) => path.slice(0, -4)),
+  );
+  const paired = files.some(
+    ({ path, inspected }) =>
+      inspected === true &&
+      /\.pdf$/iu.test(path) &&
+      texStems.has(path.slice(0, -4)),
+  );
+  if (!paired || !record.sources.length)
+    throw new Error(
+      `Generate or update the Module walkthrough in ${home} from lecture-walkthrough.tex. Cite the covered sources, matching TeX and inspected PDF. If blocked, use partial or parked with an outstanding entry starting “Walkthrough pending ” and the reason.`,
+    );
+}
+
 async function compose([
   selected,
   reportPath,
@@ -219,17 +250,19 @@ async function compose([
       latestRecord.sha256,
     );
   }
+  const bound = {
+    ...record,
+    scope: { ...record.scope, ...cursor },
+    sources: await bindEvidence(root, record.sources, "file", reviewed),
+    artifacts: await bindEvidence(root, record.artifacts, "path", reviewed),
+  };
+  if (cursor.area === "10 Lectures") requireWalkthrough(bound, cursor.target);
   return {
     ...input,
     action: "commit",
     target,
     definitionSha256,
-    record: {
-      ...record,
-      scope: { ...record.scope, ...cursor },
-      sources: await bindEvidence(root, record.sources, "file", reviewed),
-      artifacts: await bindEvidence(root, record.artifacts, "path", reviewed),
-    },
+    record: bound,
   };
 }
 

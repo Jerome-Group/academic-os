@@ -236,6 +236,12 @@ and no repeated create send. Change the provider version of an off-page surplus
 and check the pending receipt, count and next page using one list observation.
 Disconnect the provider and check that local receipts, the record cursor and
 register observations survive, with surplus verification explicitly pending.
+Use the copied lecture example to check that a partial lecture requires covered
+sources and the matching walkthrough TeX and inspected PDF, or an explicit
+walkthrough blocker. Keep the tutorial attempt and feedback separate.
+In an isolated Module, finish part of a lecture, continue that topic and retry.
+Check the live template, the two covered spans, the earlier pair's unchanged
+hashes, the latest record's current pair and no new files on retry.
 The copied skill fixture parses its
 shipped examples and executes its effort helper. Require discovery of the
 local closeout reference, which binds publication, native witness and unknown

@@ -1,3 +1,4 @@
+import { assessmentUsage } from "../commands/assessment-command.js";
 import {
   retiredTaskOperationMessage,
   retiredTaskOperations,
@@ -98,6 +99,28 @@ const finishTests = [
 ];
 
 export const cliCapabilities: Capability[] = [
+  {
+    ...cli(
+      "assessment",
+      ["private Module assessment checkpoint"],
+      [],
+      "assessment plan",
+      ["test/skills/assessment.test.ts"],
+    ),
+    invocation:
+      "bin/academic-os assessment inspect <absolute-module-root> [case]",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "exact Module directory and Definition",
+    ],
+    reads: [
+      "Module Definition, requested files and private assessment history",
+    ],
+    usage: assessmentUsage,
+    result:
+      "JSON. Inspect or review the exact checkpoint before finish. Exit 2 on refused input or a stale plan.",
+  },
   {
     ...cli(
       "finish",

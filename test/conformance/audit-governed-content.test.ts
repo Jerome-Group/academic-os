@@ -335,6 +335,8 @@ describe("auditModule governed content", () => {
       "30 Assessments/30 Midterms/MH2100_Test_2025_Practice_1.pdf",
       "30 Assessments/40 Finals/MH2100_Final_2025_XX1234_Questions.pdf",
       "10 Learning Materials/30 Personal Notes/support/aid/history/raw source.TEX",
+      "40 Projects and Labs/10 Projects/30 Working/Outline/.support/review.md",
+      "40 Projects and Labs/20 Labs/30 Working/.support/analysis/raw.csv",
     ];
     const invalid = [
       "30 Assessments/30 Midterms/MH2100_Test_2025-2026_Practice_1.pdf",
@@ -346,6 +348,9 @@ describe("auditModule governed content", () => {
       "20 Tutorials/MH2100__Notes.pdf",
       "10 Learning Materials/30 Personal Notes/support-other/raw source.TEX",
       "10 Learning Materials/30 Personal Notes/raw source.TEX",
+      "40 Projects and Labs/10 Projects/30 Working/Outline/.support-other/review.md",
+      "40 Projects and Labs/20 Labs/50 Submissions/.support/results.csv",
+      "30 Assessments/10 Quizzes/.support/review.md",
     ];
     for (const path of [...valid, ...invalid]) add(target, path, "file");
     assert.deepEqual(

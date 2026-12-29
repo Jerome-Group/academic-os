@@ -21,6 +21,27 @@ function conformantInventory(): Inventory {
 }
 
 describe("auditUniversalStructure", () => {
+  it("admits an optional assessment support directory only in its ordinary form", () => {
+    for (const kind of ["file", "directory", "other", "symlink"] as const) {
+      const inventory = conformantInventory();
+      inventory.entries.push({ path: ".support", kind });
+      const result = auditUniversalStructure(inventory);
+      assert.equal(
+        result.outcome,
+        kind === "directory" ? "conformant" : "deviation",
+      );
+      if (kind !== "directory")
+        assert.ok(
+          result.findings.some(
+            (f) =>
+              f.path === ".support" &&
+              f.status === "fail" &&
+              f.ruleId === "MF-ROOT-002",
+          ),
+        );
+    }
+  });
+
   it("rejects retired instruction files and the decision directory [MF-AGENTS-002]", () => {
     for (const path of [
       "AGENTS.override.md",

@@ -13,8 +13,7 @@ import type { RecordCursor } from "./request.js";
 
 const moduleStock = {
   [moduleControlPaths.agents]: stockTeaching.router,
-  [moduleControlPaths.structureAndNaming]:
-    "344f06c5df49ff8171030402b987a80d033db0ef38c3275e7f30302d515c0fa0",
+  [moduleControlPaths.structureAndNaming]: stockTeaching.structure,
   [moduleControlPaths.teachingProcedure]: stockTeaching.procedure,
   [moduleControlPaths.teachingPreferences]: stockTeaching.preferences,
 };
@@ -92,6 +91,7 @@ export async function stockStartControls(
   const filingHeadings = research
     ? ["## Placement", "## Meeting layout", "## Names", "## LaTeX"]
     : [
+        "## Files from any chat",
         "## Naming a file",
         "## Placing a file",
         "## Moving and renaming",

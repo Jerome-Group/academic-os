@@ -27,6 +27,11 @@ try {
       "./commands/config-validate-command.js"
     );
     await runConfigValidateCommand(arguments_.slice(1), json);
+  } else if (arguments_[0] === "assessment") {
+    const { runAssessmentCommand } = await import(
+      "./commands/assessment-command.js"
+    );
+    await runAssessmentCommand(arguments_.slice(1));
   } else if (arguments_[0] === "finish") {
     const { runFinishCommand } = await import("./commands/finish-command.js");
     await runFinishCommand(arguments_, json);

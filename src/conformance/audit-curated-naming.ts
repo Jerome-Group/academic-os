@@ -1,8 +1,10 @@
 import { basename } from "node:path";
 
-import { isCuratedFileName } from "./curated-filename.js";
+import { artifactHomes } from "../contract/artifact-homes.js";
 import { textbookChaptersPath } from "../contract/textbook-chapters.js";
+import { moduleSupportDirectory } from "../contract/universal-structure.js";
 import { controlPaths, curatedRoots } from "./contract-paths.js";
+import { isCuratedFileName } from "./curated-filename.js";
 import { deterministicFailure, withDeterministicPass } from "./finding.js";
 import { isInsideRoot } from "./inventory-paths.js";
 import type { Finding, Inventory } from "./types.js";
@@ -46,6 +48,10 @@ function isExemptPath(path: string): boolean {
   return (
     isInsideRoot(path, textbookChaptersPath) ||
     isInsideRoot(path, "10 Learning Materials/30 Personal Notes/support") ||
+    ([artifactHomes.project, artifactHomes.lab].some((home) =>
+      path.startsWith(`${home}/30 Working/`),
+    ) &&
+      path.split("/").slice(0, -1).includes(moduleSupportDirectory)) ||
     path.split("/").includes("build")
   );
 }

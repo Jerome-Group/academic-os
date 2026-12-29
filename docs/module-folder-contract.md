@@ -109,8 +109,8 @@ before regenerating a page. The pages have no scripts or tracking.
 
 **MF-ROOT-002 (deterministic).** Loose academic contents at module root are errors. An unknown root
 directory requires a decision; it is neither an automatic contract failure nor a contract
-proposal. An ordinary module-root `.agents/` directory is optional tool-owned metadata for local
-skills. It is not seeded. A file, symlink or other kind at that path fails; other hidden root
+proposal. The optional module-root directories `.agents/` for local skills and `.support/`
+for recoverable supporting work are not seeded. A file, symlink or other kind at either path fails. Other hidden root
 directories remain unknown and require classification. This allowance does not apply to nested
 `.scratch`, a module-root `build/`, or arbitrary hidden directories.
 
@@ -673,6 +673,13 @@ Assessment-category academic contents are flat; filenames distinguish occurrence
 A direct `build/` subtree is compilation output and is exempt from flatness; MF-LATEX-001 still
 requires a TeX workspace beside it.
 
+Use `/assessment` for coursework help. Keep only intended outputs and essential editable
+work visible alongside the originals. Optional `.support/assessments/<case>/` at Module
+root holds numbered handoffs and reusable `files/`. Projects and labs may also keep
+support in `.support/` inside their working area. In every chat use owned private
+scratch off the Module for disposable builds, exports, screenshots, checks and logs.
+An assessment handoff is separate from study, submission, attestation and Tasks.
+
 ### Projects and Labs
 
 **MF-WORKSPACES-001 (deterministic).** Definition enables Projects or Labs. Each enabled workspace
@@ -742,7 +749,9 @@ year, as in `XX1234_Final_2023_XX4321_Questions.pdf` and `XX1234 2023 Final (XX4
 Keep original source text and exact historical identifiers in evidence. The rule exempts `.scratch`, `build`, `docs`, `70 Learning`, root controls and
 `10 Learning Materials/20 Textbook Chapters`, whose names MF-TEXTBOOK-004 fixes exactly. The dedicated
 `10 Learning Materials/30 Personal Notes/support/` tree is artifact-owned support and is exempt;
-its release pairs outside that tree remain governed.
+its release pairs outside that tree remain governed. Project and lab support files
+inside a `.support/` directory beneath `30 Working/` keep their original names.
+This exception does not extend to submissions or assessment categories.
 
 Use two digits for new sequences and keep meaningful source identifiers. Compare colliding
 files by content. Retain distinct editions with a source, year or version in the name.

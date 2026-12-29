@@ -1402,6 +1402,8 @@ test("Finish startup batches exact Module and Research context through CLI and O
     assert.equal(guide.stock, true);
     assert.equal(guide.sha256, sha256(guideText));
     assert(guide.excerpt);
+    if (request === moduleRequest)
+      assert(guide.excerpt.includes("## Files from any chat"));
     assert(
       guide.excerpt.includes(
         researchRequest === request ? "## Meeting layout" : "## Placing a file",

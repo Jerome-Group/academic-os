@@ -6,6 +6,7 @@
       "!!dist",
       "!!node_modules",
       "!!.audit",
+      "!!skills/assessment/scripts/assessment.mjs",
       "!!skills/cheatsheet/scripts/cheatsheet-tool.mjs",
       "!!skills/cheatsheet/references/manifest-example.json",
       "!!skills/learn/scripts/read-source-map.js",

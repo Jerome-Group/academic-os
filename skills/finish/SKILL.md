@@ -8,6 +8,12 @@ description: Close or resume an Academic OS Module, Research, or explicit person
 For an authorized workflow audit, go directly to the
 [private history procedure](references/history.md).
 
+For coursework help, use **Save or resume** in the installed `/assessment` skill.
+Checkpoint only that help. A repeated closeout reuses the same checkpoint.
+If the session also included actual study or Research, close those activities
+separately below. A coursework checkpoint authorizes no Task, submission,
+attestation, grade or study record.
+
 1. **Reconstruct.** Follow the latest scope. For a full wrap-up, recover every
    activity since the last verified handoff, including earlier attempts, changes
    of intent and unfinished work. Use one exact cursor per activity. Inspect

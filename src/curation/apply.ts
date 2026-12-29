@@ -36,8 +36,8 @@ import { review, sameDecision } from "./review.js";
 
 export async function ensureCopy(
   publisher: Publisher,
-  route: Route,
-  entry: Edition,
+  route: { root: string; course: { destination: string } },
+  entry: Pick<Edition, "relativePath" | "sha256" | "bytes">,
   destination: string,
   page?: string,
 ) {

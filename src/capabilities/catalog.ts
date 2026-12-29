@@ -1,4 +1,5 @@
 import { assessmentUsage } from "../commands/assessment-command.js";
+import { papersUsage } from "../commands/papers-command.js";
 import {
   retiredTaskOperationMessage,
   retiredTaskOperations,
@@ -99,6 +100,32 @@ const finishTests = [
 ];
 
 export const cliCapabilities: Capability[] = [
+  {
+    ...cli(
+      "papers",
+      [
+        "private paper index and objects",
+        "eligible Module content and provenance",
+      ],
+      [],
+      "papers file",
+      ["test/papers/papers.test.ts"],
+    ),
+    invocation:
+      "bin/academic-os papers status --config <private-config> --json",
+    prerequisites: [
+      "Node >=24",
+      buildPrerequisite,
+      "private papers directory, Python 3 for refresh, Poppler and Tesseract for issued covers",
+    ],
+    reads: [
+      "configured archive for refresh only",
+      "immutable local paper index, Module controls and final questions",
+    ],
+    usage: papersUsage,
+    result:
+      "JSON. Preview by default. Apply a verified mirror or file locally. Exit 2 on failure and 3 for unresolved filings.",
+  },
   {
     ...cli(
       "assessment",

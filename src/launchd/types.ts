@@ -3,6 +3,7 @@ export interface LaunchdCalendarIntervalSchedule {
   hour: number;
   minute: number;
   timeZone: string;
+  firstOfMonths?: readonly number[];
 }
 
 export interface LaunchdKeepAliveSchedule {

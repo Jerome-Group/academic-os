@@ -183,6 +183,52 @@ export const configurationSchema = {
       additionalProperties: false,
       title: "NtulearnConfig",
     },
+    PapersConfig: {
+      type: "object",
+      properties: {
+        root: { type: "string", format: "absolute-path" },
+        sourceRoot: { type: "string", format: "absolute-path" },
+        ssh: { $ref: "#/definitions/PaperHost" },
+      },
+      required: ["root", "sourceRoot"],
+      additionalProperties: false,
+      title: "PapersConfig",
+    },
+    PaperHost: {
+      type: "object",
+      properties: {
+        host: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9.-]{0,127}$" },
+        hostUUID: {
+          type: "string",
+          pattern:
+            "^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$",
+        },
+        sourceVolume: { type: "string", format: "absolute-path" },
+        volumeUUID: {
+          type: "string",
+          pattern:
+            "^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$",
+        },
+        mediaName: { type: "string", minLength: 1 },
+        mirrorVolume: { type: "string", format: "absolute-path" },
+        mirrorUUID: {
+          type: "string",
+          pattern:
+            "^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$",
+        },
+      },
+      required: [
+        "host",
+        "hostUUID",
+        "sourceVolume",
+        "volumeUUID",
+        "mediaName",
+        "mirrorVolume",
+        "mirrorUUID",
+      ],
+      additionalProperties: false,
+      title: "PaperHost",
+    },
     ServiceConfig: {
       type: "object",
       properties: {
@@ -205,6 +251,7 @@ export const configurationSchema = {
         stateRoot: { type: "string", format: "absolute-path" },
         calendar: { $ref: "#/definitions/CalendarConfig" },
         tasks: { $ref: "#/definitions/TasksConfig" },
+        papers: { $ref: "#/definitions/PapersConfig" },
         textbooks: { $ref: "#/definitions/TextbooksConfig" },
         semester: { type: "string", minLength: 1 },
         module: { type: "string", pattern: "^[A-Z]{2,4}[0-9]{4}[A-Z]?$" },
@@ -237,6 +284,7 @@ export const configurationSchema = {
         stateRoot: { type: "string", format: "absolute-path" },
         calendar: { $ref: "#/definitions/CalendarConfig" },
         tasks: { $ref: "#/definitions/TasksConfig" },
+        papers: { $ref: "#/definitions/PapersConfig" },
         textbooks: { $ref: "#/definitions/TextbooksConfig" },
         activeSemester: { type: "string", minLength: 1 },
         semesters: {

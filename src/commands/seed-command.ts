@@ -1,20 +1,19 @@
 import { readFile } from "node:fs/promises";
-
+import { resolveConfiguredAuditTarget } from "../cohort/index.js";
 import {
   type LoadedConfig,
-  requireLocalConfig,
   loadLocalConfig,
+  requireLocalConfig,
   resolveConfiguredResearchProject,
 } from "../config/index.js";
-import { resolveConfiguredAuditTarget } from "../cohort/index.js";
+import { loadModuleContract } from "../contract/load-module-contract.js";
+import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import {
   type LocalConfig,
   OperationalError,
   seedMountedModule,
   seedMountedResearchProject,
 } from "../mounted/index.js";
-import { loadModuleContract } from "../contract/load-module-contract.js";
-import { loadResearchProjectContract } from "../contract/load-research-project-contract.js";
 import {
   createModuleSeedPlan,
   createResearchProjectSeedPlan,
@@ -155,7 +154,7 @@ async function runModuleSeed(
     contract: await loadModuleContract(),
   };
   const plan = createModuleSeedPlan(input);
-  return await seedMountedModule(
+  const report = await seedMountedModule(
     target,
     plan,
     parsed.apply ? "apply" : "preview",
@@ -163,6 +162,35 @@ async function runModuleSeed(
       resume: parsed.resume,
     },
   );
+  if (
+    "papers" in config &&
+    config.papers &&
+    parsed.apply &&
+    report.outcome === "completed"
+  ) {
+    const { runPapers } = await import("../papers/run.js");
+    const { reason } = await import("../imports/targets.js");
+    try {
+      const result = await runPapers(config, "file", true, false, target);
+      if ("targets" in result) {
+        const filed = result.targets[0];
+        report.evidence.push(
+          result.error ??
+            filed?.error ??
+            `Local finals added ${filed?.additions.length ?? 0}, held ${filed?.held.length ?? 0}.`,
+        );
+        if (result.outcome !== "ready")
+          report.evidence.push(
+            "Inspect papers file before retrying the local finals.",
+          );
+      }
+    } catch (error) {
+      report.evidence.push(
+        `Local finals pending. Retry papers file. ${reason(error)}`,
+      );
+    }
+  }
+  return report;
 }
 
 async function runResearchProjectSeed(

@@ -443,6 +443,14 @@ questions path. Duplicate and conflicting entries are invalid. Final Study and F
 require this entry for single years and legacy underscore pairs. They also read legacy
 hyphenated ranges directly. Use the exact questions path when a title remains ambiguous.
 
+The optional [paper mirror](operator-guide.md#past-papers) files one
+independent PDF when a prior offering, the printed title and the course
+code agree. The archive path and digest stay in the v4 Curation Register.
+Its archive receipt is the SHA-256 of the retained index. A question paper
+gets a `finals` entry even before unit mapping. Leave multi-code papers,
+answers, practice material and conflicting years out of automatic filing.
+Keep both editions in the private mirror when a revision would replace work.
+
 When correcting a past-paper path, preserve numbered record bytes. In
 `70 Learning/40 Past Papers/records/file-renames.json`, set `version` to 1 and list
 `records` with the current numbered Markdown basename in `record`, its original

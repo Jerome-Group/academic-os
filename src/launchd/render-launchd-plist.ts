@@ -54,14 +54,27 @@ function renderSchedule(schedule: LaunchdSchedule): string[] {
   if (schedule.kind === "keep-alive") {
     return ["<key>KeepAlive</key>", "<true/>"];
   }
-  return [
-    "<key>StartCalendarInterval</key>",
-    "<dict>",
+  const time = [
     "<key>Hour</key>",
     `<integer>${schedule.hour}</integer>`,
     "<key>Minute</key>",
     `<integer>${schedule.minute}</integer>`,
-    "</dict>",
+  ];
+  const start = "<key>StartCalendarInterval</key>";
+  if (!schedule.firstOfMonths) return [start, "<dict>", ...time, "</dict>"];
+  return [
+    start,
+    "<array>",
+    ...schedule.firstOfMonths.flatMap((month) => [
+      "<dict>",
+      "<key>Month</key>",
+      `<integer>${month}</integer>`,
+      "<key>Day</key>",
+      "<integer>1</integer>",
+      ...time,
+      "</dict>",
+    ]),
+    "</array>",
   ];
 }
 

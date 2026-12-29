@@ -2,8 +2,8 @@ import { lstat, mkdir, open, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { sha256 } from "../checksum.js";
+import { independentFile, resolveSafeFile } from "../mounted/read-safe-file.js";
 import { OperationalError } from "../operational-error.js";
-import { resolveSafeFile, independentFile } from "../mounted/read-safe-file.js";
 
 export async function fileStamp(
   root: string,
@@ -104,7 +104,7 @@ export class MorningIndex {
 
 async function privateDirectory(
   stateRoot: string,
-  scope: "morning" | "filing",
+  scope: "morning" | "filing" | "papers",
 ) {
   for (
     let parent = stateRoot;
@@ -147,7 +147,7 @@ export async function withMorningIndex<T>(
   now: Date,
   rebuild: boolean,
   work: (index: MorningIndex, directory: string) => Promise<T>,
-  scope: "morning" | "filing" = "morning",
+  scope: "morning" | "filing" | "papers" = "morning",
 ) {
   const directory = await privateDirectory(stateRoot, scope);
   const path = join(directory, "index.sqlite");

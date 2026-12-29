@@ -20,3 +20,15 @@ bin/academic-os capabilities verify --workflow maintenance --json --log "$aos_pr
 
 A plist exercise checks arguments and environment. Check the installed job
 and its fresh result separately when the deployment changes.
+
+## Past papers
+
+Use [the paper suite](../../past-papers/SKILL.md) and the [operator
+steps](../../../../docs/operator-guide.md#past-papers). Use a private synthetic
+archive. Run the compiled job with a test configuration. Verify unique PDF
+hashes, retained editions, resume after interruption, no transfer on repeat,
+source removal and a failed refresh with the last good mirror intact.
+Disconnect the source. Create a fresh Module through `seed`, read the
+filed PDF, Source Map and Curation Register, retry and compare digests and
+modification times. Hold ambiguous covers, revisions and concurrent edits.
+Inspect the four calendar entries without loading a test job.

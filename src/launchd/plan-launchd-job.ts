@@ -32,6 +32,15 @@ export function planLaunchdJob(input: {
     );
   }
   if (description.schedule.kind === "calendar-interval") {
+    const months = description.schedule.firstOfMonths;
+    if (
+      months &&
+      (!months.length ||
+        new Set(months).size !== months.length ||
+        months.some((m) => !Number.isInteger(m) || m < 1 || m > 12))
+    ) {
+      throw new Error("Use distinct calendar months from 1 through 12.");
+    }
     assertRealTimeOfDay(target.label, description.schedule);
     assertPinnedTimeZone(
       target.label,

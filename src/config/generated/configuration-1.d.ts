@@ -8,6 +8,7 @@ export interface LocalConfig {
   stateRoot: string;
   calendar?: CalendarConfig;
   tasks?: TasksConfig;
+  papers?: PapersConfig;
   textbooks?: TextbooksConfig;
   semester: string;
   module: string;
@@ -29,6 +30,20 @@ export interface CredentialsConfig {
 export interface TasksConfig {
   credentials: CredentialsConfig;
 }
+export interface PapersConfig {
+  root: string;
+  sourceRoot: string;
+  ssh?: PaperHost;
+}
+export interface PaperHost {
+  host: string;
+  hostUUID: string;
+  sourceVolume: string;
+  volumeUUID: string;
+  mediaName: string;
+  mirrorVolume: string;
+  mirrorUUID: string;
+}
 export interface TextbooksConfig {
   shelfRoot: string;
 }
@@ -38,6 +53,7 @@ export interface AcademicConfig {
   stateRoot: string;
   calendar?: CalendarConfig;
   tasks?: TasksConfig;
+  papers?: PapersConfig;
   textbooks?: TextbooksConfig;
   activeSemester: string;
   semesters: {

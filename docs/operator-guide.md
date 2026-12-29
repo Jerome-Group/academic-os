@@ -414,6 +414,51 @@ any retained private compiler directory for exact-path inspection.
 The Owner resolves duplicates, invalid names or changes to existing entries.
 [Textbook library contract](module-folder-contract.md#the-textbook-library)
 
+## Past papers
+
+Use a dedicated, empty 0700 directory on the verified external disk,
+outside Drive, Git, state and conversation history. In a local or cohort
+config set `papers.root` to that absolute directory and `papers.sourceRoot`
+to the absolute archive directory. A local source uses the same inventory
+reader as a remote one. For a remote APFS archive configure `papers.ssh`
+with an existing SSH alias in `host`, the host's boot `hostUUID`, the
+mount `sourceVolume`, its `volumeUUID`, the external physical disk
+`mediaName` and the receiving `mirrorVolume` and `mirrorUUID`. Read those
+values with `diskutil info`. Verify the host key before unattended use.
+Use Python 3 on the source and Homebrew Poppler and Tesseract on the Mac
+filing the papers.
+
+```sh
+academic-os papers refresh --config "$config" --json
+academic-os papers refresh --config "$config" --apply --mirror-only --json
+academic-os papers status --config "$config" --json
+academic-os papers file --config "$config" --json
+academic-os papers file --config "$config" --apply --json
+node scripts/install-papers-launchd.mjs --config "$config" --storage-policy "$policy" --dry-run
+```
+
+Check the source count and compare every index row to its source and
+`objects/<sha256>.pdf` before the first filing. The type in the index
+describes the archive label. Filing also checks the issued first page,
+using OCR when needed. Scope is one configured Module or the active
+cohort. A successful Module seed checks only that target, locally.
+Check the seed evidence for any deferred papers.
+
+Omit `--dry-run` to install the job. It runs on the first day of March,
+June, September and December at 10:15 Singapore time. To refresh on
+demand, use `papers refresh --apply` with the same config. Both paths file
+eligible papers. `papers file` works offline. A failed refresh leaves the
+last verified index in place. Reconnect the archive and repeat to reuse
+completed objects. Restore missing source paths before retrying. Exit 2
+reports failure and exit 3 flags a filing decision or a target error.
+
+Use `node scripts/install-papers-launchd.mjs --remove` to unload the job.
+Remove the optional config block to stop seed integration. Keep the
+numbered indexes, PDF objects and private `filing/papers-*.recovery.json`
+receipts. For interrupted filing, compare the Module records with the
+journal, preserve any edits and retry `papers file --apply`. Never reset a
+register to erase a published edition.
+
 ## Morning routine
 
 ```sh

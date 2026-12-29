@@ -820,6 +820,46 @@
         ]
       }
     },
+    "past-papers": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/past-papers/SKILL.md",
+        "bindings": ".agents/skills/past-papers/coverage.json",
+        "model": ".agents/skills/past-papers/Papers.tla",
+        "config": ".agents/skills/past-papers/normal.cfg",
+        "chart": ".agents/skills/past-papers/chart.mmd",
+        "controls": [
+          ".agents/skills/past-papers/early.cfg",
+          ".agents/skills/past-papers/lose.cfg",
+          ".agents/skills/past-papers/alias.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/past-papers/early.cfg": "VerifiedBeforePublication",
+          ".agents/skills/past-papers/lose.cfg": "PriorEditionRetained",
+          ".agents/skills/past-papers/alias.cfg": "BoundToCover"
+        }
+      },
+      "protected_runtime": {
+        "test/papers/papers.test.ts": [
+          "mirrors unique bytes once and keeps previous indexes through loss and revision",
+          "resumes a stopped copy without exposing a partial index or retransferring verified bytes",
+          "seeds a Module offline, verifies final bytes and provenance and does not rewrite accepted work",
+          "keeps aliases, answers, other courses and misleading or practice covers outside finals",
+          "rejects a practice declaration below the heading on offline seed and accepts ordinary question text",
+          "rejects source links, linked copies, redirected shelves and edits to the published index",
+          "pins quarterly Singapore times and refreshes through the installed runner",
+          "reconciles an interrupted register exchange and preserves a newer Module edit"
+        ]
+      }
+    },
     "pinned-refresh": {
       "journey": ".agents/skills/verify/features/folder-lifecycle.md",
       "behavior": [

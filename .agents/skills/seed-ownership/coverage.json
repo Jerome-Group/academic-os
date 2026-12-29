@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "src/commands/seed-command.ts": "7806dd9a270e1dad269b4381fcc36e8aa4854155bf7705e78295537633c5e211",
+    "src/commands/seed-command.ts": "8614b19738ff826435e34b065a68eb065689a1cf6be5ccd821ee9979b43d573d",
     "src/contract/seed-source-template-path.ts": "7ee1ff4b6cfecd4fb3465f1288cb66f9ea1b68facb5e534ccb7f411bb3bac0b5",
     "src/journal-mutation-owner.ts": "58e1fbbbb78e2dadb24f73f9fb11f3a7877e4a248567a9af8472e27daaa168f3",
     "src/mounted/ensure-materialized.ts": "058b09d63df414376afa2b3bb7bc6a0917b70c94b40b5adb2509304c275a8e48",

@@ -319,6 +319,23 @@ Leave `ntulearn.schedulePath` absent for local morning maintenance only.
 A deliberate future opt-in requires a producer schedule, an enabled site
 and an active academic target. Filing never creates or completes Tasks.
 
+## Find past finals
+
+With a [private paper mirror](docs/operator-guide.md#past-papers),
+`seed --apply` checks the local index for the new Module. Review matches
+without contacting the archive host.
+
+```sh
+bin/academic-os papers status --config "$config" --json
+bin/academic-os papers file --config "$config" --json
+bin/academic-os papers file --config "$config" --apply --json
+```
+
+Each accepted paper gets a flat PDF, a full academic year and semester
+in the Source Map and a Curation Register entry. The quarterly refresh
+reuses verified bytes and retains previous editions. Uncertain covers,
+aliases, conflicting revisions and personal edits remain available for review.
+
 ## Study and close out
 
 Use [`/learn`](skills/learn/) with an absolute path to select a personal teaching folder,

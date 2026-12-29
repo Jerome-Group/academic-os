@@ -1,0 +1,27 @@
+---
+title: "Paper mirror and Module filing"
+---
+stateDiagram-v2
+  s0: Local mirror
+  s1: Compare inventories
+  s2: Recheck source and copies
+  s3: Verified object available
+  s4: Hold or already filed
+  s5: Printed cover agrees
+  s6: Write PDF and records
+  s7: Reconcile journal
+  [*] --> s0
+  s0 --> s1: refresh
+  s1 --> s0: keep last edition
+  s1 --> s2: receive missing bytes
+  s2 --> s0: keep last edition or publish complete index
+  s0 --> s3: refresh
+  s0 --> s4: read locally
+  s0 --> s5: read locally
+  s3 --> s2: verify again
+  s3 --> s0: keep last edition
+  s4 --> s0: preserve existing work
+  s5 --> s6: record intent
+  s6 --> s0: verify once
+  s6 --> s7: interruption
+  s7 --> s0: verify once

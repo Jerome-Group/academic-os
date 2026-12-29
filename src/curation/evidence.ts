@@ -19,7 +19,12 @@ async function tool(binary: string, args: string[]) {
   ).stdout;
 }
 
-export async function excerpt(path: string, directory: string, layout = false) {
+export async function excerpt(
+  path: string,
+  directory: string,
+  layout: boolean | "exam-cover" = false,
+) {
+  const examCover = layout === "exam-cover";
   const ext = extname(path).toLowerCase();
   if ([".docx", ".pptx", ".xlsx"].includes(ext)) {
     const pattern = {
@@ -60,6 +65,7 @@ export async function excerpt(path: string, directory: string, layout = false) {
       "-",
     ]).catch(() => "");
     if (
+      (examCover && !/\bexamination\b/iu.test(body)) ||
       (body.match(/[a-zA-Z]{3,}/gu) ?? []).length < 5 ||
       (body.match(/\P{ASCII}/gu)?.length ?? 0) > body.length / 3
     ) {
@@ -69,7 +75,7 @@ export async function excerpt(path: string, directory: string, layout = false) {
         await tool("/opt/homebrew/bin/pdftoppm", [
           "-singlefile",
           "-scale-to",
-          "1640",
+          examCover ? "2100" : "1640",
           "-png",
           path,
           page,
@@ -77,6 +83,7 @@ export async function excerpt(path: string, directory: string, layout = false) {
         body = await tool("/opt/homebrew/bin/tesseract", [
           `${page}.png`,
           "stdout",
+          ...(examCover ? ["-l", "eng", "--psm", "6"] : []),
         ]);
       } finally {
         await rm(tmp, { recursive: true, force: true });

@@ -34,7 +34,7 @@ import {
   type Publisher,
   replaceText,
   requireNoPendingExchange,
-  stageExclusive,
+  saveNew,
   withPublisher,
 } from "./publication.js";
 import { studyMap } from "./relationships.js";
@@ -52,20 +52,6 @@ const recovery = z.strictObject({
   digest: z.string(),
 });
 const max = 32 * 1024 * 1024;
-async function saveNew(publish: Publisher, path: string, body: string) {
-  if (!(await optionalLstat(path)))
-    await stageExclusive(
-      publish,
-      path,
-      (h) => h.writeFile(body),
-      async (staged) => {
-        if ((await readNoFollow(staged, max)) !== body)
-          throw new Error("Incomplete registration evidence.");
-      },
-    );
-  if ((await readNoFollow(path, max)) !== body)
-    throw new Error("Registration evidence differs.");
-}
 async function catalog(
   b: LectureBinding,
   resolve: () => Promise<string>,

@@ -181,3 +181,18 @@ export async function replaceText(
     current === before ? original : undefined,
   );
 }
+
+export async function saveNew(publish: Publisher, path: string, body: string) {
+  if (!(await optionalLstat(path)))
+    await stageExclusive(
+      publish,
+      path,
+      (h) => h.writeFile(body),
+      async (staged) => {
+        if ((await readNoFollow(staged, 32 * 1024 * 1024)) !== body)
+          throw new Error("Incomplete registration evidence.");
+      },
+    );
+  if ((await readNoFollow(path, 32 * 1024 * 1024)) !== body)
+    throw new Error("Registration evidence differs.");
+}

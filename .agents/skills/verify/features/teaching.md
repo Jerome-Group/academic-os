@@ -4,6 +4,23 @@ Use `learning materials --config "$config"` or `learning exercise --root <module
 for read-only source selection. Look up the cheatsheet CLI in the capability index.
 The Owner invokes the `learn` and `cheatsheet` routers.
 
+## Coursework
+
+Use `bin/academic-os assessment inspect <fixture-root> [case]` and
+`node --test dist/test/skills/assessment.test.js` after building.
+Check [the skill](../../../../skills/assessment/SKILL.md) against
+`npm run learn-runtime:check`. Review files before and after. Exercise
+plan, refusal after an edit, exact save, reopen, continuation and retry
+through both the CLI and a separately copied helper. Require one hidden
+receipt per change, no additional visible work and unchanged Task bytes.
+Check conflicting histories and the [bounded model](../../assessment-work/SKILL.md).
+
+In fresh private, synthetic Modules try a plain team proposal revision, a
+read-only quiz explanation and a resumed homework hint. Inspect actual replies,
+issued constraints, file hashes and handoff contents. Keep prior work and
+essential editable files visible. Check for leaked solutions, temporary files,
+submission, attestation and study claims. Grade the captured chats independently.
+
 ## Drive
 
 Check [folder conformance](../../folder-conformance/SKILL.md) for structural or rule changes.

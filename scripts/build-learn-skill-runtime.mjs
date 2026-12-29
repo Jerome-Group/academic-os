@@ -6,6 +6,11 @@ import { stockTeaching } from "../src/contract/stock-teaching.ts";
 
 const target = "skills/learn/scripts/read-source-map.js";
 const macos = resolve("src/learn/macos.mjs");
+const router = await readFile("seed-templates/AGENTS.template.md");
+if (createHash("sha256").update(router).digest("hex") !== stockTeaching.router)
+  throw new Error(
+    "Review the current Module router for Learn and Finish, then update src/contract/stock-teaching.ts.",
+  );
 const procedure = await readFile(
   "seed-templates/docs/20 Teaching Procedure.template.md",
   "utf8",
@@ -35,6 +40,7 @@ const stockControlsCoveredByChatRules = {
     codeAt: 2,
     hashes: [
       stockTeaching.router,
+      "c9eec991e0732feb6a70ed7ed4594a33941efe626362a1fb768a38404208f2d6",
       "83d586cda8db90e1bdc0ec63bdb9d0b502c48ef06cdc42fcbc5799ed51bb3f0f",
     ],
   },

@@ -80,6 +80,14 @@ Replaying an exact Task plan with witnessed native timing checks the full Task
 register against the same live list used to verify the witness. Reconcile a
 stale register and retry the original operation to confirm both results.
 
+Use [`/assessment`](skills/assessment/) or ask in a Module chat for assignment,
+project, lab, presentation, quiz, test, Cengage or exam help. Ask for a hint,
+check, full solution, draft or revision. Issued rules apply. Keep NTULearn read-only.
+Requested files and essential editable work stay visible. Use `/finish` to save a
+coursework handoff under `.support/assessments/` without recording study, submitting
+or changing a Task. Reopen the case with the same skill or
+`academic-os assessment inspect <absolute-module-root> [case]`.
+
 Use the installed [`/learn`](skills/learn/) skill with the activity to explain or practise.
 It uses the current Module when the folder is clear. Give a Module code or absolute path
 to select a different folder. For a continuation, its Teaching Procedure resolves the next

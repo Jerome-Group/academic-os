@@ -61,7 +61,8 @@ MODULE_CODE/
 | `40 Projects and Labs/` | Enabled workspaces. |
 | `70 Learning/` | Each area keeps `records/` beside its unit, tutorial, topic or paper folders. See Activity targets in `docs/20 Teaching Procedure.md`. |
 | `90 Resources/` | Other references. Use `00 Unclassified/` when no category applies. |
-| `.scratch/` | Disposable files, builds and runtime dependencies. |
+| `.scratch/` | Existing disposable workspaces and runtime dependencies. |
+| `.support/` | Optional recoverable support and assessment handoffs. |
 | `Media Gallery/` | Weekly UTF-8 transcripts. Linked videos stay in this Mac's private collection. |
 | `docs/` | Shared procedures. |
 
@@ -85,6 +86,16 @@ classifying material.
 
 A category the Definition has not enabled does not exist in this module. Enabling one is an Owner
 decision, recorded in the Definition with its evidence.
+
+## Files from any chat
+
+Keep requested deliverables and essential editable sources visible. Preserve
+originals, attempts and unknown files. Keep assessment categories flat.
+Use `.support/assessments/<case>/files/` at Module root for reusable material.
+For project or lab support you can also keep original names in `.support/`
+inside `30 Working/`.
+Use owned private scratch outside the Module for disposable builds, exports,
+screenshots, checks and tool logs. Inspect the final visible files.
 
 ## Naming a file
 

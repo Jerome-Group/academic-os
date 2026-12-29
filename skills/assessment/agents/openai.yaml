@@ -1,0 +1,4 @@
+interface:
+  display_name: "Assessment"
+  short_description: "Help with coursework and resume saved work"
+  default_prompt: "Use $assessment to help me with this coursework."

@@ -54,6 +54,8 @@ note for a late edition and verify both links.
 For usage audits, [check study history](native-evaluation.md#review-learning-history) first.
 Use the [native evaluation](native-evaluation.md) for blinded
 Module and Research teaching trials and the split-effort Finish replay.
+For coursework, verify [assessment help and reopening](features/teaching.md#coursework)
+and the [assessment model and controls](../assessment-work/SKILL.md).
 Use `actions[].tests` in the capability index to find mapped assertions.
 Use the mapped CLI, service, or shipped runtime entry point. Use `npm run check` once for broad integration.
 For Finish, run the [CLI and Operations replay](features/services.md#finish)

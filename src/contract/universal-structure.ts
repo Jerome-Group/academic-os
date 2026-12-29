@@ -3,6 +3,7 @@ import { artifactHomes } from "./artifact-homes.js";
 import { galleryStructure } from "./media-gallery.js";
 
 export const moduleAgentMetadataDirectory = ".agents";
+export const moduleSupportDirectory = ".support";
 
 export const universalStructurePaths = [
   ["00 Module Admin", "directory"],

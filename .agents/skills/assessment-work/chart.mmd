@@ -1,0 +1,18 @@
+---
+title: "Coursework handoff"
+---
+stateDiagram-v2
+  s0: Inspect the case
+  s1: Review exact work and files
+  s2: File or parent changed
+  s3: Verify the new revision
+  s4: Resolve a conflict
+  s5: Reopen saved work
+  [*] --> s0
+  s0 --> s1: plan
+  s1 --> s2: another revision arrived or file edited
+  s1 --> s3: commit once
+  s2 --> s4: refuse stale input
+  s3 --> s5: read back
+  s4 --> s0: reinspect
+  s5 --> s0: reuse checkpoint

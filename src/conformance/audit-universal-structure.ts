@@ -1,6 +1,7 @@
 import { retiredInstructions } from "../contract/instruction-paths.js";
 import {
   moduleAgentMetadataDirectory,
+  moduleSupportDirectory,
   universalStructurePaths,
 } from "../contract/universal-structure.js";
 import { controlFinding } from "./control-finding.js";
@@ -68,7 +69,8 @@ export function auditUniversalStructure(
         !expectedRootPaths.has(entry.path) &&
         entry.path !== "build" &&
         !(
-          entry.path === moduleAgentMetadataDirectory &&
+          (entry.path === moduleAgentMetadataDirectory ||
+            entry.path === moduleSupportDirectory) &&
           entry.kind === "directory"
         ),
     )
@@ -93,15 +95,19 @@ function unexpectedRootFinding({
   path,
   kind,
 }: Inventory["entries"][number]): Finding | undefined {
-  if (path === moduleAgentMetadataDirectory) {
+  if (
+    path === moduleAgentMetadataDirectory ||
+    path === moduleSupportDirectory
+  ) {
     return {
       ruleId: "MF-ROOT-002",
       enforcement: enforcementForRule("MF-ROOT-002"),
       status: "fail",
       severity: "error",
       path,
-      evidence: `Optional module-root .agents must be a directory; inventory found ${kind}.`,
-      explanation: "Tool-owned local skills require an ordinary directory.",
+      evidence: `Optional module-root ${path} must be a directory; inventory found ${kind}.`,
+      explanation:
+        "Local skills and supporting work require ordinary directories.",
       applicability: "Optional tool metadata applies at module root only.",
     };
   }

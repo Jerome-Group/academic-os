@@ -1,6 +1,6 @@
 # Configured Finish
 
-Use Academic OS `academic_finish` with `{request_json: JSON.stringify(request)}`. On the Mini, save each request and full result in private files:
+Use Academic OS `academic_finish` with `{request_json: JSON.stringify(request)}`. For the configured CLI, save each request and full result in private files.
 
 ```sh
 academic-os finish --config "$config" --request "$request" --json > "$report"
@@ -11,7 +11,7 @@ Read MCP JSON text even on `isError` and CLI JSON even on exit 2. Check `outcome
 - Use **inspect → commit → readback** for the ordinary closeout below.
 - A matching pending receipt or uncertain prior send requires [recovery](recovery.md) before any dependent write.
 - Schedule accepted next work using [planning and placement](planning.md).
-- Any Task clock effect requires [native Task timing](native-task-clock.md) on the authorized Mac mini, including completed Tasks. A pending clock does not prevent independent academic work.
+- Any Task clock effect requires [native Task timing](native-task-clock.md), including completed Tasks. A pending clock does not prevent independent academic work.
 
 ## Inspect
 

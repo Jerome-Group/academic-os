@@ -37,7 +37,9 @@ Research. Use the ordinary create/change/complete arguments against the selected
 exact Task ID where applicable. Read back the provider ID and register freshness.
 
 For initial scheduling, rescheduling, duration changes and actual-time matching during
-`/finish`, use computer use in signed-in Chrome on the authorized Mac mini. Open the
+`/finish`, control signed-in Chrome through computer use where the task began. The
+Operations host can stay remote. Use the Mac mini only if the originating editor
+is unavailable. Keep the same configured journal and receipt. Open the
 Google Calendar Task editor for the intended account and list. Save, reopen the same
 Task and verify both start and end, including on completed Tasks. Preserve manual edits,
 completion and evidence of separate work intervals. Leave timing pending if sign-in,

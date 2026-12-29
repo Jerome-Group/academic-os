@@ -12,6 +12,9 @@ import { OperationalError } from "../operational-error.js";
 import { parseTransportJson } from "../operations/parse-transport-json.js";
 import type { TaskOperation } from "./types.js";
 
+export const nativeTaskEditor =
+  "Use signed-in Chrome on the originating machine first via computer use. Try the Mac mini only if that editor is unavailable. After an uncertain save, reread the same Task before another edit.";
+
 const taskTimingSchema = z.strictObject({
   kind: activityKindSchema.optional(),
   workload: workloadSchema.optional(),

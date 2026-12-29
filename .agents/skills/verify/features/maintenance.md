@@ -21,6 +21,19 @@ bin/academic-os capabilities verify --workflow maintenance --json --log "$aos_pr
 A plist exercise checks arguments and environment. Check the installed job
 and its fresh result separately when the deployment changes.
 
+## Local dashboard
+
+Use [the dashboard suite](../../local-dashboard/SKILL.md) and its
+[operator steps](../../../../docs/operator-guide.md#local-dashboard).
+Start `bin/academic-os dashboard serve --config "$config" --port 0` on
+an isolated academic configuration. Check the printed URL and compare
+the page to `bin/academic-os dashboard status --config "$config" --json`.
+Use the course filter and expand one site. A locked lecture and a
+successful tutorial must stay distinct. Remove one producer receipt and
+reload. The other channels must remain visible. Restore it, refresh and
+verify recovery. Check that no input changed and that the view contains
+no source content, raw errors, paths, hidden courses or account IDs.
+
 ## Past papers
 
 Use [the paper suite](../../past-papers/SKILL.md) and the [operator

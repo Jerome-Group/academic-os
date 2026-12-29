@@ -414,6 +414,49 @@ any retained private compiler directory for exact-path inspection.
 The Owner resolves duplicates, invalid names or changes to existing entries.
 [Textbook library contract](module-folder-contract.md#the-textbook-library)
 
+## Local dashboard
+
+Use an academic configuration. Run `academic-os dashboard serve --config "$config"`
+and open [the dashboard](http://127.0.0.1:4767/). Use `--port 0` for an
+available temporary port. The command prints the URL. Stop it with Ctrl-C.
+For another computer, forward the same port over your existing SSH connection
+with `ssh -N -L 127.0.0.1:4767:127.0.0.1:4767 <host>`. Open the numeric
+loopback URL on that computer. Keep this view on a trusted single-user host.
+Anyone with access to its loopback port can see the displayed course labels.
+
+To run at login on macOS, stop any foreground copy. Preview and inspect
+the job. Use the same storage policy as the other jobs on an external host.
+Remove just this job to undo the install.
+
+```sh
+node scripts/install-dashboard-launchd.mjs --config "$config" --storage-policy "$policy" --dry-run
+node scripts/install-dashboard-launchd.mjs --config "$config" --storage-policy "$policy"
+node scripts/install-dashboard-launchd.mjs --remove
+```
+
+Refresh reads local records again. It cannot start a pull, contact a
+provider, file content or change a Task. The same fields are available
+at `/status.json` and through `academic-os dashboard status --config "$config" --json`.
+Check the observation times before acting. All displayed times are in Singapore.
+
+- The active roster uses scheduled IDs and bindings. The reader matches
+  the producer's v1 daily and weekly summaries to their respective attempts,
+  site identities and destinations. It follows the 05:00 daily and Saturday
+  20:00 weekly windows. Empty or locked sites are waiting. Sign-in and lost
+  access require action. An unknown result calls for a receipt check.
+- The 06:00 launcher and the filing report are separate. A launcher failure
+  can leave the previous filing report readable. After 07:00 a missing
+  run with an older receipt is overdue. Processed counts sites, including
+  those with no new files. Open a row for the last known success where
+  recorded. Missing history stays blank or shows no record.
+- Tasks, Calendar and registration become overdue after one hour. Lecture
+  checks match the registered source digest. An unmatched source can be
+  waiting for a recording. The quarterly mirror and Module filing have
+  separate receipts.
+- Usage counts measured input plus output for the Singapore week starting
+  Monday. Reservations stay separate. Note calls are included under media.
+  Missing ledgers have no measured total.
+
 ## Past papers
 
 Use a dedicated, empty 0700 directory on the verified external disk,

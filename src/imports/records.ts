@@ -229,7 +229,12 @@ export const manifestRecord = z
 
 const day = 86_400_000,
   grace = 30 * 60_000;
-export function sameCourses(run: Schedule, courses: Course[]) {
+export function sameCourses(
+  run: {
+    sites: { siteId: string; destinationSha256: string; status: string }[];
+  },
+  courses: Course[],
+) {
   const rows = new Map(run.sites.map((s) => [s.siteId, s]));
   return (
     courses.length === rows.size &&

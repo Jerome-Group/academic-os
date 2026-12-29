@@ -1,4 +1,5 @@
 import { assessmentUsage } from "../commands/assessment-command.js";
+import { dashboardUsage } from "../commands/dashboard-command.js";
 import { papersUsage } from "../commands/papers-command.js";
 import {
   retiredTaskOperationMessage,
@@ -100,6 +101,23 @@ const finishTests = [
 ];
 
 export const cliCapabilities: Capability[] = [
+  {
+    ...cli(
+      "dashboard",
+      [],
+      ["academic configuration with active targets"],
+      null,
+      ["test/dashboard/dashboard.test.ts"],
+    ),
+    invocation:
+      "bin/academic-os dashboard status --config <private-config> --json",
+    reads: [
+      "Local status receipts, approved course identities and weekly usage",
+    ],
+    usage: dashboardUsage,
+    result:
+      "Redacted status as JSON or a read-only loopback server. Unknown evidence remains visible.",
+  },
   {
     ...cli(
       "papers",

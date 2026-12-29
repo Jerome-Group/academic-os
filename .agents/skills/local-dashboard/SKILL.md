@@ -1,0 +1,29 @@
+---
+name: local-dashboard
+description: Verify local dashboard freshness, private fields, service failures and isolated recovery.
+---
+
+# Local dashboard
+
+Follow [maintenance](../verify/features/maintenance.md#local-dashboard).
+Use the compiled CLI and an isolated configuration. Check the [bindings](coverage.json)
+and compare the [chart](chart.mmd) to the local read, mismatch, attention and refresh cases.
+
+```sh
+node --test dist/test/dashboard/dashboard.test.js
+bin/academic-os repo-models --subsystem local-dashboard --output "$aos_proof/dashboard-model"
+```
+
+[Dashboard](Dashboard.tla) pairs five possible observations in each of two
+channels with a launcher error flag and three filing relationships. The normal configuration must pass.
+Require exit 12 from each control. Stale acceptance violates `DailyEvidence`,
+channel substitution violates `IndependentVideo`, a hidden timeout violates
+`LauncherFailureVisible`, private output violates `PublicFieldsOnly`, a
+mutation violates `ReadOnly` and accepting a different completed attempt
+violates `ExactFiling`. The model abstracts time windows and file
+validation into observations. Check those and the HTTP listener in the
+compiled tests.
+
+In an isolated copy of the build, remove just the attempt ID comparison
+in the campus reader. The crossed-attempt test must reject a displayed
+success. Restore the compiled file and rerun it.

@@ -1,0 +1,26 @@
+---
+title: "Read-only semester status"
+---
+stateDiagram-v2
+  s0: Read local receipts
+  s1: Match roster and attempts
+  s2: Review conflicting attempts
+  s3: Show action
+  s4: Await next filing
+  s5: Show unknown as action
+  s6: Await material
+  s7: Show current
+  [*] --> s0
+  s0 --> s1: inspect separately
+  s1 --> s2: redact and display
+  s1 --> s3: redact and display
+  s1 --> s4: redact and display
+  s1 --> s5: redact and display
+  s1 --> s6: redact and display
+  s1 --> s7: redact and display
+  s2 --> s0: refresh
+  s3 --> s0: refresh
+  s4 --> s0: refresh
+  s5 --> s0: refresh
+  s6 --> s0: refresh
+  s7 --> s0: refresh

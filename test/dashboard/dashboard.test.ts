@@ -1,0 +1,676 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { it, type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { sha256 } from "../../src/checksum.js";
+import { monday } from "../../src/curation/reader.js";
+import { page } from "../../src/dashboard/page.js";
+import { serve } from "../../src/dashboard/server.js";
+import { snapshot } from "../../src/dashboard/snapshot.js";
+import { nextRefresh } from "../../src/papers/run.js";
+import { runCli } from "../support/run-cli.js";
+
+const now = new Date("2026-12-11T23:00:00.000Z");
+const at = "2026-12-11T22:50:00.000Z";
+const startedAt = "2026-12-11T21:00:00.000Z";
+const attemptId = "49e71751-785b-4372-a29d-327fb6989486";
+const other = "49e71751-785b-4372-a29d-327fb6989487";
+const secret = "private-content-cannot-appear";
+const save = (file: string, value: unknown) =>
+  writeFile(file, JSON.stringify(value));
+const target = "Y1S1/AB1234";
+const good = { lastAttempt: at, lastSuccess: at, exitCode: 0 };
+const state = {
+  schemaVersion: 1,
+  services: { tasks: good, calendar: good },
+  registration: good,
+};
+async function fixture(t: TestContext) {
+  const base = await realpath(await mkdtemp(join(tmpdir(), "dashboard-")));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const root = join(base, "state"),
+    producer = join(base, "producer"),
+    libraryRoot = join(base, secret);
+  const file = join(base, "config.json"),
+    daily = join(producer, "latest.json"),
+    status = join(producer, "daily-status.json"),
+    weekly = join(producer, "weekly", "latest.json"),
+    weekStatus = join(producer, "weekly", "status.json"),
+    health = join(root, "state-refresh", "status.json"),
+    morning = join(root, "morning", "latest.json"),
+    coursesPath = join(base, "courses.json");
+  for (const path of [
+    join(producer, "weekly"),
+    join(producer, "media-usage"),
+    ...["morning", "filing", "state-refresh", "papers"].map((f) =>
+      join(root, f),
+    ),
+  ])
+    await mkdir(path, { recursive: true });
+  const config = {
+    stateRoot: root,
+    driveMount: join(base, "Drive"),
+    activeSemester: "Y1S1",
+    semesters: {
+      Y1S1: { status: "active", root: "Modules/Y1S1", modules: ["AB1234"] },
+    },
+    ntulearn: {
+      coursesPath,
+      libraryRoot,
+      schedulePath: daily,
+      weeklySchedulePath: weekly,
+      scheduledCourseIds: ["one", "two"],
+      bindings: {
+        one: { module: target, role: "lec" },
+        two: { module: target, role: "tut" },
+        archived: { module: "Y1S2/ZZ9876", role: "lec" },
+      },
+    },
+  };
+  const courses = ["one", "two", "archived"].map((id, i) => ({
+    key: `${secret}-${id}`,
+    courseId: id,
+    module: i === 2 ? "Y1S2/ZZ9876" : target,
+    enabled: i !== 2,
+    destination: join(libraryRoot, id),
+    visualLessons: i === 0,
+  }));
+  await save(coursesPath, { libraryRoot, courses });
+  await mkdir(join(root, "morning-launcher"));
+  await save(join(root, "morning-launcher", `${sha256(file)}.json`), {
+    schemaVersion: 1,
+    exitCode: 2,
+    status: "waiting",
+    lastAttempt: at,
+    lastCompletedAt: startedAt,
+  });
+  await save(file, config);
+  const identity = courses.map((c) => ({
+    siteId: sha256(c.courseId),
+    destinationSha256: sha256(c.destination),
+  }));
+  const [lec, tut, extra] = identity;
+  const common = {
+    schemaVersion: 1,
+    producer: "ntulearn",
+    attemptId,
+    startedAt,
+    finishedAt: at,
+    status: "partial",
+  };
+  const run = {
+    ...common,
+    schemaVersion: 2,
+    sites: [
+      { ...lec, status: "partial" },
+      { ...tut, status: "complete" },
+      { ...extra, status: "excluded" },
+    ],
+  };
+  const video = {
+    ...common,
+    kind: "weekly",
+    status: "complete",
+    attemptId: other,
+    sites: [
+      {
+        ...lec,
+        status: "complete",
+        access: "open",
+        recordingsSha256: sha256("one"),
+      },
+      { ...tut, status: "disabled", access: null, recordingsSha256: null },
+      { ...extra, status: "excluded", access: null, recordingsSha256: null },
+    ],
+  };
+  const blank = { lastSuccessfulAt: null, ready: null, unresolved: null };
+  const ordinary = {
+    ...common,
+    kind: "daily",
+    sites: [
+      { ...lec, ...blank, status: "partial", access: "empty" },
+      {
+        ...tut,
+        ...blank,
+        status: "complete",
+        access: "open",
+        lastSuccessfulAt: at,
+      },
+    ],
+  };
+  const lessons = {
+    ...video,
+    sites: [
+      {
+        ...lec,
+        ...blank,
+        status: "complete",
+        access: "open",
+        lastSuccessfulAt: at,
+        ready: 2,
+        unresolved: 0,
+      },
+      { ...tut, ...blank, status: "disabled", access: null },
+    ],
+  };
+  const keys = courses.map((c) => c.key);
+  const report = {
+    observedAt: at,
+    covered: 1,
+    gaps: [secret],
+    filing: {
+      schemaVersion: 1,
+      processed: [keys[1]],
+      pending: [keys[0]],
+      failed: [],
+      readerCalls: 0,
+      placed: 0,
+      lessons: 1,
+      profiles: [],
+      gaps: 1,
+    },
+    imports: {
+      schemaVersion: 2,
+      attemptId,
+      weekly: { attemptId: other },
+      sites: identity.map((s, i) => ({
+        ...s,
+        target,
+        key: keys[i],
+        status: ["partial", "current", "excluded"][i],
+        access: i ? "open" : "empty",
+        error: secret,
+      })),
+    },
+  };
+  for (const [name, value] of [
+    [health, state],
+    [daily, run],
+    [weekly, video],
+    [status, ordinary],
+    [weekStatus, lessons],
+    [morning, report],
+  ] as const)
+    await save(name, value);
+  return {
+    base,
+    file,
+    root,
+    config,
+    producer,
+    health,
+    daily,
+    status,
+    weekly,
+    weekStatus,
+    run,
+    ordinary,
+    lessons,
+    video,
+    report,
+    morning,
+    view: (date = now) => snapshot(file, date),
+  };
+}
+it("keeps an empty lecture, filed tutorial and weekly progress distinct without the library", async (t) => {
+  const f = await fixture(t);
+  const d = await f.view();
+  assert.equal(d.targetCount, 1);
+  assert.deepEqual(
+    d.routes.map((r) => [
+      r.role,
+      r.material.state,
+      r.filing.state,
+      r.videos.state,
+    ]),
+    [
+      ["Lecture", "empty", "pending", "complete"],
+      ["Tutorial", "complete", "processed", "disabled"],
+    ],
+  );
+  assert.equal(d.morning?.lessons, 1);
+  assert.match(d.routes[0]?.videos.detail ?? "", /2 ready/u);
+  assert.match(page(d), /No action needed/u);
+  assert.deepEqual(
+    d.spend.map((v) => v.status),
+    ["absent", "absent"],
+  );
+  const r = await runCli("dashboard", "status", "--config", f.file, "--json");
+  assert.equal(r.exitCode, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).routes.length, 2);
+  assert.doesNotMatch(
+    r.stdout + page(d),
+    /ZZ9876|private-content|siteId|destinationSha256|attemptId|[a-f0-9]{64}/u,
+  );
+  assert.equal(
+    (await runCli("dashboard", "status", "--config", f.file, "--apply"))
+      .exitCode,
+    2,
+  );
+});
+it("separates lock and login, preserves the last success and rejects a stale or crossed attempt", async (t) => {
+  const f = await fixture(t);
+  const before = "2026-12-10T21:01:00.000Z";
+  for (const [status, access, expected] of [
+    ["refused", "locked", "locked"],
+    ["failed", "login", "login"],
+    ["failed", "error", "failed"],
+    ["refused", "refused", "refused"],
+  ] as const) {
+    const sites = f.run.sites.map((s, i) => (i ? s : { ...s, status }));
+    await save(f.daily, { ...f.run, sites });
+    await save(f.status, {
+      ...f.ordinary,
+      sites: f.ordinary.sites.map((s, i) =>
+        i ? s : { ...s, status, access, lastSuccessfulAt: before },
+      ),
+    });
+    const d = await f.view();
+    assert.equal(d.routes[0]?.material.state, expected);
+    assert.equal(d.routes[0]?.material.lastSuccess, before);
+    assert.equal(d.routes[1]?.material.state, "complete");
+    if (access === "login")
+      assert.match(page(d), /AB1234 Lecture.*npm run login/su);
+  }
+  const stale = await f.view(new Date("2026-12-13T00:00:00.000Z"));
+  assert.equal(stale.routes[0]?.material.state, "overdue");
+  assert.equal(stale.routes[0]?.videos.state, "overdue");
+  assert.equal(stale.routes[1]?.filing.state, "overdue");
+  await save(f.daily, f.run);
+  for (const patch of [
+    { attemptId: other },
+    { kind: "weekly" },
+    { schemaVersion: 2 },
+    { sites: [f.ordinary.sites[1], f.ordinary.sites[1]] },
+  ]) {
+    await save(f.status, { ...f.ordinary, ...patch });
+    const d = await f.view();
+    assert.equal(d.routes[1]?.material.state, "unknown");
+    assert.equal(d.routes[0]?.videos.state, "complete");
+  }
+  await save(f.status, {
+    ...f.ordinary,
+    sites: f.ordinary.sites.map((s, i) =>
+      i ? s : { ...s, destinationSha256: sha256("moved") },
+    ),
+  });
+  assert.deepEqual(
+    (await f.view()).routes.map((r) => r.material.state),
+    ["unknown", "complete"],
+  );
+  await save(f.status, f.ordinary);
+  assert.equal((await f.view()).routes[0]?.material.state, "empty");
+});
+it("degrades only affected channels on producer loss, failed refresh or unconfirmed filing", async (t) => {
+  const f = await fixture(t);
+  await save(f.health, {
+    ...state,
+    services: {
+      calendar: good,
+      tasks: { ...good, exitCode: 1, lastSuccess: startedAt },
+    },
+  });
+  await save(f.morning, {
+    ...f.report,
+    filing: {
+      ...f.report.filing,
+      processed: [],
+      failed: f.report.filing.processed,
+    },
+  });
+  let d = await f.view();
+  assert.equal(
+    d.services.find((s) => s.name === "Tasks")?.status.lastSuccess,
+    startedAt,
+  );
+  assert.equal(
+    d.services.find((s) => s.name === "Tasks")?.status.state,
+    "failed",
+  );
+  assert.equal(d.routes[1]?.filing.state, "failed");
+  await rename(f.producer, join(f.base, "offline"));
+  d = await f.view();
+  assert.equal(d.routes[1]?.material.state, "unknown");
+  assert.equal(d.routes[1]?.filing.state, "failed");
+  assert.equal(
+    d.services.find((s) => s.name === "Calendar")?.status.state,
+    "current",
+  );
+  await rename(join(f.base, "offline"), f.producer);
+  await rename(f.root, join(f.base, "offline-state"));
+  d = await f.view();
+  assert.equal(d.routes[1]?.filing.state, "unknown");
+  assert.equal(d.routes[1]?.material.state, "complete");
+  await rename(f.status, join(f.base, "linked"));
+  await symlink(join(f.base, "linked"), f.status);
+  assert.equal((await f.view()).routes[0]?.material.state, "unknown");
+});
+it("validates current-week totals without adding note checks twice or charging missing measurements", async (t) => {
+  const f = await fixture(t),
+    week = monday(now);
+  const path = join(f.producer, "media-usage", `${week}.json`);
+  const usage = { input_tokens: 20, output_tokens: 3 };
+  const attempts = [
+    {
+      scope: "notes",
+      startedAt,
+      retry: false,
+      reservedTokens: 60,
+      state: "accepted",
+      usage,
+    },
+    {
+      scope: "weekly",
+      startedAt,
+      retry: true,
+      reservedTokens: 60,
+      state: "failed",
+      usage: null,
+    },
+  ];
+  const summary = {
+    calls: 2,
+    unknown: 1,
+    failures: 1,
+    retries: 1,
+    input: 20,
+    output: 3,
+    cachedInput: null,
+    reasoning: null,
+    reservedTokens: 60,
+  };
+  const receipt = {
+    schemaVersion: 1,
+    producer: "ntulearn",
+    kind: "media",
+    week,
+    attempts,
+    attemptsSha256: sha256(JSON.stringify(attempts)),
+    limits: { weekCalls: 24, weekTokens: 600000 },
+    summary,
+  };
+  const data = {
+    version: 1,
+    week,
+    attempts: [
+      {
+        startedAt,
+        packet: secret,
+        model: secret,
+        effort: "low",
+        editions: [secret],
+        status: "complete",
+        elapsedMs: 8,
+        usage,
+        charged: 23,
+        retry: false,
+      },
+    ],
+    saved: [],
+  };
+  await save(path, receipt);
+  const local = join(f.root, "filing", "filing-reader.json");
+  await save(local, { data, digest: sha256(JSON.stringify(data)) });
+  const d = await f.view();
+  const [filing, media] = d.spend;
+  assert.ok(
+    media?.status === "observed" && filing?.status === "observed",
+    JSON.stringify(d.spend),
+  );
+  assert.equal(filing.summary.calls, 1);
+  assert.equal(media.notes, 1);
+  assert.deepEqual(media.summary, summary);
+  assert.doesNotMatch(JSON.stringify(d), new RegExp(secret, "u"));
+  assert.deepEqual(
+    (await f.view(new Date("2026-12-13T16:00Z"))).spend.map((s) => s.status),
+    ["absent", "absent"],
+  );
+  await save(path, { ...receipt, summary: { ...summary, calls: 3 } });
+  await save(local, { data, digest: sha256("previous") });
+  assert.deepEqual(
+    (await f.view()).spend.map((s) => s.status),
+    ["invalid", "invalid"],
+  );
+});
+it("requires matching registered sources and distinct mirror and filing receipts", async (t) => {
+  const f = await fixture(t);
+  const source = join(f.base, "sources.json"),
+    checks = join(f.base, "checks.json");
+  const item = {
+    target,
+    siteId: sha256("one"),
+    path: secret,
+    sha256: sha256(secret),
+    edition: sha256("edition"),
+    role: "lecture",
+    week: 1,
+    topic: secret,
+    relatedEdition: null,
+  };
+  const body = JSON.stringify({
+    schemaVersion: 1,
+    producer: "academic-os",
+    kind: "lecture-sources",
+    sources: [item],
+  });
+  const feedback = {
+    schemaVersion: 1,
+    producer: "ntulearn",
+    kind: "lecture-checks",
+    sourcesSha256: sha256(body),
+    checks: [],
+  };
+  await writeFile(source, body);
+  await save(checks, feedback);
+  await save(f.file, {
+    ...f.config,
+    papers: {
+      root: join(f.base, "mirror"),
+      sourceRoot: join(f.base, "studio"),
+    },
+    ntulearn: {
+      ...f.config.ntulearn,
+      lectureSourcesPath: source,
+      lectureChecksPath: checks,
+    },
+  });
+  await save(join(f.root, "filing", "lecture-status.json"), {
+    schemaVersion: 1,
+    preview: false,
+    observedAt: at,
+    targets: [target],
+    sources: 1,
+    published: { changed: false, sha256: sha256(body) },
+    gaps: [],
+  });
+  const report = {
+    schemaVersion: 1,
+    checkedAt: at,
+    lastSuccess: at,
+    nextRefresh: nextRefresh(new Date(at)),
+    outcome: "ready",
+    mirror: { digest: sha256("paper"), edition: 1, papers: 4, bytes: 154 },
+    transferred: 0,
+    bytesTransferred: 0,
+    elapsedMs: 31,
+    targets: [{ target, held: 0, added: 1, failed: false }],
+  };
+  await save(join(f.root, "papers", "status.json"), report);
+  let d = await f.view();
+  assert.deepEqual(
+    d.services.slice(-3).map((s) => s.status.state),
+    ["pending", "current", "unknown"],
+  );
+  assert.match(page(d), /1 awaiting comparison/u);
+  assert.doesNotMatch(page(d), new RegExp(secret, "u"));
+  await save(join(f.root, "papers", "filing.json"), {
+    ...report,
+    outcome: "attention",
+    lastSuccess: null,
+    targets: [{ target, held: 1, added: 0, failed: false }],
+  });
+  await save(checks, { ...feedback, sourcesSha256: sha256("previous") });
+  d = await f.view();
+  assert.deepEqual(
+    d.services.slice(-3).map((s) => s.status.state),
+    ["review", "current", "review"],
+  );
+  await save(join(f.root, "papers", "filing.json"), report);
+  assert.equal((await f.view()).services.at(-1)?.status.state, "current");
+});
+it("serves only the read-only loopback view and reflects recovery on refresh without changing files", async (t) => {
+  const f = await fixture(t);
+  const inspect = async () =>
+    Promise.all(
+      (await readdir(f.base, { recursive: true, withFileTypes: true }))
+        .filter((e) => e.isFile())
+        .map(async (e) => [
+          e.name,
+          sha256(await readFile(join(e.parentPath, e.name), "utf8")),
+        ]),
+    );
+  const original = await inspect();
+  const { url, server } = await serve(f.file, 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/u);
+  const res = await fetch(url);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.match(
+    res.headers.get("content-security-policy") ?? "",
+    /default-src 'none'/u,
+  );
+  const body = await res.text();
+  assert.match(body, /Filter sites/u);
+  assert.doesNotMatch(
+    body,
+    /private-content|ZZ9876|<script|<form|https?:\/\//u,
+  );
+  assert.equal((await fetch(`${url}dashboard.css`)).status, 200);
+  assert.equal((await fetch(url, { method: "POST" })).status, 405);
+  assert.equal((await fetch(`${url}anything`)).status, 404);
+  assert.equal(
+    (await fetch(url, { headers: { origin: "https://example.invalid" } }))
+      .status,
+    403,
+  );
+  const view = async () =>
+    JSON.stringify(await (await fetch(`${url}status.json`)).json());
+  assert.doesNotMatch(await view(), /private-content|ZZ9876/u);
+  assert.deepEqual(await inspect(), original);
+  await writeFile(f.health, "{}");
+  assert.match(await view(), /"name":"Tasks","status":\{"state":"unknown"/u);
+  const date = new Date().toISOString();
+  await save(f.health, {
+    ...state,
+    services: {
+      tasks: { ...good, lastSuccess: date, lastAttempt: date },
+      calendar: good,
+    },
+  });
+  assert.match(await view(), /"name":"Tasks","status":\{"state":"current"/u);
+  await writeFile(f.file, "{}");
+  assert.equal((await fetch(url)).status, 503);
+});
+it("previews a dedicated dashboard service pointing to the compiled entry point", async (t) => {
+  const f = await fixture(t);
+  const script = fileURLToPath(
+    new URL("../../../scripts/install-dashboard-launchd.mjs", import.meta.url),
+  );
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    script,
+    "--config",
+    f.file,
+    "--dry-run",
+  ]);
+  const plan = JSON.parse(stdout);
+  assert.equal(plan.outcome, "preview");
+  assert.equal(plan.port, 4767);
+  assert.match(plan.label, /\.dashboard$/u);
+  assert.match(plan.programArguments[1], /dashboard\/launchd-runner\.js$/u);
+  assert.equal(plan.programArguments.at(-1), f.file);
+  assert.match(plan.plist, /KeepAlive/u);
+});
+it("shows a newer launcher timeout even with a valid earlier morning report", async (t) => {
+  const f = await fixture(t);
+  const name = join(f.root, "morning-launcher", `${sha256(f.file)}.json`);
+  const fresh = await f.view();
+  assert.equal(fresh.services[0]?.status.state, "pending");
+  await save(name, {
+    schemaVersion: 1,
+    exitCode: 124,
+    status: "timed-out",
+    lastAttempt: now.toISOString(),
+    lastCompletedAt: startedAt,
+    failure: secret,
+  });
+  const d = await f.view();
+  assert.equal(d.services[0]?.status.state, "failed");
+  assert.equal(d.services[0]?.status.lastSuccess, startedAt);
+  assert.match(page(d), /timed out/u);
+  assert.doesNotMatch(page(d), new RegExp(secret, "u"));
+  assert.equal(d.routes[1]?.filing.state, "processed");
+});
+it("requires the filing report to identify the exact completed daily and weekly attempts", async (t) => {
+  const f = await fixture(t);
+  const changed = "49e71751-785b-4372-a29d-327fb6989488";
+  const morning = (dailyId: string, weeklyId: string) =>
+    save(f.morning, {
+      ...f.report,
+      imports: {
+        ...f.report.imports,
+        attemptId: dailyId,
+        weekly: { attemptId: weeklyId },
+      },
+    });
+  const service = (d: Awaited<ReturnType<typeof f.view>>) =>
+    d.services.find((s) => s.name === "Morning filing")?.status.state;
+  for (const [dailyId, weeklyId] of [
+    [changed, other],
+    [attemptId, changed],
+  ] as const) {
+    await morning(dailyId, weeklyId);
+    const d = await f.view();
+    assert.equal(service(d), "review");
+    const route = d.routes[dailyId === changed ? 1 : 0];
+    assert.equal(route?.filing.state, "review");
+    assert.equal(route?.filing.lastSuccess, null);
+    assert.match(page(d), /attempts differ/u);
+    if (weeklyId === changed)
+      assert.equal(d.routes[1]?.filing.state, "processed");
+  }
+  await morning(attemptId, other);
+  assert.equal(service(await f.view()), "current");
+  const after = "2026-12-11T22:55:00.000Z";
+  await save(f.daily, { ...f.run, attemptId: changed, finishedAt: after });
+  await save(f.status, {
+    ...f.ordinary,
+    attemptId: changed,
+    finishedAt: after,
+    sites: f.ordinary.sites.map((s) =>
+      s.status === "complete" ? { ...s, lastSuccessfulAt: after } : s,
+    ),
+  });
+  const pending = await f.view();
+  assert.equal(service(pending), "pending");
+  assert.equal(pending.routes[1]?.filing.lastSuccess, at);
+  await rename(f.producer, join(f.base, "offline"));
+  assert.equal((await f.view()).routes[1]?.filing.state, "processed");
+});

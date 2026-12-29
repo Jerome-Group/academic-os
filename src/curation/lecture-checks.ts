@@ -16,7 +16,7 @@ import { checkIllustrations, sha } from "./gallery-lesson.js";
 import type { LectureBinding, LectureSource } from "./lecture-editions.js";
 import { type Publisher, stageExclusive } from "./publication.js";
 
-const check = z.strictObject({
+export const check = z.strictObject({
   siteId: sha,
   target: z.string(),
   videoSha256: sha,
@@ -29,7 +29,7 @@ const check = z.strictObject({
   reviewSha256: sha,
   pages: z.array(z.int().positive()).min(1).max(1000),
 });
-const handoff = z.strictObject({
+export const handoff = z.strictObject({
   schemaVersion: z.literal(1),
   producer: z.literal("ntulearn"),
   kind: z.literal("lecture-checks"),

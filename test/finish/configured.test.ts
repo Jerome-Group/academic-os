@@ -1304,40 +1304,54 @@ describe("configured Finish", { concurrency: 3 }, () => {
   });
 
   test("a study link cannot order different work, unrelated records or overlapping spells", async (t) => {
-    for (const kind of ["different target", "no link", "overlap"]) {
+    for (const kind of [
+      "different target",
+      "no link",
+      "overlap",
+      "split overlap",
+    ]) {
       const f = await fixture(t, false);
-      const publish = (
+      const publish = async (
         sessionId: string,
         title: string,
         priorRecordSha256?: string,
-      ) =>
-        f.run({
+        spells?: [string, string][],
+      ) => {
+        const result = await f.run({
           ...f.moduleIntent,
           sessionId,
           title,
           evidenceRef: sessionId,
-          actual:
-            kind === "overlap"
-              ? {
-                  kind: "measured",
-                  intervals: [
-                    {
-                      ...localMorning(f.moduleIntent.date, "09:10", "09:24"),
-                      evidence: { source: "observed", ref: sessionId },
-                    },
-                  ],
-                }
-              : undefined,
+          actual: spells && {
+            kind: "measured",
+            intervals: spells.map(([start, end]) => ({
+              ...localMorning(f.moduleIntent.date, start, end),
+              evidence: { source: "observed", ref: sessionId },
+            })),
+          },
           record: { ...f.moduleRecord, priorRecordSha256 },
         });
-      const first = await publish("first", "Topic");
-      assert(first.receipt?.record);
-      const second = await publish(
-        "second",
-        kind === "different target" ? "Other topic" : "Topic",
-        kind === "no link" ? undefined : first.receipt.record.sha256,
+        assert.equal(result.outcome, "applied");
+        assert(result.receipt?.record);
+        return result.receipt.record.sha256;
+      };
+      const timed = kind === "overlap" || kind === "split overlap";
+      let prior = await publish(
+        "first",
+        "Topic",
+        undefined,
+        timed ? [["09:00", "09:30"]] : undefined,
       );
-      assert.equal(second.outcome, "applied", JSON.stringify(second));
+      if (kind === "split overlap")
+        prior = await publish("untimed", "Topic", prior);
+      const spells: [string, string][] = [["09:10", "09:20"]];
+      if (kind === "split overlap") spells.push(["10:00", "10:30"]);
+      await publish(
+        "last",
+        kind === "different target" ? "Other topic" : "Topic",
+        kind === "no link" ? undefined : prior,
+        timed ? spells : undefined,
+      );
       const report = await f.run({ action: "inspect", target: moduleTarget });
       assert.equal(report.latestRecord, undefined, kind);
       assert(

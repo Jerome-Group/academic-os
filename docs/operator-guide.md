@@ -481,6 +481,43 @@ readings and set the exclusive cutoff before the first ledger call. The
 view rejects overlap, duplicate keys and digest mismatches. Keep all
 receipts private. Restore a damaged ledger from a verified backup.
 
+### Manual delivery
+
+Run now starts disabled. Anyone who can reach the approved dashboard
+can request imports and use the existing reader allowances. Limit access
+to your own devices first. Use a private configuration directory and
+your own executables at `~/.local/bin/ntulearn` and `~/.local/bin/academic-os`.
+NTULearn's manual filing command must point back to this configuration.
+
+From the built release, check the preview against the intended sites.
+Approve its digest locally. The command creates `dashboard-runs.json`
+beside the resolved academic configuration with owner-only permissions.
+Move that file out of the directory to disable new requests. Changes to
+either configuration or launcher require a fresh preview and approval.
+
+```sh
+node scripts/approve-dashboard-runs.mjs --config "$config"
+node scripts/approve-dashboard-runs.mjs --config "$config" --approve "$digest"
+```
+
+Open `/run`. A Module includes all its approved roles. Run all processes
+the enabled sites in roster order. Each selected NTULearn pull includes
+applicable recordings, manual filing, Profile updates and index refresh.
+Academic OS checks the current attempt and destination, reopens new files
+against their registers and reports the folder. The regular registration
+pass handles new lecture notes. Calendar, Tasks and paper jobs keep their
+own schedules.
+
+Empty and locked sites leave other selections eligible. A busy producer
+or a sign-in request holds the remaining sites. Check receipt means the
+result could not be confirmed. Check the private manual and filing reports
+before retrying. The page keeps the latest batch until the server restarts.
+Refresh to renew a selection after ten minutes. Reloading never repeats it.
+
+With both daily jobs installed, 04:50–06:05 Singapore time is reserved
+for their handoff. A manual pull can replace a site receipt that morning
+filing still needs. Scheduled runs and manual results stay separate.
+
 ### Private Tailscale access
 
 The server always listens on loopback. To share it with your own devices,

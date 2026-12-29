@@ -1,5 +1,6 @@
 import type { Observation, State } from "./observation.js";
 import type { Resources } from "./resources.js";
+import type { RunView } from "./runs.js";
 import type { Dashboard } from "./snapshot.js";
 import type { Usage } from "./usage.js";
 
@@ -141,7 +142,7 @@ function measuredWeek(row: Usage) {
   return `<details><summary>${label}<span>${s.calls} / ${row.weekCalls} calls</span>${icon("arrow")}</summary><div class="details"><p>${number(s.input + s.output)} measured · ${number(s.reservedTokens)} reserved · ${number(row.weekTokens)} weekly allowance</p><p>${number(s.input)} input · ${number(s.output)} output · ${s.unknown} unmeasured · ${s.retries} retries · ${s.failures} failures</p>${row.notes === null ? "" : `<small>Includes ${row.notes} note calls</small>`}</div></details>`;
 }
 type Total = Dashboard["periods"]["all"]["total"];
-type Route = "/" | "/schedule" | "/usage" | "/stats";
+type Route = "/" | "/schedule" | "/usage" | "/stats" | "/run";
 function schedulePanel(d: Dashboard) {
   return `<section class="panel plan"><div class="heading"><h2>Schedule</h2><small>Singapore time</small></div>
   <div class="run headings"><span>Automation</span><span>Frequency</span><span>Next</span><span>Last run</span><span>Result</span></div>
@@ -278,22 +279,71 @@ function statistics(d: Dashboard, host: Resources | undefined) {
     ],
   )}</section>${periods(d, true)}<section class="panel extra"><div class="heading"><h2>Current issues</h2><small>${flags.length} signals</small></div>${flags.map((s) => `<div class="issue"><b>${text(s.name)}</b>${badge(s.status)}<small>${show(s.status.observedAt)}</small><p>${text(s.status.detail)}</p></div>`).join("")}</section>`;
 }
-export function page(d: Dashboard, route: Route = "/", host?: Resources) {
+
+function button(ticket: string | null, label: string) {
+  return `<form action="/run" method="post"><button type="submit" name="run" value="${ticket ?? ""}" ${ticket ? "" : "disabled"}>${text(label)}</button></form>`;
+}
+function runPanel(view: RunView | undefined) {
+  if (!view?.choices.length)
+    return '<section class="panel"><div class="heading"><h2>Manual runs disabled</h2></div></section>';
+  const { last, hold, choices, all } = view;
+  const count = choices.reduce((n, c) => n + c.roles.length, 0);
+  const completed = last?.steps.filter((s) => s.ms !== undefined) ?? [];
+  const total = completed.reduce((n, s) => n + (s.ms ?? 0), 0);
+  const waiting = ["Empty", "Locked", "Busy", "Held", "Queued", "Running"];
+  const failed = completed.filter(
+    (s) => !waiting.includes(s.detail.status) && s.detail.status !== "Verified",
+  ).length;
+  const progress = last
+    ? `<section class="panel extra"><div class="heading"><div><h2>${last.active ? "Running" : "Last run"}</h2><small>${show(last.started)} SGT · Sites ${completed.length}/${last.steps.length} · Issues ${failed}${completed.length ? ` · ${seconds(total / completed.length)} mean` : ""}</small></div></div>
+ ${last.steps
+   .map(({ name, role, detail, ms }) => {
+     const state = detail.status;
+     const level =
+       state === "Verified"
+         ? "good"
+         : waiting.includes(state)
+           ? "waiting"
+           : "action";
+     const counts =
+       "placed" in detail && detail.locations
+         ? `<p>Files +${detail.placed} · Records +${detail.recorded} · Lessons +${detail.lessons}${detail.locations.length ? ` · ${detail.locations.map(text).join(" · ")}` : ""}</p>`
+         : "";
+     const time =
+       "elapsed" in detail
+         ? `<small>Pull ${seconds(detail.elapsed.acquisition)} · Filing ${seconds(detail.elapsed.filing)} · Index ${seconds(detail.elapsed.index)}</small>`
+         : "";
+     return `<div class="run-row"><div><b>${text(name)} · ${text(role)}</b>${counts}${time}</div><div class="result"><span class="badge ${level}">${text(state)}</span>${ms === undefined ? "" : `<small>${seconds(ms)}</small>`}</div></div>`;
+   })
+   .join("")}</section>`
+    : "";
+  return `${progress}<section class="panel actions"><div class="heading"><div><h2>Run now</h2><small>${hold ?? `${count} sites · Materials, recordings, filing`}</small></div>${button(all, "Run all")}</div>
+ ${choices.map((c) => `<div class="run-row"><div><b>${text(c.name)}</b><small>${c.roles.map(text).join(" + ")}</small></div>${button(c.ticket, `Run ${c.name}`)}</div>`).join("")}</section>`;
+}
+export function page(
+  d: Dashboard,
+  route: Route = "/",
+  host?: Resources,
+  run?: RunView,
+) {
   const tabs = [
     ["/", "Overview"],
     ["/schedule", "Schedule"],
     ["/usage", "Usage"],
     ["/stats", "Stats"],
+    ["/run", "Run now"],
   ] as const;
   const body =
-    route === "/schedule"
-      ? schedulePanel(d)
-      : route === "/usage"
-        ? costs(d)
-        : route === "/stats"
-          ? statistics(d, host)
-          : `${alerts(d)}<div class="layout"><div>${courses(d)}<a class="shortcut" href="/usage"><b>Weekly usage</b><span>${d.periods.week.total.measured ? `${number(d.periods.week.total.input + d.periods.week.total.output)} tokens` : "No usage recorded"} →</span></a></div>${services(d)}</div>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
+    route === "/run"
+      ? runPanel(run)
+      : route === "/schedule"
+        ? schedulePanel(d)
+        : route === "/usage"
+          ? costs(d)
+          : route === "/stats"
+            ? statistics(d, host)
+            : `${alerts(d)}<div class="layout"><div>${courses(d)}<a class="shortcut" href="/usage"><b>Weekly usage</b><span>${d.periods.week.total.measured ? `${number(d.periods.week.total.input + d.periods.week.total.output)} tokens` : "No usage recorded"} →</span></a></div>${services(d)}</div>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${run?.last?.active ? '<meta http-equiv="refresh" content="4">' : ""}<meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
  <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route}">${icon("refresh")}Refresh</a></div></header>
  <main class="wrap"><nav>${tabs.map(([url, title]) => `<a href="${url}"${route === url ? ' aria-current="page"' : ""}>${title}</a>`).join("")}</nav>${body}
  <footer>Academic OS + NTULearn · Singapore time</footer></main></body></html>`;

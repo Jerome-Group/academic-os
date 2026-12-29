@@ -27,6 +27,8 @@ validation into observations. Check those and the HTTP listener in the
 compiled tests. Replay forwarded requests against a changing interface
 list. Only the current tailnet IPv4 on the bound port and the loopback
 address can pass the host check. The model begins after HTTP admission.
+It covers status reads. For explicit posts and academic copies use the
+[manual delivery suite](../manual-delivery/SKILL.md).
 
 In an isolated copy of the build, remove just the attempt ID comparison
 in the campus reader. The crossed-attempt test must reject a displayed

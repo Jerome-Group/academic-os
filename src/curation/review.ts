@@ -263,7 +263,10 @@ export async function translate(
       (p) => p.startsWith(`${home}/`) && group && number(p) === group,
     );
     const exact = folders.find((p) => basename(p) === block);
-    const target = exact ?? (folders.length === 1 ? folders[0] : undefined);
+    const generic = folders.filter((p) =>
+      /^Tutorial +\d+$/iu.test(basename(p)),
+    );
+    const target = exact ?? (generic.length === 1 ? generic[0] : undefined);
     if (!target)
       throw new Error(
         "Confirm the issued tutorial group in the Module Definition.",

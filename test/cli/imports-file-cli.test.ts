@@ -686,6 +686,30 @@ it("holds an activity with a printed number shared by two streams", async (t) =>
   assert.equal(await read(f.register), "");
   assert.deepEqual(JSON.parse(await read(f.map)), mapped);
   assert.deepEqual(conflict.modules[0].placed, []);
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  const other = mapped.units[1].source.tutorials[0].block;
+  const intended = mapped.units[0].source.tutorials[0].block;
+  data.structure.tutorials = {
+    layout: "grouped",
+    groups: [other],
+    evidence: ["course-site"],
+  };
+  await writeFile(definition, JSON.stringify(data));
+  for (const folder of [other, intended])
+    await mkdir(join(f.moduleRoot, "20 Tutorials", folder), {
+      recursive: true,
+    });
+  const named = { ...ambiguous, body: "HL Topic 1. Discuss in class." };
+  await f.publish([{ ...f.site, items: [named] }]);
+  const wrong = await f.file(2);
+  assert.match(wrong.gaps.join(" "), /tutorial group/u);
+  assert.equal(await read(f.register), "");
+  data.structure.tutorials.groups.push(intended);
+  await writeFile(definition, JSON.stringify(data));
+  const right = await f.file();
+  assert.ok(right.modules[0].placed[0].startsWith(`20 Tutorials/${intended}/`));
+  assert.match(right.modules[0].placed[0], /Pre_Tutorial_Activity/u);
 });
 
 it("reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work", async (t) => {

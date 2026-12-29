@@ -2,7 +2,7 @@ export const title = "Run selected sites";
 export function state({ phase, shown }) {
   return {
     View: "View choices",
-    Check: "Validate one request",
+    Check: "Check approval and origin",
     Queue: "Check next eligible site",
     Refuse: "Reject request",
     Pull: "Pull and file once",

@@ -16,14 +16,16 @@ bin/academic-os repo-models --subsystem manual-delivery --output "$aos_proof/man
 
 Compare the [chart](chart.mmd) with [Delivery](Delivery.tla). Select two
 roles, the one project or all three sites. A fourth site is excluded.
-The model collapses host, origin, expiry, opt-in and unchanged approval
-into permission. It represents receipt freshness, identity and registered
-bytes as one proof. The test checks those inputs separately. It runs
+The model compares the issuing and submitting origins. Test direct and
+HTTPS requests, mismatches and an invalid origin. Expiry, opt-in and
+current approval form one permission. Receipt freshness, identity and registered
+bytes form one proof. The test checks those inputs separately. It runs
 the compiled filing command in a temporary home and uses a fixture for
 campus access. Keep installed browser and producer proof separate.
 
 Require a passing normal case. Require exit 12 for admission without
-permission (`ExplicitRequest`), an extra site (`SelectedOnly`), repeated
+permission (`ExplicitRequest`), crossing origins (`OriginBound`),
+an extra site (`SelectedOnly`), repeated
 dispatch (`OncePerSite`), a claim without readback (`CurrentProof`),
 continuing a held batch (`StopBatch`) and dropping a selection (`AllSelected`).
 Check that the selected tutorial and Research copies exist. Reopen after

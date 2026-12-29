@@ -1,8 +1,10 @@
 import { once } from "node:events";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { isIPv4 } from "node:net";
 import { networkInterfaces } from "node:os";
+import { dirname, join } from "node:path";
 import { resolveTailnetAddresses } from "../operations/tailnet-address.js";
+import { optional, owned } from "./observation.js";
 import { page } from "./page.js";
 import { resources } from "./resources.js";
 import { manualRuns } from "./runs.js";
@@ -10,6 +12,45 @@ import { configuration, snapshot } from "./snapshot.js";
 import { theme } from "./theme.js";
 
 export const dashboardPort = 4767;
+const serveHost =
+  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2}ts\.net:([1-9][0-9]{3,4})$/u;
+
+async function requestOrigin(
+  path: string,
+  { headers }: IncomingMessage,
+  local: (host: string) => boolean,
+) {
+  const host = headers.host;
+  if (!host || headers["tailscale-funnel-request"] !== undefined) return null;
+  const proto = headers["x-forwarded-proto"];
+  const forwarded = headers["x-forwarded-host"];
+  if (proto === undefined && forwarded === undefined)
+    return local(host) ? `http://${host}` : null;
+  const match = serveHost.exec(host);
+  if (proto !== "https" || forwarded !== host || !match) return null;
+  const port = Number(match[1]);
+  if (port < 1024 || port > 65535) return null;
+  const pin = join(dirname(path), "dashboard-https.origin");
+  const origin = `https://${host}`;
+  return (await optional(() => owned(pin))) === `${origin}\n` ? origin : null;
+}
+
+function sameOriginOrLink(req: IncomingMessage, origin: string) {
+  const headers = req.headers;
+  if (headers.origin !== undefined && headers.origin !== origin) return false;
+  if (["none", "same-origin"].includes(headers["sec-fetch-site"] ?? "none"))
+    return true;
+  return (
+    origin.startsWith("https://") &&
+    req.method === "GET" &&
+    req.url === "/" &&
+    headers.origin === undefined &&
+    headers["sec-fetch-mode"] === "navigate" &&
+    headers["sec-fetch-dest"] === "document" &&
+    headers["sec-fetch-user"] === "?1"
+  );
+}
+
 export async function serve(
   path: string,
   port = dashboardPort,
@@ -20,8 +61,8 @@ export async function serve(
   const runs = manualRuns(path, now);
   const host = "127.0.0.1";
   let boundPort: number | undefined;
-  function matches(authority: string | undefined) {
-    if (!boundPort || !authority) return false;
+  function matches(authority: string) {
+    if (!boundPort) return false;
     if (authority === `${host}:${boundPort}`) return true;
     try {
       return resolveTailnetAddresses(interfaces()).some(
@@ -49,19 +90,12 @@ export async function serve(
         res.writeHead(code, { "Content-Type": `${mime}; charset=utf-8` });
         res.end(body);
       };
-      const address = req.headers.host;
-      if (
-        !address ||
-        !matches(address) ||
-        (req.headers.origin && req.headers.origin !== `http://${address}`) ||
-        !["none", "same-origin"].includes(
-          req.headers["sec-fetch-site"] ?? "none",
-        )
-      )
+      const origin = await requestOrigin(path, req, matches);
+      if (!origin || !sameOriginOrLink(req, origin))
         return reply(403, "text/plain", "Local access only.");
       if (runPage && req.method === "POST") {
         if (
-          req.headers.origin !== `http://${address}` ||
+          req.headers.origin !== origin ||
           req.headers["content-type"] !== "application/x-www-form-urlencoded" ||
           req.headers["content-length"] !== "36" ||
           req.headers["transfer-encoding"] !== undefined
@@ -72,7 +106,7 @@ export async function serve(
           for await (const part of req) body += part;
           if (!/^run=[A-Za-z0-9_-]{32}$/u.test(body))
             return reply(400, "text/plain", "Invalid choice.");
-          const code = await runs.start(address, body.slice(4));
+          const code = await runs.start(origin, body.slice(4));
           if (code !== 303)
             return reply(
               code,
@@ -109,7 +143,7 @@ export async function serve(
           return reply(
             200,
             "text/html",
-            page(current, req.url, undefined, await runs.view(address)),
+            page(current, req.url, undefined, await runs.view(origin)),
           );
         if (req.url === "/stats") {
           sampling ??= resources().finally(() => {

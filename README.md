@@ -262,8 +262,9 @@ and Stats show recorded calls, token counts, API estimates, failures and
 on-demand host readings. It can run with NTULearn offline.
 [Run now](docs/operator-guide.md#manual-delivery) can pull and file one
 active Module, a Research project or every approved site. It requires a
-local opt-in. See [private Tailscale access](docs/operator-guide.md#private-tailscale-access)
-for other devices.
+local opt-in. On other devices, use the
+[private HTTPS address](docs/operator-guide.md#private-tailscale-access)
+on your tailnet.
 
 ```sh
 bin/academic-os dashboard status --config "$config" --json

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readdir,
@@ -549,6 +550,85 @@ it("requires matching registered sources and distinct mirror and filing receipts
   await save(join(f.root, "papers", "filing.json"), report);
   assert.equal((await f.view()).services.at(-1)?.status.state, "current");
 });
+function statusAt(url: string) {
+  return (authority: string, extra: Record<string, string> = {}) =>
+    new Promise<number | undefined>((resolve, reject) => {
+      request(url, { headers: { Host: authority, ...extra } }, (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode));
+      })
+        .on("error", reject)
+        .end();
+    });
+}
+it("requires a private HTTPS pin and matching Serve headers on every request", async (t) => {
+  const f = await fixture(t);
+  const { url, server } = await serve(f.file, 0);
+  t.after(() => {
+    server.close();
+  });
+  const get = statusAt(url);
+  const host = "study-mini.tail123.ts.net:8444";
+  const origin = `https://${host}`;
+  const pin = join(f.base, "dashboard-https.origin");
+  const proxy = { "x-forwarded-host": host, "x-forwarded-proto": "https" };
+  assert.equal(await get(host, proxy), 403);
+  await writeFile(pin, `${origin}\n`, { mode: 0o600 });
+  assert.equal(await get(host, proxy), 200);
+  assert.equal(await get(host, { ...proxy, origin }), 200);
+  const link = {
+    ...proxy,
+    "sec-fetch-site": "cross-site",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+    "sec-fetch-user": "?1",
+  };
+  assert.equal(await get(host, link), 200);
+  assert.equal(await statusAt(`${url}run`)(host, link), 403);
+  assert.equal(await get(host, { ...link, "sec-fetch-user": "?0" }), 403);
+  assert.equal(await get(host, { ...link, "sec-fetch-dest": "iframe" }), 403);
+  assert.equal(
+    await get(host, { ...link, origin: "https://example.org" }),
+    403,
+  );
+  assert.equal(await get(host), 403);
+  for (const bad of [
+    { origin: `http://${host}` },
+    { "x-forwarded-host": "another.tail123.ts.net:8444" },
+    { "x-forwarded-proto": "http" },
+    { "sec-fetch-site": "cross-site" },
+    { "tailscale-funnel-request": "1" },
+  ])
+    assert.equal(await get(host, { ...proxy, ...bad }), 403);
+  assert.equal(await get(new URL(url).host, proxy), 403);
+  for (const other of [
+    "another.tail123.ts.net:8444",
+    "study-mini.tail123.ts.net:9443",
+  ])
+    assert.equal(
+      await get(other, { ...proxy, "x-forwarded-host": other }),
+      403,
+    );
+  await chmod(pin, 0o644);
+  assert.equal(await get(host, proxy), 403);
+  await chmod(pin, 0o600);
+  for (const invalid of [
+    "example.org:8444",
+    "test.tail123.ts.net:65536",
+    "test.tail123.ts.net:1023",
+    "test.tail123.ts.net:08444",
+    "bad-.tail123.ts.net:8444",
+  ]) {
+    await writeFile(pin, `https://${invalid}\n`);
+    assert.equal(
+      await get(invalid, { ...proxy, "x-forwarded-host": invalid }),
+      403,
+    );
+  }
+  await rm(pin);
+  assert.equal(await get(host, proxy), 403);
+  assert.equal(await get(new URL(url).host), 200);
+});
 it("serves forwarded requests for this machine's current tailnet IPv4 on the same loopback port", async (t) => {
   const f = await fixture(t);
   const nic: NetworkInterfaceInfoIPv4 = {
@@ -568,15 +648,7 @@ it("serves forwarded requests for this machine's current tailnet IPv4 on the sam
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/u);
   const port = new URL(url).port;
   const host = `${nic.address}:${port}`;
-  const get = (authority: string, extra: Record<string, string> = {}) =>
-    new Promise<number | undefined>((resolve, reject) => {
-      request(url, { headers: { Host: authority, ...extra } }, (res) => {
-        res.resume();
-        res.on("end", () => resolve(res.statusCode));
-      })
-        .on("error", reject)
-        .end();
-    });
+  const get = statusAt(url);
   assert.equal(await get(host), 200);
   assert.equal(await get(host, { origin: `http://${host}` }), 200);
   assert.equal(await get(host, { origin: new URL(url).origin }), 403);

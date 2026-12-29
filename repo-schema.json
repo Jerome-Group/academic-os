@@ -736,6 +736,7 @@
           "degrades only affected channels on producer loss, failed refresh or unconfirmed filing",
           "validates current-week totals without adding note checks twice or charging missing measurements",
           "requires matching registered sources and distinct mirror and filing receipts",
+          "requires a private HTTPS pin and matching Serve headers on every request",
           "serves forwarded requests for this machine's current tailnet IPv4 on the same loopback port",
           "serves only the read-only loopback view and reflects recovery on refresh without changing files",
           "previews a dedicated dashboard service pointing to the compiled entry point",
@@ -813,6 +814,7 @@
         "chart": ".agents/skills/manual-delivery/chart.mmd",
         "controls": [
           ".agents/skills/manual-delivery/admit.cfg",
+          ".agents/skills/manual-delivery/origin.cfg",
           ".agents/skills/manual-delivery/extra.cfg",
           ".agents/skills/manual-delivery/repeat.cfg",
           ".agents/skills/manual-delivery/trust.cfg",
@@ -821,6 +823,7 @@
         ],
         "control_expectations": {
           ".agents/skills/manual-delivery/admit.cfg": "ExplicitRequest",
+          ".agents/skills/manual-delivery/origin.cfg": "OriginBound",
           ".agents/skills/manual-delivery/extra.cfg": "SelectedOnly",
           ".agents/skills/manual-delivery/repeat.cfg": "OncePerSite",
           ".agents/skills/manual-delivery/trust.cfg": "CurrentProof",
@@ -831,6 +834,7 @@
       "protected_runtime": {
         "test/dashboard/manual.test.ts": [
           "delivers one Module with both roles and then all active targets through real filing",
+          "binds Run now to the approved HTTPS origin through filing",
           "requires opt-in, same-origin one-use selection, current approval and a free handoff",
           "holds overlapping producers and stops a batch on login",
           "rejects stale, mismatched and preview receipts and recovers on a fresh pull",

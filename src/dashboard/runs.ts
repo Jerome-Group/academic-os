@@ -7,7 +7,7 @@ import { optional } from "./observation.js";
 import { authorized, blocked, type Selection, type Site } from "./selection.js";
 
 type Ticket = {
-  host: string;
+  origin: string;
   approval: string;
   target: string | null;
   until: number;
@@ -84,10 +84,10 @@ export function manualRuns(path: string, now = () => new Date()) {
   let last: Batch | null = null,
     starting = false;
   const tickets = new Map<string, Ticket>();
-  function issue(host: string, plan: Selection, target: string | null) {
+  function issue(origin: string, plan: Selection, target: string | null) {
     const id = randomBytes(24).toString("base64url");
     tickets.set(id, {
-      host,
+      origin,
       approval: plan.approval,
       target,
       until: now().getTime() + 600000,
@@ -96,7 +96,7 @@ export function manualRuns(path: string, now = () => new Date()) {
       tickets.delete(tickets.keys().next().value ?? "");
     return id;
   }
-  async function view(host: string): Promise<RunView> {
+  async function view(origin: string): Promise<RunView> {
     const plan = await optional(() => authorized(path));
     if (!plan)
       return {
@@ -110,12 +110,12 @@ export function manualRuns(path: string, now = () => new Date()) {
     const choices = plan.targets.map((target) => ({
       name: target.split("/").at(-1) ?? target,
       roles: plan.sites.filter((s) => s.target === target).map((s) => s.role),
-      ticket: disabled ? "" : issue(host, plan, target),
+      ticket: disabled ? "" : issue(origin, plan, target),
     }));
     return {
       hold,
       choices,
-      all: disabled ? null : issue(host, plan, null),
+      all: disabled ? null : issue(origin, plan, null),
       last,
     };
   }
@@ -142,10 +142,10 @@ export function manualRuns(path: string, now = () => new Date()) {
       batch.active = false;
     }
   }
-  async function start(host: string, id: string) {
+  async function start(origin: string, id: string) {
     if (starting || last?.active) return 409;
     const ticket = tickets.get(id);
-    if (!ticket || host !== ticket.host || ticket.until <= now().getTime())
+    if (!ticket || origin !== ticket.origin || ticket.until <= now().getTime())
       return 403;
     tickets.clear();
     starting = true;

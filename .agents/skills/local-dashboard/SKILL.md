@@ -25,8 +25,10 @@ twice violates `OneWeekOnce`. Compare the three retention states to the
 interrupted rollover test. The model abstracts time windows and file
 validation into observations. Check those and the HTTP listener in the
 compiled tests. Replay forwarded requests against a changing interface
-list. Only the current tailnet IPv4 on the bound port and the loopback
-address can pass the host check. The model begins after HTTP admission.
+list. Direct access requires the current tailnet IPv4 or loopback on
+the bound port. For HTTPS, match the owner-only origin, Host and Serve
+headers. Change the port and remove the pin. Both must refuse access
+while loopback still works. The model begins after HTTP admission.
 It covers status reads. For explicit posts and academic copies use the
 [manual delivery suite](../manual-delivery/SKILL.md).
 

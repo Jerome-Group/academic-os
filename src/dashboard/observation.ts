@@ -41,6 +41,16 @@ export async function readLocal(path: string, limit = 1024 * 1024) {
     throw new Error("Invalid receipt path.");
   return readNoFollow(path, limit);
 }
+export async function owned(path: string, executable = false) {
+  const info = await lstat(path);
+  if (
+    info.uid !== process.getuid?.() ||
+    info.mode & (executable ? 0o022 : 0o077) ||
+    (executable && !(info.mode & 0o100))
+  )
+    throw new Error("Check local file ownership.");
+  return readLocal(path);
+}
 export async function receipt<T>(
   path: string,
   schema: z.ZodType<T>,

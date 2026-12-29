@@ -40,6 +40,11 @@ Open Schedule, Usage and Stats. Verify Singapore boundaries, a price tier,
 one interrupted week rollover and a damaged history alongside a healthy
 current ledger. Confirm that a missing reading shows no invented value.
 
+Exercise [manual delivery](../../manual-delivery/SKILL.md) with an isolated
+home and the fixture producer. Check both roles, all eligible targets, a
+held pull, real filing and refresh without a second dispatch. Never approve
+a live pair for a fixture.
+
 ## Past papers
 
 Use [the paper suite](../../past-papers/SKILL.md) and the [operator

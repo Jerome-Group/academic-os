@@ -259,8 +259,11 @@ machine that holds the receipts. Expand a site to compare daily materials,
 morning filing and weekly videos. The dashboard reads local reports on
 refresh. Schedule lists the last result and next Singapore slot. Usage
 and Stats show recorded calls, token counts, API estimates, failures and
-on-demand host readings. It can run with NTULearn offline. For direct access from your
-other devices, see [private Tailscale access](docs/operator-guide.md#private-tailscale-access).
+on-demand host readings. It can run with NTULearn offline.
+[Run now](docs/operator-guide.md#manual-delivery) can pull and file one
+active Module, a Research project or every approved site. It requires a
+local opt-in. See [private Tailscale access](docs/operator-guide.md#private-tailscale-access)
+for other devices.
 
 ```sh
 bin/academic-os dashboard status --config "$config" --json

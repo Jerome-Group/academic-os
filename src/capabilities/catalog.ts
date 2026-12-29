@@ -104,10 +104,12 @@ export const cliCapabilities: Capability[] = [
   {
     ...cli(
       "dashboard",
-      [],
+      [
+        "Selected manual import and academic content on approved Run now requests",
+      ],
       ["academic configuration with active targets"],
       null,
-      ["test/dashboard/dashboard.test.ts"],
+      ["test/dashboard/dashboard.test.ts", "test/dashboard/manual.test.ts"],
     ),
     invocation:
       "bin/academic-os dashboard status --config <private-config> --json",
@@ -116,7 +118,7 @@ export const cliCapabilities: Capability[] = [
     ],
     usage: dashboardUsage,
     result:
-      "Redacted status as JSON or a read-only loopback server. Unknown evidence remains visible.",
+      "Redacted status or a local server. An approved Run now request pulls and verifies the selected sites.",
   },
   {
     ...cli(

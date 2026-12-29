@@ -795,6 +795,50 @@
         ]
       }
     },
+    "manual-delivery": {
+      "journey": ".agents/skills/verify/features/maintenance.md",
+      "behavior": [
+        "bin/academic-os",
+        "capabilities",
+        "verify",
+        "--workflow",
+        "maintenance",
+        "--json"
+      ],
+      "formal": {
+        "skill": ".agents/skills/manual-delivery/SKILL.md",
+        "bindings": ".agents/skills/manual-delivery/coverage.json",
+        "model": ".agents/skills/manual-delivery/Delivery.tla",
+        "config": ".agents/skills/manual-delivery/normal.cfg",
+        "chart": ".agents/skills/manual-delivery/chart.mmd",
+        "controls": [
+          ".agents/skills/manual-delivery/admit.cfg",
+          ".agents/skills/manual-delivery/extra.cfg",
+          ".agents/skills/manual-delivery/repeat.cfg",
+          ".agents/skills/manual-delivery/trust.cfg",
+          ".agents/skills/manual-delivery/resume.cfg",
+          ".agents/skills/manual-delivery/omit.cfg"
+        ],
+        "control_expectations": {
+          ".agents/skills/manual-delivery/admit.cfg": "ExplicitRequest",
+          ".agents/skills/manual-delivery/extra.cfg": "SelectedOnly",
+          ".agents/skills/manual-delivery/repeat.cfg": "OncePerSite",
+          ".agents/skills/manual-delivery/trust.cfg": "CurrentProof",
+          ".agents/skills/manual-delivery/resume.cfg": "StopBatch",
+          ".agents/skills/manual-delivery/omit.cfg": "AllSelected"
+        }
+      },
+      "protected_runtime": {
+        "test/dashboard/manual.test.ts": [
+          "delivers one Module with both roles and then all active targets through real filing",
+          "requires opt-in, same-origin one-use selection, current approval and a free handoff",
+          "holds overlapping producers and stops a batch on login",
+          "rejects stale, mismatched and preview receipts and recovers on a fresh pull",
+          "detects edited academic bytes after a successful producer return",
+          "checks the filed lesson and its plain text before claiming delivery"
+        ]
+      }
+    },
     "morning-scheduling": {
       "journey": ".agents/skills/verify/features/maintenance.md",
       "behavior": [

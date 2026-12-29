@@ -1,0 +1,29 @@
+---
+title: "Run selected sites"
+---
+stateDiagram-v2
+  s0: View choices
+  s1: Validate one request
+  s2: Check next eligible site
+  s3: Reject request
+  s4: Hold remaining sites
+  s5: Pull and file once
+  s6: Waiting or review
+  s7: Verified delivery
+  s8: Show batch
+  [*] --> s0
+  s0 --> s1: submit
+  s1 --> s3: invalid
+  s1 --> s2: current
+  s2 --> s4: busy or login or drift
+  s2 --> s5: selected
+  s3 --> s0: fresh selection
+  s4 --> s0: fresh selection
+  s5 --> s4: busy or login or drift
+  s5 --> s6: match receipt and file
+  s5 --> s7: match receipt and file
+  s6 --> s2: advance
+  s6 --> s8: advance
+  s7 --> s2: advance
+  s7 --> s8: advance
+  s8 --> s0: fresh selection

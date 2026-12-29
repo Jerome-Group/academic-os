@@ -20,6 +20,9 @@ import { promisify } from "node:util";
 import { sha256 } from "../../src/checksum.js";
 import { monday } from "../../src/curation/reader.js";
 import { page } from "../../src/dashboard/page.js";
+import { estimatedUsd } from "../../src/dashboard/pricing.js";
+import { deviceStats } from "../../src/dashboard/resources.js";
+import { nextSlot } from "../../src/dashboard/schedule.js";
 import { serve } from "../../src/dashboard/server.js";
 import { snapshot } from "../../src/dashboard/snapshot.js";
 import { nextRefresh } from "../../src/papers/run.js";
@@ -435,6 +438,19 @@ it("validates current-week totals without adding note checks twice or charging m
   assert.equal(filing.summary.calls, 1);
   assert.equal(media.notes, 1);
   assert.deepEqual(media.summary, summary);
+  assert.equal(d.periods.all.total.calls, 3);
+  assert.equal(d.periods.all.total.input, 40);
+  assert.equal(d.periods.all.total.unknown, 1);
+  assert.equal(d.periods.all.total.priced, 0);
+  assert.equal(d.periods.all.total.estimatedUsd, null);
+  assert.equal(d.periods.all.total.meanTokens, 23);
+  assert.equal(d.periods.all.total.meanMs, 8);
+  assert.equal(d.periods.all.total.failures, 1);
+  assert.equal(d.periods.all.total.notes, 1);
+  const later = (await f.view(new Date("2026-12-13T16:00Z"))).periods;
+  assert.equal(later.all.total.calls, 3);
+  assert.equal(later.week.total.calls, 0);
+  assert.equal(later.month.total.calls, 3);
   assert.doesNotMatch(JSON.stringify(d), new RegExp(secret, "u"));
   assert.deepEqual(
     (await f.view(new Date("2026-12-13T16:00Z"))).spend.map((s) => s.status),
@@ -610,6 +626,17 @@ it("serves only the read-only loopback view and reflects recovery on refresh wit
     /private-content|ZZ9876|<script|<form|https?:\/\//u,
   );
   assert.equal((await fetch(`${url}dashboard.css`)).status, 200);
+  for (const [path, title] of [
+    ["schedule", "Daily materials"],
+    ["usage", "Est. API"],
+    ["stats", "Reader averages"],
+  ] as const) {
+    const tab = await fetch(url + path);
+    assert.equal(tab.status, 200);
+    const html = await tab.text();
+    assert.ok(html.includes(title));
+    assert.doesNotMatch(html, /private-content|<script|<form|https?:\/\//u);
+  }
   assert.equal((await fetch(url, { method: "POST" })).status, 405);
   assert.equal((await fetch(`${url}anything`)).status, 404);
   assert.equal(
@@ -722,4 +749,158 @@ it("requires the filing report to identify the exact completed daily and weekly 
   assert.equal(pending.routes[1]?.filing.lastSuccess, at);
   await rename(f.producer, join(f.base, "offline"));
   assert.equal((await f.view()).routes[1]?.filing.state, "processed");
+});
+
+it("counts one retained week across interrupted rollover and separates earlier media from live billing", async (t) => {
+  const f = await fixture(t);
+  const directory = join(f.root, "filing");
+  const cmd = join(directory, "filing-reader.json");
+  const item = {
+    startedAt: "2026-11-30T16:00:00.000Z",
+    model: "gpt-6.3-astra",
+    effort: "low",
+    status: "complete",
+    elapsedMs: 1500,
+    usage: {
+      input_tokens: 100,
+      output_tokens: 10,
+      cached_input_tokens: 50,
+      reasoning_output_tokens: 2,
+      cache_write_input_tokens: 10,
+    },
+    charged: 110,
+    retry: false,
+  };
+  const week = "2026-11-30";
+  const seal = (data: unknown) => ({
+    data,
+    digest: sha256(JSON.stringify(data)),
+  });
+  const old = join(directory, `filing-week-${week}.json`);
+  await save(old, seal({ version: 1, week, attempts: [item] }));
+  await save(
+    cmd,
+    seal({
+      version: 1,
+      week,
+      attempts: [
+        {
+          startedAt: item.startedAt,
+          packet: secret,
+          model: item.model,
+          effort: item.effort,
+          editions: [],
+          status: item.status,
+          elapsedMs: item.elapsedMs,
+          usage: item.usage,
+          charged: item.charged,
+          retry: item.retry,
+        },
+      ],
+      saved: [],
+    }),
+  );
+  const install = async (key: string, before: string, again = false) => {
+    const row = {
+      key,
+      recordedAt: "2026-11-30T15:59:59.999Z",
+      model: "gpt-6.2-sol",
+      elapsedMs: 2500,
+      usage: { input_tokens: 100, output_tokens: 12 },
+    };
+    const rows = again ? [row, row] : [row];
+    await save(join(directory, "prior-media.json"), {
+      schemaVersion: 1,
+      kind: "prior-media",
+      before,
+      rows,
+      digest: sha256(JSON.stringify(rows)),
+    });
+  };
+  await install(sha256(secret), "2026-12-01");
+  const view = await f.view();
+  assert.deepEqual(view.incomplete, []);
+  assert.equal(view.periods.month.total.calls, 1);
+  assert.equal(view.periods.all.total.calls, 2);
+  assert.equal(view.periods.all.total.meanMs, 2000);
+  assert.equal(view.periods.all.total.meanTokens, 111);
+  assert.equal(view.periods.all.total.estimatedUsd, 0.00116);
+  assert.equal(view.periods.all.total.assumed, 1);
+  assert.equal(view.periods.all.total.cachedInput, null);
+  assert.equal(view.periods.month.total.cachedInput, 50);
+  assert.equal(view.periods.month.total.reasoning, 2);
+  assert.equal(view.periods.week.total.calls, 0);
+  assert.doesNotMatch(JSON.stringify(view), new RegExp(secret, "u"));
+  await rm(cmd);
+  assert.deepEqual((await f.view()).periods, view.periods);
+  await install(sha256(secret), "2026-12-01", true);
+  const collision = await f.view();
+  assert.deepEqual(collision.incomplete, ["Media"]);
+  assert.equal(collision.periods.all.total.calls, 1);
+  await save(old, {});
+  const broken = await f.view();
+  assert.deepEqual(broken.incomplete, ["Filing", "Media"]);
+  assert.equal(broken.periods.all.total.estimatedUsd, null);
+});
+it("applies per-call cache prices and long context rates without repricing reasoning", () => {
+  const known = {
+    input_tokens: 100,
+    output_tokens: 30,
+    cached_input_tokens: 40,
+    cache_write_input_tokens: 10,
+    reasoning_output_tokens: 25,
+  };
+  assert.equal(estimatedUsd("gpt-6.3-astra", known), 0.001716);
+  assert.equal(estimatedUsd("gpt-6.2-sol", known), 0.000429);
+  assert.equal(
+    estimatedUsd("gpt-6.3-astra", { input_tokens: 272000, output_tokens: 10 }),
+    2.1764,
+  );
+  assert.equal(
+    estimatedUsd("gpt-6.3-astra", { input_tokens: 272001, output_tokens: 10 }),
+    4.352616,
+  );
+  assert.equal(
+    estimatedUsd("gpt-6.2-sol", { input_tokens: 272001, output_tokens: 10 }),
+    1.088154,
+  );
+  assert.equal(estimatedUsd("unknown", known), null);
+  assert.equal(
+    estimatedUsd("gpt-6.2-sol", { ...known, cached_input_tokens: 98 }),
+    null,
+  );
+});
+it("projects Singapore slots, distinguishes unverified jobs and keeps missing hardware samples unknown", async (t) => {
+  assert.equal(
+    nextSlot(new Date("2026-12-31T20:59:59Z"), 5),
+    "2026-12-31T21:00:00.000Z",
+  );
+  assert.equal(
+    nextSlot(new Date("2026-12-31T22:00Z"), 6),
+    "2027-01-01T22:00:00.000Z",
+  );
+  assert.equal(
+    nextSlot(new Date("2027-01-02T11:59Z"), 20, true),
+    "2027-01-02T12:00:00.000Z",
+  );
+  assert.equal(
+    nextSlot(new Date("2027-01-02T12:00Z"), 20, true),
+    "2027-01-09T12:00:00.000Z",
+  );
+  const f = await fixture(t);
+  assert.ok(
+    (await f.view()).schedule.every((s) => !s.confirmed && s.next === null),
+  );
+  const vm =
+    "page size of 100 bytes\nPages active: 3.\nPages wired down: 4.\nPages occupied by compressor: 5.";
+  assert.deepEqual(deviceStats('"Device Utilization %"=5', vm, 1600), {
+    gpu: 5,
+    memory: 1200,
+    capacity: 1600,
+  });
+  assert.deepEqual(deviceStats("", "", 1600), {
+    gpu: null,
+    memory: null,
+    capacity: 1600,
+  });
 });

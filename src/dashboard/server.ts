@@ -4,6 +4,7 @@ import { isIPv4 } from "node:net";
 import { networkInterfaces } from "node:os";
 import { resolveTailnetAddresses } from "../operations/tailnet-address.js";
 import { page } from "./page.js";
+import { resources } from "./resources.js";
 import { configuration, snapshot } from "./snapshot.js";
 import { theme } from "./theme.js";
 
@@ -28,6 +29,7 @@ export async function serve(
     }
   }
   let reading: ReturnType<typeof snapshot> | undefined;
+  let sampling: ReturnType<typeof resources> | undefined;
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader(
@@ -50,7 +52,13 @@ export async function serve(
       return reply(403, "text/plain", "Local access only.");
     if (req.method !== "GET") return reply(405, "text/plain", "Read only.");
     if (req.url === "/dashboard.css") return reply(200, "text/css", theme);
-    if (req.url !== "/" && req.url !== "/status.json")
+    if (
+      req.url !== "/" &&
+      req.url !== "/status.json" &&
+      req.url !== "/schedule" &&
+      req.url !== "/usage" &&
+      req.url !== "/stats"
+    )
       return reply(404, "text/plain", "Not found.");
     try {
       reading ??= snapshot(path).finally(() => {
@@ -59,7 +67,13 @@ export async function serve(
       const current = await reading;
       if (req.url === "/status.json")
         return reply(200, "application/json", JSON.stringify(current));
-      reply(200, "text/html", page(current));
+      if (req.url === "/stats") {
+        sampling ??= resources().finally(() => {
+          sampling = undefined;
+        });
+        return reply(200, "text/html", page(current, req.url, await sampling));
+      }
+      reply(200, "text/html", page(current, req.url));
     } catch {
       reply(
         503,

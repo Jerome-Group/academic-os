@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import type { AcademicConfig } from "../config/index.js";
@@ -44,6 +44,9 @@ export const ledger = z.strictObject({
   saved: z.array(z.strictObject({ key: z.string(), choice: answer })),
 });
 type Ledger = z.infer<typeof ledger>;
+export const filingHistory = ledger.omit({ saved: true }).extend({
+  attempts: z.array(attempt.omit({ packet: true, editions: true })).max(1000),
+});
 type Item = Packet["items"][number];
 
 export function monday(date: Date) {
@@ -67,6 +70,24 @@ async function load(path: string, week: string): Promise<Ledger> {
     throw new Error(
       "Check the filing allowance ledger and clock before retrying.",
     );
+  if (record.data.week !== week && record.data.attempts.length) {
+    const data = filingHistory.parse({
+      version: 1,
+      week: record.data.week,
+      attempts: record.data.attempts.map(
+        ({ packet, editions, ...cost }) => cost,
+      ),
+    });
+    const file = join(dirname(path), `filing-week-${data.week}.json`);
+    const bytes = JSON.stringify({
+      data,
+      digest: sha256(JSON.stringify(data)),
+    });
+    const prior = await optionalLstat(file);
+    if (!prior) await writeFileAtomically(file, bytes, 0o600);
+    if ((await readNoFollow(file, 8 * 1024 * 1024)) !== bytes)
+      throw new Error("Check the archived filing allowance before retrying.");
+  }
   return {
     ...record.data,
     week,

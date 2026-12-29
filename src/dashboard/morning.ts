@@ -52,7 +52,11 @@ export async function morningJob(root: string, path: string, now: Date) {
       "failed",
       at,
       last,
-      status === "timed-out" ? `Morning job timed out. ${next}` : next,
+      status === "timed-out"
+        ? `Morning job timed out. ${next}`
+        : code === 2
+          ? "Exit 2 · Partial run. Check site results under Morning filing."
+          : `Exit ${code} · ${next}`,
     );
   if (overdue(now, at)) return observation("overdue", at, last, next);
   if (status === "attention")

@@ -9,6 +9,7 @@ import {
   readLocal,
   unknown,
 } from "./observation.js";
+import { installedJobs, schedule } from "./schedule.js";
 import { lectures, papers, refreshServices } from "./services.js";
 import { usage } from "./usage.js";
 
@@ -24,14 +25,14 @@ export async function snapshot(path: string, now = new Date()) {
   const options = config.ntulearn;
   const active = roster(config);
   const root = config.stateRoot;
-  const [courses, refresh, archive, registration, filingSpend, mediaSpend] =
+  const [courses, refresh, archive, registration, totals, jobs] =
     await Promise.all([
       optional(() => inventory(config, active)),
       refreshServices(root, now),
       config.papers ? papers(root, active, now) : null,
       optional(() => lectures(config, active, now)),
-      usage("filing", config, now),
-      usage("media", config, now),
+      usage(config, now),
+      installedJobs(path),
     ]);
   const [job, daily, weekly] = await Promise.all([
     optional(() => morningJob(root, path, now)),
@@ -94,10 +95,9 @@ export async function snapshot(path: string, now = new Date()) {
     add("PYP mirror", archive.refresh);
     add("Finals filing", archive.filing);
   }
-  const spend = [filingSpend, mediaSpend];
-  for (const item of spend)
-    if (item.status === "invalid")
-      add(`${item.label} usage`, unknown("Verify the current weekly ledger."));
+  const timings = schedule(config, path, now, jobs, routes, services);
+  for (const label of totals.incomplete)
+    add(`${label} usage`, unknown("Check saved usage records."));
   return {
     schemaVersion: 1,
     asOf: now.toISOString(),
@@ -111,6 +111,7 @@ export async function snapshot(path: string, now = new Date()) {
     morning: filed?.totals ?? null,
     nextMirror: archive?.next ?? null,
     week: monday(now),
-    spend,
+    schedule: timings,
+    ...totals,
   };
 }

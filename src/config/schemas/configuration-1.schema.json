@@ -192,6 +192,25 @@
             "additionalProperties": false
           }
         },
+        "filingBudget": {
+          "type": "object",
+          "properties": {
+            "runCalls": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "runTokens": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "weeklyCalls": { "type": "integer", "minimum": 0, "maximum": 500 },
+            "weeklyTokens": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50000000
+            }
+          },
+          "required": ["runCalls", "runTokens", "weeklyCalls", "weeklyTokens"],
+          "additionalProperties": false
+        },
         "codexPath": {
           "type": "string",
           "minLength": 1,

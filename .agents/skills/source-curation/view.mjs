@@ -12,6 +12,11 @@ export function state({ phase, swap, edited, navigation }) {
   if (phase === "Register" && swap === "registerCaptured")
     return "Register exchanged";
   return {
+    Reader: "Check saved answer and remaining allowance",
+    Reserved: "Reserve one reader attempt",
+    Read: "Await the answer",
+    Deferred: "Show the pending edition",
+    Admitted: "Validate the proposed destination",
     CheckLesson: "Check the finished lesson and local recording",
     CheckAssets: "Check text and board images",
     SaveLesson: "Publish or relink the weekly lesson",
@@ -41,6 +46,14 @@ export function step(action, from, to) {
   )
     return null;
   return {
+    Admit: {
+      Admitted: "evidence matches",
+      Deferred: "allowance spent",
+      Reserved: "new evidence",
+    }[to.phase],
+    CallReader: "use one attempt",
+    SaveAnswer: "persist answer with evidence",
+    RetryReader: "resume without refund",
     CheckLesson:
       to.phase === "LessonHeld"
         ? "source or local edit conflicts"

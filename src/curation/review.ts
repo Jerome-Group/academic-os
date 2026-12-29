@@ -5,15 +5,18 @@ import type { VerifiedSite } from "../imports/observe.js";
 import { type Edition, editionKey } from "../imports/records.js";
 import { reason } from "../imports/targets.js";
 import { optionalLstat } from "../mounted/seed-file.js";
-import { type Answer, classify, type Packet } from "./classify.js";
+import type { Answer, Packet } from "./classify.js";
 import {
   existingCopy,
   issuedNumber,
   number,
   part,
   relatedUnits,
+  tutorialScope,
 } from "./companion.js";
 import { evidence } from "./evidence.js";
+import { issuedRule } from "./issued.js";
+import type { FilingReader } from "./reader.js";
 import {
   allowedHomes,
   isUnmappedAssessment,
@@ -27,7 +30,11 @@ import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 type Item = Packet["items"][number];
 const protect = /hint|answer|key\b|solution|[_-]sol\b|worked/iu;
 
-export function rule(item: Item, units: Packet["units"]): Answer | undefined {
+export function rule(
+  item: Item,
+  units: Packet["units"],
+  code: string,
+): Answer | undefined {
   const { id, name, body } = item;
   if (item.kind === "instructor-topic") return;
   if (item.kind !== "attachment") {
@@ -70,6 +77,8 @@ export function rule(item: Item, units: Packet["units"]): Answer | undefined {
       missing: "",
     };
   }
+  const direct = issuedRule(item, units, code);
+  if (direct) return direct;
   const title = basename(name);
   const issued = issuedNumber(name);
   const week = name.match(/(?:teaching )?week\s*(\d+)/iu)?.[1];
@@ -183,16 +192,18 @@ export async function translate(
       throw new Error(
         "Tutorial number conflicts with the issued item. Confirm the printed number.",
       );
-    block = `Tutorial ${issued}`;
-    const companion = relatedUnits(map).filter((u) =>
-      u.related.some((r) => number(r) === issued),
-    );
-    if (companion.length) units = companion.map((u) => u.unit);
+    const scope = tutorialScope(issued, item, relatedUnits(map));
+    block = scope.block;
+    if (scope.units.length) units = scope.units;
     if (
       ["questions", "hints", "solutions"].includes(role) &&
       !/\b(?:part|version|revised|correction|supplement)\b/iu.test(label)
     ) {
-      stem = `Tutorial_${issued}_${role[0]?.toUpperCase()}${role.slice(1)}`;
+      stem =
+        block.replaceAll(" ", "_") +
+        "_" +
+        role[0]?.toUpperCase() +
+        role.slice(1);
     }
   }
   const reviewPart = part(label);
@@ -245,11 +256,23 @@ export async function translate(
 
   const homes = allowedHomes(definition);
   let home: string = artifactHomes[kind];
-  if (kind === "tutorial" && !homes.includes(home))
-    home =
-      homes.find(
-        (p) => p.startsWith(`${home}/`) && issued && number(p) === issued,
-      ) ?? home;
+  const group = issued ?? number(block);
+  if (kind === "tutorial" && !homes.includes(home)) {
+    const folders = homes.filter(
+      (p) => p.startsWith(`${home}/`) && group && number(p) === group,
+    );
+    const exact = folders.find((p) => basename(p) === block);
+    const target = exact ?? (folders.length === 1 ? folders[0] : undefined);
+    if (!target)
+      throw new Error(
+        "Confirm the issued tutorial group in the Module Definition.",
+      );
+    home = target;
+  }
+  if (kind === "project") {
+    home += "/10 Briefs";
+    if (role === "questions") role = "resource";
+  }
   if (kind === "resource") home = "90 Resources/00 Unclassified";
   if (kind === "lab") home += `/${role === "data" ? "40 Data" : "10 Briefs"}`;
   const exercised =
@@ -260,7 +283,10 @@ export async function translate(
     role === "questions";
   const section = exercised
     ? "tutorials"
-    : role === "data" || role === "code" || kind === "resource"
+    : role === "data" ||
+        role === "code" ||
+        kind === "resource" ||
+        kind === "project"
       ? "supplementary_materials"
       : kind === "lecture"
         ? "lectures"
@@ -352,7 +378,7 @@ export async function review(
   prior: Map<string, RecordRow>,
   overrides: Map<string, Resolution>,
   directory: string,
-  executable: string | undefined,
+  reader: FilingReader,
 ) {
   const { route, entries } = site;
   const { course, root } = route;
@@ -361,7 +387,7 @@ export async function review(
   const choices = new Map<string, Resolution>();
   const pending: { edition: string; path: string; reason: string }[] = [];
   const needs: Item[] = [];
-  const runs: Omit<Awaited<ReturnType<typeof classify>>, "items">[] = [];
+  const offset = reader.attempts.length;
   const material = new Map<string, Edition>();
   let retained: ReturnType<typeof retainedEditions> | undefined;
   function defer(id: string, error: unknown) {
@@ -448,48 +474,18 @@ export async function review(
         entries,
         history,
       );
-      const issued = issuedNumber(item.name);
-      const printed = number(item.body.slice(0, 175));
-      if (
-        entry.kind === "attachment" &&
-        issued &&
-        printed &&
-        issued !== printed &&
-        exact.length
-      ) {
-        throw new Error(
-          `The new label says Tutorial ${issued}, but the same bytes show Tutorial ${printed}. Keep the earlier link and confirm the printed number.`,
-        );
-      }
-      const direct = rule(item, units);
+      const direct = rule(item, units, code);
       if (direct) await accept(direct, item);
       else needs.push(item);
     } catch (error) {
       defer(id, error);
     }
   }
-  for (let start = 0; start < needs.length; start += 16) {
-    const items = needs.slice(start, start + 16);
-    try {
-      if (!executable)
-        throw new Error(
-          "No filing reader configured. Inspect this item and supply its classification or configure codexPath.",
-        );
-      const { items: answers, ...run } = await classify(
-        executable,
-        directory,
-        [{ units, items }],
-        "gpt-6.3-astra",
-        "high",
-      );
-      runs.push(run);
-      for (const answer of answers) {
-        const item = items.find((i) => i.id === answer.id);
-        if (item) await accept(answer, item);
-      }
-    } catch (error) {
-      for (const item of items) defer(item.id, error);
-    }
-  }
-  return { choices, pending, runs };
+  await reader.read(
+    { course: code, siteRole: route.destination, units, items: needs },
+    definition,
+    accept,
+    defer,
+  );
+  return { choices, pending, runs: reader.attempts.slice(offset) };
 }

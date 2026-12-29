@@ -24,6 +24,7 @@ import { publishCoursePage } from "./collection.js";
 import type { WeeklyLessons } from "./gallery.js";
 import { linkedPage } from "./page.js";
 import { type Publisher, replaceText, stageExclusive } from "./publication.js";
+import type { FilingReader } from "./reader.js";
 import {
   checkDestination,
   components,
@@ -276,7 +277,7 @@ export async function reconcile(
   preview: boolean,
   overrides: Map<string, Resolution>,
   reviewed: Map<string, ReviewStatus>,
-  executable?: string,
+  reader: FilingReader,
   lessons: WeeklyLessons = new Map(),
 ) {
   const { route, attemptId } = site;
@@ -330,15 +331,7 @@ export async function reconcile(
     choices,
     pending: issues,
     runs,
-  } = await review(
-    site,
-    map,
-    definition,
-    prior,
-    overrides,
-    directory,
-    executable,
-  );
+  } = await review(site, map, definition, prior, overrides, directory, reader);
   for (const { edition } of issues)
     if (overrides.has(edition)) reviewed.set(edition, "disputed");
   for (const row of archives.values()) {

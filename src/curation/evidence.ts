@@ -54,11 +54,14 @@ async function excerpt(path: string, directory: string) {
       "-f",
       "1",
       "-l",
-      "4",
+      "1",
       path,
       "-",
     ]).catch(() => "");
-    if ((body.match(/[a-zA-Z]{3,}/gu) ?? []).length < 5) {
+    if (
+      (body.match(/[a-zA-Z]{3,}/gu) ?? []).length < 5 ||
+      (body.match(/\P{ASCII}/gu)?.length ?? 0) > body.length / 3
+    ) {
       const tmp = await mkdtemp(join(directory, "ocr-"));
       try {
         const page = join(tmp, "page");
@@ -206,6 +209,12 @@ export async function evidence(
     name,
     kind: topic ? "instructor-topic" : e.kind,
     body,
+    duplicates: entries
+      .filter(
+        (other) =>
+          other.sha256 === e.sha256 && other.relativePath !== e.relativePath,
+      )
+      .map((other) => clean(unnumberedSourcePath(other.relativePath), 240)),
     nearby,
     history,
   };

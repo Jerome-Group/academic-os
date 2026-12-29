@@ -15,7 +15,7 @@ node --test --test-name-pattern='leaves staged and interrupted|resumes an interr
 
 Use Java 21, the pinned [TLC jar](../seed-ownership/vendor/tla2tools.jar), and
 the host's external scratch. From this directory, set `jar` to the absolute
-jar path and `out` to an empty private output directory. Run all four configurations.
+jar path and `out` to an empty private output directory. Run all five configurations.
 
 ```sh
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
@@ -26,6 +26,8 @@ java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/skip-assets" -config skip-assets.cfg EditionPlacement.tla
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/drop-local" -config drop-local.cfg EditionPlacement.tla
+java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
+  -workers 1 -noGenerateSpecTE -metadir "$out/lose-charge" -config lose-charge.cfg EditionPlacement.tla
 ```
 
 `normal.cfg` must pass. `ignore-register.cfg` must report
@@ -87,5 +89,12 @@ stopped before register publication. It excludes failed I/O within an exchange,
 edits racing with a running exchange, power loss, multiple writers and
 editions, existing decision upgrades, reviewed-decision outcomes, unscoped
 assessments, preview and Research.
+The reader branch models one packet, one attempt per week and an exact
+evidence match. Run `lose-charge.cfg` as a fifth configuration. Losing a
+reservation on retry permits a second call and violates `ReaderWithinAllowance`.
+The CLI tests named `keeps streams separate` and `reserves an attempt`
+check actual reuse, failed attempts, corrupt state and Monday rollover.
+The model omits token counts, packet content, other weeks and reader quality.
+
 Review the [bound sources](coverage.json) before refreshing them and use
 `/maintain-formal-verification-skill` when behavior changes.

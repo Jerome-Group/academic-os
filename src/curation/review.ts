@@ -175,6 +175,7 @@ export async function translate(
       "Possible worked material. Check the issued label before exposing it to the learner.",
     );
   const issued = issuedNumber(item.name);
+  const group = issued ?? number(item.body.slice(0, 190)) ?? number(block);
   let units = [...new Set(a.units)];
   if (/hints?/iu.test(label)) role = "hints";
   if (issued && role === "data") {
@@ -186,16 +187,17 @@ export async function translate(
       .join("_");
     stem = `Tutorial_${issued}_${title}`;
   }
-  if (kind === "tutorial" && issued) {
+  if (kind === "tutorial" && group) {
     const predicted = number(stem.replaceAll("_", " "));
-    if (predicted && predicted !== issued)
+    if ([predicted, number(block)].some((n) => n && n !== group))
       throw new Error(
         "Tutorial number conflicts with the issued item. Confirm the printed number.",
       );
-    const scope = tutorialScope(issued, item, relatedUnits(map));
+    const scope = tutorialScope(group, item, relatedUnits(map));
     block = scope.block;
     if (scope.units.length) units = scope.units;
     if (
+      issued &&
       ["questions", "hints", "solutions"].includes(role) &&
       !/\b(?:part|version|revised|correction|supplement)\b/iu.test(label)
     ) {
@@ -256,7 +258,6 @@ export async function translate(
 
   const homes = allowedHomes(definition);
   let home: string = artifactHomes[kind];
-  const group = issued ?? number(block);
   if (kind === "tutorial" && !homes.includes(home)) {
     const folders = homes.filter(
       (p) => p.startsWith(`${home}/`) && group && number(p) === group,

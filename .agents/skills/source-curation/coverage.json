@@ -20,7 +20,7 @@
     "src/curation/apply.ts": "17b4c967cc798292dde95ffa7e2fc62598d2b159c68d413ebf7c48146f64a99d",
     "src/curation/classify.ts": "80da8240f5a297f0a585c8c1f3c424675cf10c45be689c5c2b2046841fbb6685",
     "src/curation/collection.ts": "d00a40b7d0f4ef53be57ec0dcb2eac72bcae252a81c6830441634d74bbc11b8e",
-    "src/curation/companion.ts": "b80f815cfb034eb6e09b703c31af5f688a495cb2b2cc9cfe2cdea79ca0351b87",
+    "src/curation/companion.ts": "0c2f1e9686f9114884ba9a25e8267427518927e0159df0d62acb144f3341b17d",
     "src/curation/evidence.ts": "aa7564abff8831fa78d0c05fd53fdaaa5ef3999a1f2283f5574af8998122bc89",
     "src/curation/file.ts": "402083004d603d370419e6971ec8b2900921c20d45d0c3bc13f0710e566040ff",
     "src/curation/gallery-lesson.ts": "b7c6a957636c9dabc4a8e26b8826a9d9ae3c84640d07323d443e47a1566c712d",
@@ -32,7 +32,7 @@
     "src/curation/records.ts": "5b7e6ffec61e1de59b047be293a9d264e89940292c8f9ccb19fc987ed0d986ec",
     "src/curation/relationships.ts": "8c55b196684102717283adff6b0f6fd77fcccfd456101772fc40dcc384e2d588",
     "src/curation/research.ts": "272f5a11c934c7ac59a87906247c730d49825a363e48baa53ab8a20e0217b49c",
-    "src/curation/review.ts": "16502c6693116c847046067c665c2262dbfca72182ae6e413c29d8063b3ca7f3",
+    "src/curation/review.ts": "55e707b9958a2ac20bd68cd03e0c49d519ae9adac5c4ad54454b4987228b4f99",
     "src/curation/unnumbered-source-path.ts": "d343cfd9d5c1f455c142ccbbbc2a9bf2c1e0de3967c30f0b6b76abe36fbf2855",
     "src/imports/observe.ts": "134fb6b8b22ba52650acf4c75a891f0903cb408c6bd0bb82708488f35db1bf09",
     "src/imports/records.ts": "0f8a0b96d65a6ca168c9270a7b3270a5da06fb36484427191f0ef38352ed8a16",
@@ -43,7 +43,7 @@
     "src/native-rename.ts": "37750f328a7c6502ce06e261d4c5d0775503480004c960af651b1915beadd986",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",
     "src/routine/run-morning-routine.ts": "d122851ee50e01dad1b3852c6133706113d1ff1b5410cb4294d885074b412536",
-    "test/cli/imports-file-cli.test.ts": "5798d32fea69b23d109a6ca09d38aace760beca1a3641958cb104bcab374e1d8",
+    "test/cli/imports-file-cli.test.ts": "2ce8640f62621144f29ff37d6d4f5e4d8e6688c5d1a2f0339c0e27bef78369a8",
     "test/curation/gallery.test.ts": "0accf4ca055be1a24f2525e601b81c3cb114c5119f8b5544abbdbbdddebb44a5",
     "test/fixtures/imports.ts": "e568406c242183885271a874f1e25a28c39de749cd9cfa4b22bd5af52bbb1304"
   }

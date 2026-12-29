@@ -668,6 +668,26 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
   assert.equal(await read(log), "call\n");
 });
 
+it("holds an activity with a printed number shared by two streams", async (t) => {
+  const f = await fixture(t);
+  const mapped = JSON.parse(empty);
+  mapped.units[0].unit = "Week 02";
+  for (const [i, track] of ["HL", "WB"].entries())
+    mapped.units[i].source.tutorials[0].block = `${track} Tutorial 01`;
+  await writeFile(f.map, JSON.stringify(mapped));
+  const ambiguous = {
+    id: "mixed",
+    path: "02 Week 2/01 Session 2 Pre-Tutorial Activity.txt",
+    body: "Tutorial 1: Activity for discussion.",
+  };
+  await f.publish([{ ...f.site, items: [ambiguous] }]);
+  const conflict = await f.file(2);
+  assert.match(conflict.gaps.join(" "), /tutorial stream/u);
+  assert.equal(await read(f.register), "");
+  assert.deepEqual(JSON.parse(await read(f.map)), mapped);
+  assert.deepEqual(conflict.modules[0].placed, []);
+});
+
 it("reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work", async (t) => {
   const f = await fixture(t);
   await f.publish([

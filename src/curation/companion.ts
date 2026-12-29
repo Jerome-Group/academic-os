@@ -31,7 +31,7 @@ export function tutorialScope(
   const text = `${item.name} ${item.body.slice(0, 180)}`.replaceAll("_", " ");
   const matches = [...tracks].filter((track) =>
     new RegExp(
-      `\\b${track} +Tutorial[ -]*0*${Number(issued)}(?!\\d)`,
+      `\\b${track} +(?:Tutorial|Topic)[ -]*0*${Number(issued)}(?!\\d)`,
       "iu",
     ).test(text),
   );

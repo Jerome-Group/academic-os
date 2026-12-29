@@ -332,6 +332,22 @@ export const cliCapabilities: Capability[] = [
       "Validated local, cohort or service shape and format version only; no path, credential or provider payload; validation failure exits 2.",
   },
   {
+    ...cli(
+      "module profile",
+      [
+        "private evidence cache and recovery checkpoints",
+        "active Module Profile, supported Definition folders and topics on apply",
+      ],
+      ["current issued materials or local course outline"],
+      "module profile --preview",
+      ["test/cli/module-profile-cli.test.ts"],
+    ),
+    invocation:
+      "node dist/src/cli.js module profile --config <private-config> [--module <code>] (--preview | --apply) --json",
+    result:
+      "Cited updates for active Modules with evidence, changes and unresolved conflicts. Gaps exit 2.",
+  },
+  {
     ...cli("module inspect", [], [], null, [
       "test/cli/module-inspect-cli.test.ts",
       "test/config/configuration-boundary.test.ts",
@@ -674,7 +690,7 @@ export const cliCapabilities: Capability[] = [
       "imports file",
       [
         "private filing index and recovery state",
-        "Module copies, Source Map, Curation Register and Media Gallery unless previewing",
+        "Module copies, Profile, Definition, Source Map, Curation Register and Media Gallery unless previewing",
       ],
       [
         "verified private course collection, explicit bindings and local academic records",

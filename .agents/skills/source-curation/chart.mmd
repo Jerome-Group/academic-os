@@ -4,81 +4,94 @@ title: "Module edition filing"
 stateDiagram-v2
   s0: Read filing state
   s1: Check the finished lesson and local recording
-  s2: Check saved answer and remaining allowance
-  s3: Check text and board images
-  s4: Prepare filing checkpoint
-  s5: Preserve the conflict
-  s6: Reserve one reader attempt
-  s7: Await the answer
-  s8: Publish or relink the weekly lesson
-  s9: Check target and recorded controls
-  s10: Validate the proposed destination
-  s11: Show the pending edition
-  s12: Lesson available
-  s13: Place or verify the copy
-  s14: Confirm Module binding
-  s15: Preserve conflict for reconciliation
-  s16: Week links to lesson and verified media
-  s17: Week links to local copy only
-  s18: Publish study map
-  s19: Study map staged
-  s20: Study map exchanged
-  s21: Publish Curation Register
-  s22: Interrupted filing with a local edit
-  s23: Register staged
-  s24: Register exchanged
-  s25: Clear verified checkpoint
-  s26: Decision recorded
+  s2: Read verified course evidence
+  s3: Check saved answer and remaining allowance
+  s4: Check text and board images
+  s5: Prepare filing checkpoint
+  s6: Preserve the conflict
+  s7: Keep the prior Profile
+  s8: Checkpoint cited changes
+  s9: Reserve one reader attempt
+  s10: Profile edited during interruption
+  s11: Read back the updated Profile
+  s12: Await the answer
+  s13: Publish or relink the weekly lesson
+  s14: Check target and recorded controls
+  s15: Validate the proposed destination
+  s16: Show the pending edition
+  s17: Lesson available
+  s18: Place or verify the copy
+  s19: Confirm Module binding
+  s20: Preserve conflict for reconciliation
+  s21: Week links to lesson and verified media
+  s22: Week links to local copy only
+  s23: Publish study map
+  s24: Study map staged
+  s25: Study map exchanged
+  s26: Publish Curation Register
+  s27: Interrupted filing with a local edit
+  s28: Register staged
+  s29: Register exchanged
+  s30: Clear verified checkpoint
+  s31: Decision recorded
   [*] --> s0
   [*] --> s1
   [*] --> s2
-  s0 --> s4: new decision
-  s1 --> s3: verified input
-  s1 --> s5: source or local edit conflicts
-  s2 --> s6: new evidence
-  s3 --> s1: repeat or resume
-  s3 --> s5: attachment conflicts
-  s3 --> s8: verified or restored all attachments
-  s4 --> s9: persist plan before publication
-  s5 --> s1: repeat or resume
-  s6 --> s7: use one attempt
-  s6 --> s2: resume without refund
-  s7 --> s10: persist answer with evidence
-  s7 --> s2: resume without refund
-  s2 --> s11: allowance spent
-  s8 --> s1: repeat or resume
-  s8 --> s12: verified lesson
-  s9 --> s13: controls agree
-  s10 --> s2: resume without refund
-  s0 --> s9: resume checkpoint
-  s11 --> s2: resume without refund
-  s12 --> s1: repeat or resume
-  s12 --> s16: publish checked links
-  s13 --> s14: verified copy available
-  s13 --> s15: destination conflicts
-  s14 --> s18: binding confirmed
-  s15 --> s0: retry filing or restore recorded map bytes
-  s16 --> s1: repeat or resume
-  s16 --> s17: recording missing and saved copy safe
-  s2 --> s10: evidence matches
+  [*] --> s3
+  s0 --> s5: new decision
+  s1 --> s4: verified input
+  s1 --> s6: source or local edit conflicts
+  s2 --> s7: missing evidence
+  s2 --> s8: supported facts
+  s3 --> s9: new evidence
+  s4 --> s1: repeat or resume
+  s4 --> s6: attachment conflicts
+  s4 --> s13: verified or restored all attachments
+  s5 --> s14: persist plan before publication
+  s6 --> s1: repeat or resume
+  s7 --> s2: recheck evidence and controls
+  s8 --> s10: edit after planning
+  s8 --> s2: recheck evidence and controls
+  s8 --> s11: controls agree
+  s9 --> s12: use one attempt
+  s9 --> s3: resume without refund
+  s10 --> s7: protect personal edit
+  s12 --> s15: persist answer with evidence
+  s12 --> s3: resume without refund
+  s3 --> s16: allowance spent
+  s13 --> s1: repeat or resume
+  s13 --> s17: verified lesson
+  s14 --> s18: controls agree
+  s15 --> s3: resume without refund
+  s0 --> s14: resume checkpoint
+  s16 --> s3: resume without refund
   s17 --> s1: repeat or resume
-  s18 --> s19: stage planned map
-  s19 --> s20: exchange map files
-  s20 --> s21: verify map readback
-  s0 --> s22: edit map while stopped
-  s21 --> s23: stage planned register
-  s22 --> s9: resume checkpoint
-  s23 --> s0: retry filing
-  s23 --> s24: exchange register files
-  s14 --> s19: binding confirmed
-  s24 --> s25: verify register readback
-  s9 --> s15: local edit found
-  s25 --> s26: remove completed plan
-  s14 --> s20: binding confirmed
-  s15 --> s22: retry filing
-  s26 --> s0: retry filing
-  s0 --> s26: already recorded
-  s18 --> s21: verify map readback
-  s18 --> s23: verify map readback
-  s18 --> s24: verify map readback
-  s21 --> s25: verify register readback
+  s17 --> s21: publish checked links
+  s18 --> s19: verified copy available
+  s18 --> s20: destination conflicts
+  s19 --> s23: binding confirmed
+  s20 --> s0: retry filing or restore recorded map bytes
+  s21 --> s1: repeat or resume
+  s21 --> s22: recording missing and saved copy safe
+  s3 --> s15: evidence matches
+  s22 --> s1: repeat or resume
+  s23 --> s24: stage planned map
+  s24 --> s25: exchange map files
+  s25 --> s26: verify map readback
+  s0 --> s27: edit map while stopped
+  s26 --> s28: stage planned register
+  s27 --> s14: resume checkpoint
+  s28 --> s0: retry filing
+  s28 --> s29: exchange register files
+  s19 --> s24: binding confirmed
+  s29 --> s30: verify register readback
+  s14 --> s20: local edit found
+  s30 --> s31: remove completed plan
+  s19 --> s25: binding confirmed
+  s20 --> s27: retry filing
+  s31 --> s0: retry filing
+  s0 --> s31: already recorded
+  s23 --> s26: verify map readback
+  s23 --> s28: verify map readback
+  s23 --> s29: verify map readback
+  s26 --> s30: verify register readback

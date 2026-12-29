@@ -269,6 +269,19 @@ Filing checks printed headings against the course, week and tutorial stream.
 Conflicting labels stay in the report. A project brief goes to the enabled
 Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-allowance).
 An unchanged apply reuses the decision.
+
+Filing refreshes the active Module Profile from supported issued facts.
+To inspect local outlines and teaching materials while the library is offline,
+run these commands. Omit `--module` to check the active semester.
+
+```sh
+bin/academic-os module profile --config "$config" --module "$code" --preview --json
+bin/academic-os module profile --config "$config" --module "$code" --apply --json
+```
+
+The [Profile contract](docs/module-folder-contract.md#profile) describes which
+cells and links can change. Check reported conflicts before editing a cited row.
+
 Manual filing covers archived sites
 and retries unfinished work. It preserves personal copies and reports
 uncertain items. Healthy gallery weeks can file while a conflicting week is

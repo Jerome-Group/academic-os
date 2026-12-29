@@ -184,6 +184,20 @@ import in the private collection receipt.
 Academic-year separators are typography: a hyphen, en dash or em dash between the same years has
 the same value.
 
+Filing checks active Modules with verified receipts. `module profile` can also
+refresh local evidence without a collection. A local outline identifies the
+course, academic year and semester. An issued copy must match its recorded
+digest. The reader checks the first page or text excerpt for published topics,
+assessment rows and corroborated date corrections. Open the cited source for
+details. An unknown date remains unknown until the year and day are supported.
+
+The updater retains existing names and notes. It owns its published topic
+links and appended assessment rows. It replaces only the stock unknown row
+when assessments arrive and corrects the stock missing-binding gap from a valid
+Task Register. It never changes enrollment or progress. Existing evidence
+can enable a contextual folder. A private checkpoint protects the prior
+controls. Reconcile an edited row or missing source before retrying.
+
 ### Definition
 
 **MF-DEFINITION-001 (deterministic).** `10 Module Definition.json` is the machine authority for

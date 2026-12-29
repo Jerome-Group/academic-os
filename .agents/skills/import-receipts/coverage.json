@@ -11,7 +11,7 @@
     "src/commands/offering-readiness-command.ts": "31bcb766736e03f780c0247a5f3d11c59443d726",
     "src/commands/usage.ts": "e15409e8cd7be5feb641fe9124fdfec8029c7f44",
     "src/controls/strict-json.ts": "112e2a5b7a7a32930dc4984e98d226274ea15cef",
-    "src/curation/file.ts": "ecfc6065b0dfe99f5a6ea7deb4afb74bb03a3b4b",
+    "src/curation/file.ts": "6aab190ddf07d127f9b5018f927c4e99feec83f1",
     "src/curation/unnumbered-source-path.ts": "e6b3cd955877e3099f408c9d8c96ada95310e4a5",
     "src/imports/observe.ts": "504ece0a8e82416da6428e90483bb8509f94da67",
     "src/imports/records.ts": "55e37177607b90ec254d730fd4df13be75975972",

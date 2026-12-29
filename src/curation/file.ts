@@ -18,6 +18,7 @@ import {
   galleryGaps,
   type WeeklyLessons,
 } from "./gallery.js";
+import { refreshProfile } from "./profile.js";
 import { withPublisher } from "./publication.js";
 import { FilingReader } from "./reader.js";
 import { resolution } from "./records.js";
@@ -134,6 +135,7 @@ export async function fileImports(
       const gaps = [...report.gaps];
       const reader = new FilingReader(directory, config.ntulearn, now);
       const modules: Awaited<ReturnType<typeof reconcile>>[] = [];
+      const profiles: Awaited<ReturnType<typeof refreshProfile>>[] = [];
       const research: Awaited<ReturnType<typeof checkResearch>>[] = [];
       const galleries: ({ target: string; key: string } & GalleryResult)[] = [];
       const reviewed = new Map<string, ReviewStatus>();
@@ -202,6 +204,29 @@ export async function fileImports(
               reviewed.set(edition, status);
           }
         }
+        const targets = new Set(
+          verified
+            .filter((s) => s.route.kind === "module" && s.route.active)
+            .map((s) => s.route.target),
+        );
+        for (const target of targets) {
+          try {
+            const result = await refreshProfile(
+              config,
+              target.split("/")[1] ?? "",
+              now,
+              verified.filter((s) => s.route.target === target),
+              index,
+              directory,
+              getBinary,
+              preview,
+            );
+            profiles.push(result);
+            gaps.push(...result.gaps.map((g) => target + " · " + g));
+          } catch (error) {
+            gaps.push(target + " Profile · " + reason(error));
+          }
+        }
       });
       const decisions = resolutions.map(({ edition }) => ({
         edition,
@@ -226,6 +251,7 @@ export async function fileImports(
         preview,
         imports: report,
         modules,
+        profiles,
         research,
         galleries,
         ...(decisions.length ? { reviewed: decisions } : {}),

@@ -15,7 +15,7 @@ node --test --test-name-pattern='leaves staged and interrupted|resumes an interr
 
 Use Java 21, the pinned [TLC jar](../seed-ownership/vendor/tla2tools.jar), and
 the host's external scratch. From this directory, set `jar` to the absolute
-jar path and `out` to an empty private output directory. Run all five configurations.
+jar path and `out` to an empty private output directory. Run all six configurations.
 
 ```sh
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
@@ -28,6 +28,8 @@ java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/drop-local" -config drop-local.cfg EditionPlacement.tla
 java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
   -workers 1 -noGenerateSpecTE -metadir "$out/lose-charge" -config lose-charge.cfg EditionPlacement.tla
+java "-Djava.io.tmpdir=$TMPDIR" -XX:-UsePerfData -cp "$jar" tlc2.TLC \
+  -workers 1 -noGenerateSpecTE -metadir "$out/ignore-profile-edit" -config ignore-profile-edit.cfg EditionPlacement.tla
 ```
 
 `normal.cfg` must pass. `ignore-register.cfg` must report
@@ -95,6 +97,12 @@ reservation on retry permits a second call and violates `ReaderWithinAllowance`.
 The CLI tests named `keeps streams separate` and `reserves an attempt`
 check actual reuse, failed attempts, corrupt state and Monday rollover.
 The model omits token counts, packet content, other weeks and reader quality.
+
+The Profile branch checks one refresh and one edit after planning.
+`ignore-profile-edit.cfg` must violate `PreserveProfile`. Check actual
+corrections, mixed evidence, folder creation and resume after an edit with
+`node --test dist/test/cli/module-profile-cli.test.js` at the repository root.
+The chart abstracts document parsing and sync latency.
 
 Review the [bound sources](coverage.json) before refreshing them and use
 `/maintain-formal-verification-skill` when behavior changes.

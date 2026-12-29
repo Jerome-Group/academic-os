@@ -12,6 +12,11 @@ export function state({ phase, swap, edited, navigation }) {
   if (phase === "Register" && swap === "registerCaptured")
     return "Register exchanged";
   return {
+    Profile: "Read verified course evidence",
+    ProfilePlan: "Checkpoint cited changes",
+    PersonalEdit: "Profile edited during interruption",
+    ProfileHeld: "Keep the prior Profile",
+    ProfileWritten: "Read back the updated Profile",
     Reader: "Check saved answer and remaining allowance",
     Reserved: "Reserve one reader attempt",
     Read: "Await the answer",
@@ -46,6 +51,15 @@ export function step(action, from, to) {
   )
     return null;
   return {
+    InspectFacts:
+      to.phase === "ProfileHeld" ? "missing evidence" : "supported facts",
+    InterruptProfile: "edit after planning",
+    ApplyProfile:
+      to.phase === "ProfileHeld" ? "protect personal edit" : "controls agree",
+    ResumeProfile:
+      to.phase === "ProfileWritten"
+        ? "unchanged replay"
+        : "recheck evidence and controls",
     Admit: {
       Admitted: "evidence matches",
       Deferred: "allowance spent",

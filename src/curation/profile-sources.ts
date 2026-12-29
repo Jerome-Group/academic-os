@@ -76,7 +76,7 @@ export async function collectFacts(
     const stamp = () => fileStamp(base, file, true);
     const observed = await stamp();
     const { digest, value } = await index.observe(
-      "profile-v1/" +
+      "profile-v2/" +
         definition.code +
         "/" +
         definition.academicYear +

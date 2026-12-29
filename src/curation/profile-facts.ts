@@ -137,11 +137,25 @@ export function courseFacts(
       !/^(?:reflection exercises|group project work)/iu.test(component)
     )
       continue;
-    const continuation = lines[i + 1] ?? "";
-    const row = componentName.test(continuation)
-      ? line
-      : `${line} ${continuation}`;
-    const parsed = dates(row, definition);
+    const column = line.split(/ {3,}/u).at(-1);
+    const following = lines[i + 1] ?? "";
+    const offset = column ? line.lastIndexOf(column) : -1;
+    const wrap =
+      offset > 0 &&
+      /\bTW\s+\d+\s+end$/iu.test(line) &&
+      /\bdue dates\b/iu.test(head) &&
+      !componentName.test(following) &&
+      following.slice(0, offset).endsWith("   ") &&
+      /^\((?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\)\s*-\s*\d/iu.test(
+        following.slice(offset),
+      );
+    const row = wrap ? `${line} ${following.slice(offset)}` : line;
+    const parsed =
+      /\b(?:consultation|practice|revision session|example|mock|previous|cancelled)\b/iu.test(
+        row,
+      )
+        ? []
+        : dates(row, definition);
     facts.assessments.push({
       component,
       weight: `${value}%`,

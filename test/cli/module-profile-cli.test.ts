@@ -33,7 +33,7 @@ async function fixture(t: TestContext) {
   return { ...f, profile, read, save, run };
 }
 const outline =
-  "MH2100 AY2026-27 Semester 1\nAssessment plan\nAssignment 1 25% Individual 10 October 2026\nFinal examination 75% Individual\n";
+  "MH2100 AY2026-27 Semester 1\nAssessment plan\nAssignment 1 25% Individual 10 October 2026\nFinal examination 75% Individual\nConsultation session 15 October 2026.\n";
 const revision =
   "# Assignment 1: Revised Date, 12 October 2026\nThe assignment has been rescheduled to 12 October 2026.\n";
 
@@ -161,7 +161,7 @@ it("rechecks edits and evidence before recovering a stopped Profile publication"
   assert.equal(await f.read(), old);
   assert.equal(await readFile(collision, "utf8"), "Keep this file");
   await rm(collision);
-  const edited = old + "\nMy new text.\n";
+  const edited = `${old}\nMy new text.\n`;
   await f.save(edited);
   assert.match((await f.run(2, "--apply")).gaps.join(" "), /edited/u);
   assert.equal(await f.read(), edited);
@@ -184,7 +184,7 @@ it("reconciles only the seeded binding gap using a valid Task Register", async (
   await f.save(
     (await f.read()).replace(
       /(## Known Gaps[\s\S]+?\| --- \| --- \| --- \|)/u,
-      "$1\n" + gap,
+      `$1\n${gap}`,
     ),
   );
   await writeFile(f.register, JSON.stringify({ tasks: [] }));

@@ -1393,6 +1393,10 @@ test("Finish startup batches exact Module and Research context through CLI and O
     assert(selected.excerpt);
     assert(selected.excerpt.includes(included));
     assert(!selected.excerpt?.includes(omitted));
+    if (request === moduleRequest) {
+      assert(selected.excerpt.includes("lecture-walkthrough.tex"));
+      assert(selected.excerpt.includes("automatically create or update"));
+    }
     const guide = documents.get(structure) as Record<string, string>;
     const guideText = await stock(request === researchRequest, structure);
     assert.equal(guide.stock, true);
@@ -1557,6 +1561,10 @@ test("Finish startup batches exact Module and Research context through CLI and O
     }),
   );
   const researchWithTask = { ...researchRequest, taskId: "research-task" };
+  const walkthrough = "70 Learning/10 Lectures/01 Example/Implication";
+  const pdfText = "%PDF-1.4\n";
+  await f.saveModule(`${walkthrough}.tex`, sourceText);
+  await f.saveModule(`${walkthrough}.pdf`, pdfText);
   const cases = [
     {
       root: f.moduleRoot,
@@ -1568,7 +1576,19 @@ test("Finish startup batches exact Module and Research context through CLI and O
       sources: [
         { file: source, locator: "Section 1", sha256: sha256(sourceText) },
       ],
-      artifacts: [],
+      artifacts: [
+        {
+          path: `${walkthrough}.tex`,
+          role: "walkthrough",
+          sha256: sha256(sourceText),
+        },
+        {
+          path: `${walkthrough}.pdf`,
+          role: "walkthrough",
+          sha256: sha256(pdfText),
+          inspected: true,
+        },
+      ],
     },
     {
       root: projectRoot,
@@ -1696,6 +1716,15 @@ test("Finish startup batches exact Module and Research context through CLI and O
         assert.match(refused.stderr, pattern);
         assert(!refused.stderr.includes(f.root));
       };
+      await writeFile(
+        startupPath,
+        JSON.stringify({
+          ...startup,
+          workspace: { cursor: { area: "10 Lectures", target: "Other unit" } },
+        }),
+      );
+      expectRefusal(/walkthrough/u);
+      await writeFile(startupPath, JSON.stringify(startup));
       await writeFile(
         inputPath,
         JSON.stringify(input).replace(

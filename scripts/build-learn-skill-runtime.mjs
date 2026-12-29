@@ -42,6 +42,7 @@ const stockControlsCoveredByChatRules = {
     codeAt: 31,
     hashes: [
       stockTeaching.procedure,
+      "26a30af69a768f2054eaf503c1082ec27d79069db425cad2814e66bc636397f6",
       "5650c61e107e2eddbf297f8174d678562e9dc42c1a284790df09b9fc19baedfe",
       "6dd5849a1727c7416910a3bc772fd22599b49e40495e83afc758dc4634a1d90e",
       "7db90310e7ff1e3bfa4e1c9e4866b6d00d05f7be0e04c2fabec11802cd21796e",

@@ -10,6 +10,42 @@ For a local attempt, use the installed Node 24+ helper `scripts/attempt.mjs`. Pa
 
 Use the exact existing activity folder. The Module target is `{kind:"module",root,definitionSha256,area,folder}`. For Research use `{kind:"research",root,definitionSha256,meeting,area,unit}`. For an explicit personal workspace use `{kind:"personal",root,area,folder}` when the existing area has the supported layout. Set `root` to the exact ordinary parent of that area, such as the workspace’s `70 Learning` directory. Verify the local copy independently. A custom Research route uses its own artifact and journal procedure. Use the materialized Definition digest and the existing area's actual names. A pending exit 2 gives a recovery code. Keep source bytes and any uncertain copy.
 
-Finish only the outputs the teaching or research scope calls for. A lecture or source-led lesson may need a walkthrough. A tutorial or exercise may need feedback on the preserved attempt, a worked solution, and a concepts consolidation. A paper review follows its paper mode and prerequisites. Preserve hints or independent-practice limits still in force. Check every required solution against the complete issued question and relevant official solution or guidance. Verify the math and inspect rendered pages at the saved digest. Record observed doubts, the meaningful next step, and the actual links the live procedure requires. Reuse verified outputs with matching scope and bytes.
+## Module lectures
+
+On `/finish`, turn the lecture you taught into a walkthrough, even mid-unit.
+Use the session turns and checked source locators. Cover only the ideas,
+worked steps and questions actually discussed. Leave unread material for
+next time. A lecture cited to help with a tutorial stays part of that tutorial.
+If both activities were studied, close each separately.
+
+1. Read the Module's `70 Learning/templates/lecture-walkthrough.tex` and
+   `preamble.tex`. Match the unit, topic and source span against the latest
+   record and the files in `70 Learning/10 Lectures/<unit>/`.
+2. Start from that template for a new topic. For a continuation or correction,
+   extend the matching walkthrough in the same format. Keep earlier coverage,
+   annotations and unrelated edits. Publish changed work as the next unused
+   revision of that pair, preserving the cited originals. Reuse unchanged
+   verified work on retry. Resolve ambiguous matches or conflicting edits
+   before publishing.
+3. [Verify and publish](#verification) the pair. Cite both files as
+   `walkthrough`, mark the inspected PDF and link the current version in
+   your reply. Record this session's own coverage, locators and next step.
+   If blocked, preserve drafts and record partial or parked work with an
+   `outstanding` entry beginning “Walkthrough pending ” followed by the reason.
+   Leave the Task open.
+
+## Practice
+
+For tutorials and exercises, preserve the attempt and use the matching Module
+templates for graded feedback, worked solutions and concepts consolidation as
+the session requires. Respect hints and independent practice. Check solutions
+against the complete issued questions and available official guidance.
+For paper reviews and Research, follow the activity's own procedure.
+
+## Verification
+
+Verify the math and inspect rendered pages at the saved digest. Record observed
+doubts, next steps and the links the live procedure requires. Reuse verified
+outputs with matching scope and bytes.
 
 Batch changed, locally authored teaching TeX through the installed `/learn` artifact verifier (`artifacts.md`). Review and publish the inspected candidates before recording their PDF digests. Follow the applicable specialized procedure for cheatsheets and Research deliverables.

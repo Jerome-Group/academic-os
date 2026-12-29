@@ -141,6 +141,15 @@ blank or use `null` or `none` for no replacement. A numeric correction must reso
 work scope when several records share the number. New records use the next unused number
 above the existing records.
 
+After a Module lecture, `/finish` automatically creates or updates a walkthrough
+using the Module's `lecture-walkthrough.tex` and `preamble.tex`. It covers only
+what you studied, even if you stopped mid-lecture. Continue the same topic to
+extend the walkthrough. The new record points to the revised TeX and inspected
+PDF. Earlier versions stay readable, and repeating `/finish` reuses unchanged work.
+If generation or verification is blocked, the session stays partial or parked.
+Tutorials keep their own attempts, feedback, solutions and concept notes according
+to the practice mode. Asking for a hint preserves the rest of the exercise.
+
 A durable Finish receipt holds the original intent during a storage interruption.
 After authorized storage recovery, [resume that receipt](skills/finish/references/recovery.md).
 For a fresh closeout, add `workspace_context: "start"` in Operations or `--start`

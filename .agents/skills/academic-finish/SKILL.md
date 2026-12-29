@@ -79,6 +79,11 @@ and configured runtime proof do not attest live local journal or editor behavior
   Module and Research records through CLI and Operations, reuses the two measured
   spells, and preserves the open Task and register bytes. It reinspects the
   publication through an exact bound request without loading startup controls.
+  The copied lecture example requires sources and an inspected walkthrough pair
+  for the selected unit. A partial or parked record may name a walkthrough
+  blocker instead. Check the missing pair and wrong-unit refusals. The composer
+  checks citations before the journal opens. Template use and the accuracy of
+  the covered material require a separate teaching review.
   The copied routine examples also run through the composer. It checks Definition,
   prior record and cited digests. The controls change an inspected PDF after
   the review snapshot, omit evidence, and exercise missing and linked files,

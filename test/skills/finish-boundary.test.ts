@@ -170,14 +170,56 @@ test("the copied Finish skill discovers its references and usable runtime exampl
     );
     assert.equal(captured.status, 0, captured.stderr);
     await writeFile(snapshot, captured.stdout);
-    const result = spawnSync(
-      process.execPath,
-      [helper, root, report, inputFile, snapshot],
-      { encoding: "utf8" },
-    );
+    const compose = () =>
+      spawnSync(process.execPath, [helper, root, report, inputFile, snapshot], {
+        encoding: "utf8",
+      });
+    const result = compose();
     assert.equal(result.status, 0, result.stderr);
     examples.push(parseFinishRequest(JSON.parse(result.stdout)));
+    if (recordCursor.area === "10 Lectures") {
+      const { artifacts } = input.record;
+      const retry = async (changes: object) => {
+        await writeFile(
+          inputFile,
+          JSON.stringify({ ...input, record: { ...input.record, ...changes } }),
+        );
+        return compose();
+      };
+      for (const changes of [
+        { artifacts: [] },
+        { artifacts: artifacts.slice(0, 1) },
+        { artifacts: artifacts.slice(1) },
+        { artifacts: artifacts.map((item) => ({ ...item, inspected: false })) },
+        { artifacts: artifacts.map((item) => ({ ...item, role: "notes" })) },
+        { sources: [] },
+        { status: "complete", artifacts: [], outstanding: [] },
+        {
+          status: "complete",
+          artifacts: [],
+          outstanding: ["Walkthrough pending because TeX is unavailable."],
+        },
+      ]) {
+        const missing = await retry(changes);
+        assert.equal(missing.status, 2, JSON.stringify(changes));
+        assert.match(missing.stderr, /walkthrough/u);
+        assert.equal(missing.stdout, "");
+      }
+      const pending = await retry({
+        artifacts: [],
+        outstanding: ["Walkthrough pending because TeX is unavailable."],
+      });
+      assert.equal(pending.status, 0, pending.stderr);
+      parseFinishRequest(JSON.parse(pending.stdout));
+    }
   }
+  const lecture = examples.find(
+    (example) => example.action === "commit" && example.kind === "lecture",
+  );
+  assert(lecture?.action === "commit" && lecture.record?.status === "partial");
+  assert.equal(lecture.record.sources[0]?.locator, "Slides 1–5");
+  assert.equal(lecture.record.scope.area, "10 Lectures");
+  assert.equal(lecture.record.artifacts.length, 2);
   const moduleInspect = examples.find(
     (example) => example.action === "inspect" && "module" in example.target,
   );

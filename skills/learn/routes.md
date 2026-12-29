@@ -97,3 +97,6 @@ latest scope and practice preferences. When writing or revising teaching TeX, us
 
 For `/finish`, “finish”, or a wrap-up request, load the installed Finish skill with the exact
 scope and live Teaching Procedure. Carry forward existing record and Task bindings.
+For a Module lecture, pass the exact unit, covered locators, worked steps and
+existing walkthrough to Finish for automatic creation or update. Keep tutorial
+questions and attempts with their own activity.

@@ -7,19 +7,29 @@ stateDiagram-v2
   s2: Research route refused
   s3: Course routed to the Research project
   s4: Canonical Definition accepted
-  s5: Controls read
-  s6: Definition recheck passed
-  s7: No project-root mirror flagged
-  s8: Project-root directory requires classification
-  s9: Non-directory entry fails audit
+  s5: Preserved for review
+  s6: Verified programme copy
+  s7: Controls read
+  s8: Source Register exchange interrupted
+  s9: Edition registered once and queued
+  s10: Definition recheck passed
+  s11: No project-root mirror flagged
+  s12: Project-root directory requires classification
+  s13: Non-directory entry fails audit
   [*] --> s0
   s0 --> s1: canonical Definition invalid or canonical Definition missing or canonical Definition path has unsafe kind
   s0 --> s2: Definition has no course ID or course ID differs from the Definition or configured project differs from the Definition
   s0 --> s3: configured project and course ID match the Definition
   s0 --> s4: read the closed JSON Definition
-  s4 --> s5: read the project controls
-  s5 --> s1: Definition digest changed or Definition became invalid or Definition disappeared or Definition became nonordinary
-  s5 --> s6: reread the same ordinary Definition bytes
-  s6 --> s7: NTULearn is absent
-  s6 --> s8: find an unclassified NTULearn directory
-  s6 --> s9: find a non-directory NTULearn entry
+  s3 --> s5: check receipt and project bytes #183; Ambiguous or check receipt and project bytes #183; Edited
+  s3 --> s6: check receipt and project bytes #183; Verified
+  s4 --> s7: read the project controls
+  s6 --> s8: publish the exact copy and citation
+  s6 --> s9: publish the exact copy and citation
+  s7 --> s1: Definition digest changed or Definition became invalid or Definition disappeared or Definition became nonordinary
+  s7 --> s10: reread the same ordinary Definition bytes
+  s8 --> s9: recheck the pending exchange
+  s8 --> s5: recheck the pending exchange
+  s10 --> s11: NTULearn is absent
+  s10 --> s12: find an unclassified NTULearn directory
+  s10 --> s13: find a non-directory NTULearn entry

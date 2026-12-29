@@ -1,6 +1,4 @@
 import { join } from "node:path";
-import type { ImportReport } from "../imports/observe.js";
-import { fileImports } from "../curation/file.js";
 import { sha256 } from "../checksum.js";
 import { planCohortAudit } from "../cohort/index.js";
 import {
@@ -11,27 +9,29 @@ import {
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import { researchProjectControlPaths as paths } from "../conformance/research-project-control-paths.js";
 import { validateResearchProjectDefinition } from "../conformance/validate-research-project-definition.js";
-import { assertNoRegisterHold } from "../tasks/recoverable-register-file.js";
-import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
-import type {
-  TaskRefreshTarget,
-  TaskRegisterTarget,
-} from "../tasks/refresh-task-registers.js";
+import { fileImports } from "../curation/file.js";
+import type { ImportReport } from "../imports/observe.js";
 import {
-  resolveTarget,
   resolveConfiguredResearchProjectRoots,
+  resolveTarget,
 } from "../mounted/index.js";
 import {
   readModuleTasks,
   readStudyRecords,
-  taskRecords,
   studyRecords,
+  taskRecords,
 } from "../mounted/module-records.js";
 import { readResearchProjectAuthority } from "../mounted/research-project-authority.js";
 import {
-  configuredTaskTarget,
   configuredResearchProjectTaskTarget,
+  configuredTaskTarget,
 } from "../tasks/configured-task-targets.js";
+import { assertNoRegisterHold } from "../tasks/recoverable-register-file.js";
+import type {
+  TaskRefreshTarget,
+  TaskRegisterTarget,
+} from "../tasks/refresh-task-registers.js";
+import { taskRegisterGeneration } from "../tasks/task-refresh-receipt.js";
 import type { TaskRegister } from "../tasks/types.js";
 import { writeFileAtomically } from "../write-file-atomically.js";
 import { fileStamp, withMorningIndex } from "./morning-index.js";
@@ -44,6 +44,70 @@ function taskSummary(register: TaskRegister) {
     open: register.tasks
       .filter((task) => task.status === "open")
       .map(({ title, doDate }) => ({ title, doDate })),
+  };
+}
+
+function filingSummary(
+  filing: Awaited<ReturnType<typeof fileImports>>,
+  elapsedMs: number,
+) {
+  const processed: string[] = [],
+    pending: string[] = [],
+    failed: string[] = [];
+  for (const site of filing.imports.sites) {
+    if (["excluded", "collection-only"].includes(site.status)) continue;
+    const key = site.key ?? site.target;
+    const module = filing.modules.find((m) => m.key === key);
+    const project = filing.research.find((r) => r.target === site.target);
+    const gallery = filing.galleries.find((g) => g.key === key);
+    const profile = filing.profiles.find((p) => p.target === site.target);
+    const blocked = site.status === "current" && !module && !project;
+    if (
+      blocked ||
+      ["invalid", "failed", "missing", "unconfigured", "legacy"].includes(
+        site.status,
+      ) ||
+      (site.status === "refused" && site.access !== "locked") ||
+      site.access === "login" ||
+      (module && !profile) ||
+      gallery?.status === "failed" ||
+      site.weekly?.status === "invalid"
+    )
+      failed.push(key);
+    else if (
+      site.status !== "current" ||
+      project?.pending.length ||
+      module?.issues.length ||
+      profile?.gaps.length ||
+      gallery?.issues.length ||
+      (filing.imports.weekly &&
+        (!site.weekly ||
+          !["complete", "disabled"].includes(site.weekly.status)))
+    )
+      pending.push(key);
+    else processed.push(key);
+  }
+  return {
+    schemaVersion: 1,
+    processed,
+    pending,
+    failed,
+    elapsedMs,
+    readerCalls: filing.readerAttempts.length,
+    placed: [...filing.modules, ...filing.research].reduce(
+      (sum, m) => sum + m.placed.length,
+      0,
+    ),
+    lessons: filing.galleries.reduce((sum, g) => sum + g.changed, 0),
+    weeklyOnly: filing.galleries
+      .filter(
+        (g) => g.files.length && !filing.modules.some((m) => m.key === g.key),
+      )
+      .map((g) => ({ key: g.key, target: g.target, files: g.files })),
+    profiles: filing.profiles
+      .filter((p) => p.changes.length)
+      .map((p) => p.target),
+    gaps: filing.gaps.length,
   };
 }
 
@@ -113,11 +177,27 @@ export async function runMorningRoutine(
       if (config.tasks) await requireRecentPull(source, observed.value, now);
     }
     let imports: ImportReport | undefined;
+    let summary: ReturnType<typeof filingSummary> | undefined;
     if (config.ntulearn?.schedulePath)
       await check("NTULearn", async () => {
+        const started = performance.now();
         const filing = await fileImports(config, now, { scheduled: true });
         imports = filing.imports;
+        summary = filingSummary(
+          filing,
+          Math.round(performance.now() - started),
+        );
         gaps.push(...filing.gaps);
+        for (const project of filing.research)
+          if (project.placed.length || project.recorded || project.resumed)
+            changed.add(
+              project.target +
+                " · " +
+                project.placed.length +
+                " sources filed, " +
+                project.recorded +
+                " new citations",
+            );
         for (const site of filing.modules) {
           if (site.changed || site.resumed)
             changed.add(
@@ -225,7 +305,7 @@ export async function runMorningRoutine(
     }
     const report = {
       date,
-      ...(imports ? { imports } : {}),
+      ...(imports ? { imports, filing: summary } : {}),
       observedAt: now.toISOString(),
       covered,
       changed: [...changed],

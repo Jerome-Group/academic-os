@@ -1,6 +1,9 @@
 export const approvedPublicationLineHashes: Readonly<
   Partial<Record<string, readonly string[]>>
 > = {
+  "test/imports/paired.test.ts": [
+    "858988273cd64503c34f35a1f19da1cf568760e8c10fd15114077b51d9121e87",
+  ],
   "test/cli/module-profile-cli.test.ts": [
     "bf0ee4ba8f88902f60779a8ba4697ac3442d43d79747239804366085caf53bc3",
     "ea72864d033c35f83576449de4151032c795831e1b116e947319d39cff0c2cb5",

@@ -10,6 +10,7 @@ import {
   resolveSafeFile,
 } from "../mounted/read-safe-file.js";
 import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
+import { dailyAccess, weeklyAttempt } from "./attempts.js";
 import {
   decode,
   type Edition,
@@ -34,6 +35,8 @@ export type ImportReport = Work & {
   outcome: "ready" | "current" | "verified" | "attention" | "unobserved";
   schedule: string | null;
   latestAttempt?: Schedule["status"];
+  attemptId?: string | null;
+  weekly?: { attemptId: string | null; schedule: string };
   sites: SiteReport[];
   gaps: string[];
 };
@@ -95,6 +98,7 @@ async function inspectSite(
 ): Promise<
   Omit<SiteReport, "target" | "destination"> & {
     verified?: VerifiedSite | undefined;
+    weeklyGuard?: (() => Promise<void>) | undefined;
   }
 > {
   const { course } = route;
@@ -102,7 +106,10 @@ async function inspectSite(
   // The producer has not committed a receipt for a pending site. Its mirror
   // can legitimately be absent or belong to the previous attempt.
   if (row?.status === "pending")
-    return { status: due === "running" ? "pending" : (due ?? "pending") };
+    return {
+      status:
+        due === "running" || due === "failed" ? "pending" : (due ?? "pending"),
+    };
   const root = course.destination;
   const control = async (name: string, limit: number) =>
     readNoFollow(await resolveSafeFile(root, [name], name), limit);
@@ -232,7 +239,11 @@ async function inspectSite(
       "Producer publication changed during filing.",
     );
   };
-  const timely = due === "complete" || due === "catch-up" || due === "partial";
+  const timely =
+    due === "complete" ||
+    due === "catch-up" ||
+    due === "partial" ||
+    due === "failed";
   const status =
     r.status !== "complete"
       ? r.status
@@ -245,6 +256,10 @@ async function inspectSite(
     ...info,
     status,
     entries: m.entries.length,
+    weeklyGuard:
+      timely && r.status === "partial" && r.verification === "passed"
+        ? confirm
+        : undefined,
     verified:
       status === "current" ||
       status === "verified" ||
@@ -283,6 +298,19 @@ export async function observeImports(
   const routes: Route[] = [];
   try {
     const scheduled = !options.manual && !!config.ntulearn?.schedulePath;
+    const weeklyPath =
+      scheduled && !options.preflight
+        ? config.ntulearn?.weeklySchedulePath
+        : undefined;
+    if (
+      !options.manual &&
+      !scheduled &&
+      (config.ntulearn?.weeklySchedulePath ||
+        config.ntulearn?.scheduledCourseIds)
+    )
+      throw new Error(
+        "Configure daily filing before enrolling scheduled sites or weekly lessons.",
+      );
     const plan = await importPlan(config, scheduled, options.site);
     const includes = (target: string) => options.targets?.has(target) ?? true;
     const plannedRoutes = plan.routes.filter(({ target }) => includes(target));
@@ -294,12 +322,42 @@ export async function observeImports(
       source === undefined
         ? undefined
         : decode(source, scheduleRecord, "NTULearn schedule");
-    if (run) report.latestAttempt = run.status;
+    if (run) {
+      report.latestAttempt = run.status;
+      report.attemptId = run.attemptId;
+    }
     const due = run ? scheduleStatus(run, now) : null;
     const mismatch = run && !sameCourses(run, plan.courses);
     report.schedule = mismatch ? "configuration-changed" : due;
     const invalid = mismatch || due === "future";
+    const daily =
+      run &&
+      !invalid &&
+      plan.schedulePath &&
+      (weeklyPath || config.ntulearn?.scheduledCourseIds)
+        ? await dailyAccess(plan.schedulePath, run, plan.courses)
+        : undefined;
+    let weekly: Awaited<ReturnType<typeof weeklyAttempt>> | undefined;
+    if (weeklyPath) {
+      try {
+        weekly = await weeklyAttempt(weeklyPath, plan.courses, now);
+        if (weekly.attemptId === run?.attemptId) {
+          weekly = undefined;
+          throw new Error("Daily and weekly attempts must be independent.");
+        }
+        report.weekly = {
+          attemptId: weekly.attemptId,
+          schedule: weekly.schedule,
+        };
+        if (weekly.schedule !== "complete")
+          report.gaps.push(`NTULearn weekly · ${weekly.schedule}`);
+      } catch (error) {
+        report.weekly = { attemptId: null, schedule: "unknown" };
+        report.gaps.push(`NTULearn weekly · ${reason(error)}`);
+      }
+    }
     const confirmSchedule = async (when: string) => {
+      await daily?.confirm();
       if (source !== undefined)
         requireEvidence(
           (await readRun()) === source,
@@ -308,7 +366,10 @@ export async function observeImports(
     };
     for (const route of plannedRoutes) {
       const { course, destination, target } = route;
-      const site = {
+      const site: Pick<
+        SiteReport,
+        "target" | "destination" | "key" | "siteId" | "weekly" | "access"
+      > = {
         target,
         destination,
         key: course.key,
@@ -320,14 +381,54 @@ export async function observeImports(
           continue;
         }
         requireEvidence(!invalid, `Invalid schedule · ${report.schedule}.`);
-        const { verified: observation, ...result } = await inspectSite(
-          route,
-          run,
-          due,
-          now,
-          report,
-          options.index,
-        );
+        if (daily) site.access = daily.site(course);
+        if (weeklyPath) {
+          route.weekly = null;
+          if (weekly) {
+            try {
+              const { evidence, ...outcome } = await weekly.site(course);
+              route.weekly = evidence ?? null;
+              site.weekly = outcome;
+              if (!["complete", "disabled"].includes(outcome.status))
+                report.gaps.push(
+                  course.key +
+                    " weekly · " +
+                    (outcome.access && outcome.access !== "open"
+                      ? outcome.access
+                      : outcome.status),
+                );
+            } catch (error) {
+              site.weekly = {
+                status: "invalid",
+                access: null,
+                error: reason(error),
+              };
+              report.gaps.push(`${course.key} weekly · ${reason(error)}`);
+            }
+          }
+        }
+        if (
+          (site.access === "login" || site.access === "error") &&
+          run?.sites.some(
+            (row) => row.siteId === course.siteId && row.status === "failed",
+          ) &&
+          due === "failed"
+        ) {
+          report.sites.push({ ...site, status: "failed" });
+          continue;
+        }
+        const {
+          verified: observation,
+          weeklyGuard,
+          ...result
+        } = await inspectSite(route, run, due, now, report, options.index);
+        if (site.access === "empty")
+          requireEvidence(
+            result.entries === 0 && result.status === "partial",
+            "Empty outline and receipt disagree.",
+          );
+        if (site.access === "login" && observation)
+          throw new Error("Expired login cannot admit a completed site.");
         report.sites.push({ ...site, ...result });
         if (observation) {
           if (scheduled) {
@@ -342,6 +443,18 @@ export async function observeImports(
             routes.push(observation.route);
           }
           verified.push(observation);
+        } else if (
+          route.weekly &&
+          weeklyGuard &&
+          (site.access === "empty" || site.access === "open")
+        ) {
+          routes.push({
+            ...route,
+            confirm: async () => {
+              await weeklyGuard();
+              await confirmSchedule("weekly filing");
+            },
+          });
         }
       } catch (error) {
         report.sites.push({ ...site, status: "invalid", error: reason(error) });
@@ -385,7 +498,13 @@ export async function observeImports(
         const detail =
           site.error ??
           (site.unread?.length ? `unread ${site.unread.join(", ")}` : "");
-        const problem = [site.status, detail].filter(Boolean).join(" · ");
+        const problem = [
+          site.status,
+          site.access === "open" ? null : site.access,
+          detail,
+        ]
+          .filter(Boolean)
+          .join(" · ");
         const targets = groups.get(problem) ?? [];
         targets.push([site.target, site.destination].filter(Boolean).join("/"));
         groups.set(problem, targets);

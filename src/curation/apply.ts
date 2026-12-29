@@ -34,7 +34,7 @@ import {
 import { relate, studyMap } from "./relationships.js";
 import { review, sameDecision } from "./review.js";
 
-async function ensureCopy(
+export async function ensureCopy(
   publisher: Publisher,
   route: Route,
   entry: Edition,

@@ -1,8 +1,8 @@
 ------------------------- MODULE ImportReceiptFreshness -------------------------
-CONSTANT IgnoreFreshness
-VARIABLES mode, schedule, evidence, status, released
+CONSTANTS IgnoreFreshness, IgnoreSnapshot
+VARIABLES mode, schedule, evidence, status, released, weekly, filed
 
-vars == <<mode, schedule, evidence, status, released>>
+vars == <<mode, schedule, evidence, status, released, weekly, filed>>
 Unavailable == {"missing", "legacy", "invalid"}
 ManualReceipts == Unavailable \cup {"complete", "partialPassed", "partialFailed",
                                     "running", "refused", "failed"}
@@ -24,6 +24,8 @@ Init ==
               /\ evidence \in ScheduledReceipts \cup {"waiting"}
   /\ status = "unreported"
   /\ released = FALSE
+  /\ weekly = "waiting"
+  /\ filed = 0
 
 Report ==
   /\ status = "unreported"
@@ -39,10 +41,26 @@ Report ==
          [] OTHER -> schedule
   /\ released' = ((status' \in {"current", "verified"})
                   \/ (mode = "manual" /\ evidence = "partialPassed"))
-  /\ UNCHANGED <<mode, schedule, evidence>>
+  /\ UNCHANGED <<mode, schedule, evidence, weekly, filed>>
 
-Done == status # "unreported" /\ UNCHANGED vars
-Next == Report \/ Done
+CanCheck == mode = "scheduled" /\ schedule = "timely" /\ status # "unreported"
+            /\ evidence \in {"complete", "partialPassed"}
+
+CheckWeekly ==
+  /\ CanCheck /\ weekly = "waiting"
+  /\ weekly' \in {"fresh", "changed", "missed", "interrupted"}
+  /\ filed' = IF weekly' = "fresh" \/ (IgnoreSnapshot /\ weekly' = "changed") THEN 1 ELSE 0
+  /\ UNCHANGED <<mode, schedule, evidence, status, released>>
+
+Repeat ==
+  /\ CanCheck /\ weekly = "fresh" /\ weekly' = "replayed"
+  /\ UNCHANGED <<mode, schedule, evidence, status, released, filed>>
+
+Done == status # "unreported" /\ (~CanCheck \/ weekly \notin {"waiting", "fresh"}) /\ UNCHANGED vars
+Next == Report \/ CheckWeekly \/ Repeat \/ Done
+
+WeeklyRequiresPinnedAttempt ==
+  filed = IF weekly \in {"fresh","replayed"} THEN 1 ELSE 0
 
 CurrentRequiresVerifiedScheduledCompletion ==
   status # "current" \/ (mode = "scheduled" /\ schedule = "timely" /\ evidence = "complete")

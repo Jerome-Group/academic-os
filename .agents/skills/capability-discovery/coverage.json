@@ -3,7 +3,7 @@
   "sourceHashes": {
     "scripts/check-contract-tests.mjs": "22137346a0d1a41e1273ca4d10091611986149357ce8e2bfb62c30de697b6e7e",
     "src/capabilities/catalog.ts": "fe3e25721bbfde5417afc32d10fe5ccb6057eb01c70c6155fe5e1bed9d2a20de",
-    "src/capabilities/checks.ts": "2921d91a97bcbd4f54b23a1dfe6ebcc3d982c46b0a3d7dca81dd4c89bfa304d2",
+    "src/capabilities/checks.ts": "9836424c10e6127c1646b34883f2323d02321d47923799e628e188c3cf6f5fa4",
     "src/capabilities/command.ts": "d8663aa9c1dfaec67bea40b9f02b1e99092dd78c17dc0a5eaf6d2a481ce6e3d5",
     "src/capabilities/teaching-journey-evidence.ts": "8db863e7779e57534ac2f678b52e3c3529d919ef518c9bf2abc05c831cc09840",
     "src/capabilities/workflow-test-reporter.ts": "7a8d30a70341d8603b7f2f53416db190212f38b5a5b709fb0f410b1ee73acd82",

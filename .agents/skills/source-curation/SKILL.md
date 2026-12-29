@@ -73,7 +73,8 @@ from a prepared or captured exchange. Filing removes the checkpoint only after
 both readbacks. The CLI stops before the register exchange, sees the new map
 and copy, preserves the intervening map edit, then resumes after the fixture
 restores the map. The recovery fixture removes the derived index, map links
-and copy to check replay, and the Research fixture checks read-only receipts.
+and copy to check replay. The Research fixtures check original and equivalent
+citations and recovery of queued programme editions.
 The reviewed-decision fixture fails register publication after the copy and
 map move, confirms
 `interrupted`, and previews repairs to a missing copy or link. The disputed-scope

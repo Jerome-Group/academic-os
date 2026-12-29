@@ -2,16 +2,12 @@ import { join } from "node:path";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import { type AcademicConfig, resolveStateRoot } from "../config/index.js";
-import { researchProjectControlPaths } from "../conformance/research-project-control-paths.js";
-import { observeImports, type VerifiedSite } from "../imports/observe.js";
+import { observeImports } from "../imports/observe.js";
 import { decode } from "../imports/records.js";
 import { reason } from "../imports/targets.js";
-import { readNoFollow, readSafeFile } from "../mounted/read-safe-file.js";
-import {
-  type MorningIndex,
-  withMorningIndex,
-} from "../routine/morning-index.js";
-import { checkCopy, type ReviewStatus, reconcile } from "./apply.js";
+import { readNoFollow } from "../mounted/read-safe-file.js";
+import { withMorningIndex } from "../routine/morning-index.js";
+import { type ReviewStatus, reconcile } from "./apply.js";
 import {
   fileGallery,
   type GalleryResult,
@@ -22,81 +18,7 @@ import { refreshProfile } from "./profile.js";
 import { withPublisher } from "./publication.js";
 import { FilingReader } from "./reader.js";
 import { resolution } from "./records.js";
-import { citesEdition, researchDecisions } from "./research.js";
-
-async function checkResearch(
-  { route, entries }: VerifiedSite,
-  index: MorningIndex,
-) {
-  if (route.kind !== "research-project")
-    throw new Error("Expected a research binding.");
-  const text = await readSafeFile(
-    route.root,
-    researchProjectControlPaths.sourceRegister.split("/"),
-    "Research register",
-  );
-  const decisions = researchDecisions(
-    text,
-    route.course.courseId,
-    route.profile,
-  );
-  const pending = [];
-  const equivalents: string[] = [];
-  for (const entry of entries) {
-    const matches = [];
-    for (const row of decisions)
-      if (
-        row.source === entry.sourceIdentity &&
-        (row.digest === entry.sha256 ||
-          (row.equivalent && entry.kind === "page")) &&
-        (await citesEdition(route, entry, row.receipt, index))
-      )
-        matches.push(row);
-    const first = matches[0];
-    if (!first || matches.length > 1) pending.push(entry.relativePath);
-    else if (first.digest === entry.sha256)
-      await checkCopy(route.root, first.destination, entry, index);
-    else {
-      const registered = decisions.find(
-        (d) =>
-          !d.equivalent &&
-          d.source === first.source &&
-          d.destination === first.destination &&
-          d.digest === first.digest,
-      );
-      if (!registered)
-        throw new Error(
-          "The equivalent edition needs its original Research receipt.",
-        );
-      const local = await readSafeFile(
-        route.root,
-        first.destination.split("/"),
-        "Registered Research copy",
-      );
-      const reference = {
-        ...entry,
-        version: first.digest,
-        sha256: first.digest,
-        bytes: Buffer.byteLength(local),
-      };
-      if (
-        sha256(local) !== first.digest ||
-        !(await citesEdition(route, reference, registered.receipt, index))
-      )
-        throw new Error(
-          "Verify the original Research page and receipt before accepting its equivalent.",
-        );
-      await checkCopy(route.root, first.destination, reference, index);
-      equivalents.push(entry.relativePath);
-    }
-  }
-  return {
-    target: route.target,
-    verified: entries.length - pending.length,
-    pending,
-    equivalents,
-  };
-}
+import { fileResearch } from "./research-filing.js";
 
 export async function fileImports(
   config: AcademicConfig,
@@ -136,7 +58,7 @@ export async function fileImports(
       const reader = new FilingReader(directory, config.ntulearn, now);
       const modules: Awaited<ReturnType<typeof reconcile>>[] = [];
       const profiles: Awaited<ReturnType<typeof refreshProfile>>[] = [];
-      const research: Awaited<ReturnType<typeof checkResearch>>[] = [];
+      const research: Awaited<ReturnType<typeof fileResearch>>[] = [];
       const galleries: ({ target: string; key: string } & GalleryResult)[] = [];
       const reviewed = new Map<string, ReviewStatus>();
       await withPublisher(directory, async (getBinary) => {
@@ -151,11 +73,18 @@ export async function fileImports(
             return binary;
           };
           let lessons: WeeklyLessons | undefined;
-          if (route.kind === "module") {
+          if (route.kind === "module" && route.weekly !== null) {
             try {
+              const confirm = async () => {
+                await route.confirm();
+                await route.weekly?.confirm();
+              };
               const gallery = await fileGallery({
-                publisher: forRoute(route),
-                confirm: route.confirm,
+                publisher: forRoute({ ...route, confirm }),
+                confirm,
+                ...(route.weekly
+                  ? { weeklyManifest: route.weekly.manifest }
+                  : {}),
                 moduleRoot: root,
                 code: root.split("/").at(-1) ?? "",
                 siteRoot: course.destination,
@@ -174,7 +103,13 @@ export async function fileImports(
           const outcomes = new Map<string, ReviewStatus>();
           try {
             if (route.kind === "research-project") {
-              const result = await checkResearch(site, index);
+              const result = await fileResearch(
+                site,
+                index,
+                forRoute(site.route),
+                preview,
+                directory,
+              );
               research.push(result);
               if (result.pending.length)
                 gaps.push(
@@ -222,9 +157,9 @@ export async function fileImports(
               preview,
             );
             profiles.push(result);
-            gaps.push(...result.gaps.map((g) => target + " · " + g));
+            gaps.push(...result.gaps.map((g) => `${target} · ${g}`));
           } catch (error) {
-            gaps.push(target + " Profile · " + reason(error));
+            gaps.push(`${target} Profile · ${reason(error)}`);
           }
         }
       });

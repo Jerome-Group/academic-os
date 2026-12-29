@@ -1,7 +1,7 @@
 ---- MODULE ImportBinding ----
-CONSTANTS IgnoreBinding, IgnoreClosingKind, IgnoreClosingDigest
-VARIABLES phase, opening, closing, agreement, mirror
-vars == <<phase, opening, closing, agreement, mirror>>
+CONSTANTS IgnoreCitation, IgnoreBinding, IgnoreClosingKind, IgnoreClosingDigest
+VARIABLES phase, opening, closing, agreement, mirror, citation
+vars == <<phase, opening, closing, agreement, mirror, citation>>
 
 Init ==
   /\ phase = "Pending"
@@ -9,17 +9,18 @@ Init ==
   /\ closing = "Unobserved"
   /\ agreement = "Unobserved"
   /\ mirror = "Unobserved"
+  /\ citation = "Unchecked"
 
 ReadDefinition ==
   /\ phase = "Pending"
   /\ opening' \in {"Missing", "Invalid", "Nonordinary", "Valid"}
   /\ phase' = IF opening' = "Valid" THEN "Reading" ELSE "Refused"
-  /\ UNCHANGED <<closing, agreement, mirror>>
+  /\ UNCHANGED <<closing, agreement, mirror, citation>>
 
 ReadControls ==
   /\ phase = "Reading"
   /\ phase' = "Checking"
-  /\ UNCHANGED <<opening, closing, agreement, mirror>>
+  /\ UNCHANGED <<opening, closing, agreement, mirror, citation>>
 
 RecheckDefinition ==
   /\ phase = "Checking"
@@ -28,7 +29,7 @@ RecheckDefinition ==
                 \/ (IgnoreClosingKind /\ closing' = "NonordinarySameBytes")
                 \/ (IgnoreClosingDigest /\ closing' = "Changed")
               THEN "Auditing" ELSE "Refused"
-  /\ UNCHANGED <<opening, agreement, mirror>>
+  /\ UNCHANGED <<opening, agreement, mirror, citation>>
 
 ClassifyRoot ==
   /\ phase = "Auditing"
@@ -36,7 +37,7 @@ ClassifyRoot ==
   /\ phase' = CASE mirror' = "Absent" -> "Clear"
                 [] mirror' = "Directory" -> "Decision"
                 [] OTHER -> "Failed"
-  /\ UNCHANGED <<opening, closing, agreement>>
+  /\ UNCHANGED <<opening, closing, agreement, citation>>
 
 ResolveOwner ==
   /\ phase = "Pending"
@@ -44,10 +45,30 @@ ResolveOwner ==
   /\ phase' = IF agreement' = "Matches"
                 \/ (IgnoreBinding /\ agreement' \in {"WrongCourse", "Unbound"})
               THEN "Routed" ELSE "RouteRefused"
-  /\ UNCHANGED <<opening, closing, mirror>>
+  /\ UNCHANGED <<opening, closing, mirror, citation>>
 
-Done == phase \in {"Clear", "Decision", "Failed", "Refused", "Routed", "RouteRefused"} /\ UNCHANGED vars
-Next == ReadDefinition \/ ReadControls \/ RecheckDefinition \/ ClassifyRoot \/ ResolveOwner \/ Done
+ReviewEdition ==
+  /\ phase = "Routed"
+  /\ citation' \in {"Verified","Ambiguous","Edited"}
+  /\ phase' = IF citation' = "Verified" \/ (IgnoreCitation /\ citation' = "Ambiguous")
+              THEN "Copy" ELSE "Held"
+  /\ UNCHANGED <<opening,closing,agreement,mirror>>
+
+StageCopy ==
+  /\ phase = "Copy"
+  /\ phase' \in {"Interrupted","Registered"}
+  /\ UNCHANGED <<opening,closing,agreement,mirror,citation>>
+
+Recover ==
+  /\ phase = "Interrupted"
+  /\ phase' \in {"Registered","Held"}
+  /\ UNCHANGED <<opening,closing,agreement,mirror,citation>>
+
+RegisteredRequiresReceipt ==
+  phase \in {"Copy","Interrupted","Registered"} => citation = "Verified"
+
+Done == phase \in {"Clear", "Decision", "Failed", "Refused", "Held", "Registered", "RouteRefused"} /\ UNCHANGED vars
+Next == ReadDefinition \/ ReadControls \/ RecheckDefinition \/ ClassifyRoot \/ ResolveOwner \/ ReviewEdition \/ StageCopy \/ Recover \/ Done
 
 ControlsRequireCanonicalDefinition ==
   phase \in {"Auditing", "Clear", "Decision", "Failed"} => opening = "Valid"

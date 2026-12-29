@@ -18,6 +18,9 @@ stateDiagram-v2
   s13: Scheduled coverage missed
   s14: Scheduled coverage pending
   s15: Schedule unavailable
+  s16: Weekly evidence held
+  s17: Verified weekly lesson filed
+  s18: Unchanged lesson retained
   [*] --> s0
   s0 --> s1: leave morning filing disconnected
   s0 --> s10: check receipt and configured schedule
@@ -34,3 +37,8 @@ stateDiagram-v2
   s0 --> s14: check receipt and configured schedule
   s0 --> s11: check receipt and configured schedule
   s0 --> s15: check receipt and configured schedule
+  s11 --> s16: check weekly attempt #183; changed or check weekly attempt #183; interrupted or check weekly attempt #183; missed
+  s11 --> s17: check weekly attempt #183; fresh
+  s6 --> s16: check weekly attempt #183; changed or check weekly attempt #183; interrupted or check weekly attempt #183; missed
+  s6 --> s17: check weekly attempt #183; fresh
+  s17 --> s18: process next ordinary receipt

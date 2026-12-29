@@ -81,6 +81,12 @@ export interface ConfiguredModule {
 export interface NtulearnConfig {
   coursesPath: string;
   schedulePath?: string;
+  weeklySchedulePath?: string;
+  /**
+   * @minItems 1
+   * @maxItems 1000
+   */
+  scheduledCourseIds?: [string, ...string[]];
   libraryRoot: string;
   bindings: {
     [k: string]: {

@@ -243,6 +243,9 @@ export async function publishCoursePage(
       `Preserved ${name}. Move the edited or unrelated file aside before regenerating it.`,
     );
   const missing = before ? await keepLocalLessons(root, before, lessons) : [];
+  if (site.route.weekly !== undefined && missing.length)
+    return { name, missing, changed: false };
+  if (lessons.size) await site.route.weekly?.confirm();
   const data = seal(
     coursePage(site, choices, files, lessons, definition, recordings),
   );

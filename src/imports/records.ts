@@ -1,14 +1,14 @@
-import { sha256 } from "../checksum.js";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
+import { sha256 } from "../checksum.js";
 import { readStrictJson } from "../controls/strict-json.js";
 
-const digest = z.string().regex(/^[a-f0-9]{64}$/u);
+export const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 const count = z.int().nonnegative();
 const instant = z.iso
   .datetime({ precision: 3 })
   .refine((s) => new Date(s).toISOString() === s);
-const envelope = {
+export const envelope = {
   schemaVersion: z.literal(2),
   producer: z.literal("ntulearn"),
   startedAt: instant,
@@ -42,6 +42,7 @@ const configuredSite = z.object({
     .max(4096)
     .refine((path) => isAbsolute(path) && !path.includes("\0")),
   enabled: z.boolean().default(false),
+  visualLessons: z.boolean().optional(),
   module: z.string().min(1).optional(),
 });
 export const settings = z.object({

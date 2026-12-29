@@ -128,7 +128,18 @@ reviewed editions it admitted. A different placement for one of those
 editions is disputed. Other decisions stay unadmitted until evaluated.
 Earlier checkpoints can resume without asserting per-decision admission.
 
-Research stays read-only. Cite the course link, `SHA-256 <digest>` and
+## Research intake
+
+An active URECA binding can queue a programme document when the printed
+heading identifies its purpose and exactly one immutable receipt matches.
+Keep the existing `10 Source Materials/10 Programme and Project/NTULearn`
+folder. Inspect `research[].placed`, `recorded` and `pending` in preview.
+Each new edition has its own ID and source row. A retry can finish an
+interrupted register exchange or restore missing registered bytes.
+Resolve edited copies, competing citations and ambiguous material by hand.
+Filing leaves the Project Definition, Research Map, Tasks and claims alone.
+
+Cite the course link, `SHA-256 <digest>` and
 `NTULearn/Source editions/<source>/<receipt>.json` in the project's Source
 Register. Only after checking that a page change leaves the academic content
 intact, add `Reviewed equivalent receipt NTULearn/Source editions/<source>/<receipt>.json`.
@@ -136,18 +147,35 @@ Keep the original receipt and registered copy. Both are checked.
 
 ## Schedule
 
-Omit `ntulearn.schedulePath` to keep morning disconnected. Manual access
+Omit all three schedule settings to keep morning disconnected. Manual access
 and saved bindings do not enroll a site.
 
-For a deliberate future opt-in, select the active cohort, use the producer’s
+For a deliberate opt-in, select the active cohort, use the producer’s
 `schedule-sites KEY[,KEY]` for the exact roster, arrange its watchdog at
 05:00 Singapore time and set `ntulearn.schedulePath` to its absolute
-`latest.json`. Check status before the 06:00 morning run. Only enabled,
+`latest.json`. Set `ntulearn.scheduledCourseIds` to exactly the enabled
+course IDs. Set `ntulearn.weeklySchedulePath` to the separate
+`weekly/latest.json`. Run preflight and check status before the 06:00 morning run.
+Only enabled,
 active targets with matching current attempts can enter filing. A changed
 roster, future start or stale receipt cannot release work. Before 05:30 an
 older start is pending. After that it is missed. A later successful start
-can catch up. To disconnect, remove the path, unload the producer job and
+can catch up. To disconnect, remove all three settings, unload the producer jobs and
 use `schedule-sites off`.
+
+With either new setting the daily log at `logs/<attemptId>.json` must
+contain the same run and the attempted sites' access results. A login
+failure can leave an older mirror. An empty outline stays pending.
+The weekly window starts on Saturday at 20:00 Singapore time. Version 1
+weekly evidence requires identical `weekly/<attemptId>/run.json` bytes and
+the digest of each site's frozen recording list. After three hours a
+running attempt counts as interrupted. Opening the ordinary library never
+substitutes for that evidence. Daily-only configurations retain the earlier
+receipt format. Keep the latest good lesson and resolve any reported gap.
+
+Inspect `routine morning --json` for `filing.processed`, `pending`, `failed`,
+reader calls, changed lessons and timings. These lists identify individual
+sites. Use `imports.sites` to group them by academic target.
 
 ## Paired exercise
 
@@ -167,3 +195,6 @@ leave the register unchanged and hash no unchanged source files. The
 after the library moves. Check one week jump and one link each to the
 lesson, TXT and current video on the tutorial page. Use `--no-lesson` for
 the basic producer fixture.
+For a producer with weekly output, include `outage`, `mixed` and `unchanged`.
+Require a pending unvisited site, a working tutorial alongside a locked
+lecture, catch-up, re-lock and a lesson arriving despite zero daily transfers.

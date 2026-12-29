@@ -80,6 +80,7 @@ const stateSchema = z.object({
 type Reservation = z.infer<typeof reservation>;
 type Recording = z.infer<typeof recording>;
 type GalleryInput = {
+  weeklyManifest?: string;
   publisher: Publisher;
   moduleRoot: string;
   code: string;
@@ -584,16 +585,20 @@ async function collectGallery(input: GalleryInput, lessons: WeeklyLessons) {
 
     await ordinaryDirectory(input.siteRoot, false, input.preview);
     const path = join(input.siteRoot, "recordings.json");
-    const info = await optionalLstat(path);
-    if (!info) {
-      if (result.issues.length) result.status = "partial";
-      return result;
+    let raw = input.weeklyManifest;
+    if (raw === undefined) {
+      const info = await optionalLstat(path);
+      if (!info) {
+        if (result.issues.length) result.status = "partial";
+        return result;
+      }
+      if (!info.isFile() || info.nlink !== 1 || (await realpath(path)) !== path)
+        throw new Error(
+          "Expected an ordinary recordings.json inside this site.",
+        );
+      raw = await readNoFollow(path, textLimit);
     }
-    if (!info.isFile() || info.nlink !== 1 || (await realpath(path)) !== path)
-      throw new Error("Expected an ordinary recordings.json inside this site.");
-    const manifest = manifestSchema.parse(
-      JSON.parse(await readNoFollow(path, textLimit)),
-    );
+    const manifest = manifestSchema.parse(JSON.parse(raw));
     if (manifest.siteId !== input.siteId)
       throw new Error(
         "Recording manifest site identity does not match the binding.",

@@ -9,7 +9,7 @@ Follow [verify](../verify/SKILL.md). Run in owned scratch with private fixture
 permissions.
 
 ```sh
-node --test dist/test/imports/schedule.test.js dist/test/cli/imports-file-cli.test.js dist/test/cli/offering-readiness-cli.test.js
+node --test dist/test/imports/*.test.js dist/test/cli/imports-file-cli.test.js dist/test/cli/offering-readiness-cli.test.js
 bin/academic-os repo-models --subsystem import-receipts --output "$new_output"
 ```
 
@@ -26,9 +26,14 @@ schedule comparison still uses the whole course inventory.
 
 Compare [the chart](chart.mmd) with `ImportReceiptFreshness.tla` using Pstack
 statechart, `normal.cfg` and `view.mjs`. The model covers admission of one bound
-site's receipt editions. Timely groups complete, catch-up and partial schedules
+site's receipt editions. Timely groups committed on-time and catch-up schedules
 that cover a completed site. Held groups the other unavailable coverage
 states outside pending and missed. The view omits terminal stutters.
+
+`attempts.ts` checks one daily log and an independent weekly run. Replay a
+changed site snapshot and a zero-transfer daily run through the paired CLI.
+The model admits one pinned lesson after daily completion and one repeat.
+`ignore-snapshot.cfg` must violate `WeeklyRequiresPinnedAttempt`.
 
 `ignore-freshness.cfg` must violate `CurrentRequiresVerifiedScheduledCompletion`.
 In an isolated compiled copy, add `due === "missed"` to the timely condition in
@@ -39,5 +44,5 @@ Restore the compiled copy and rerun.
 publication stability. `inspectSite` checks binding, receipt, manifest and
 bytes before admission. `fileImports` consumes released editions. The model
 groups failed receipt checks as invalid and does not model other sites,
-gallery routes, publication races across routes, filing checkpoints or writes, or live
+video-only sites, publication races across routes, filing checkpoints or writes, or live
 upstream acquisition.

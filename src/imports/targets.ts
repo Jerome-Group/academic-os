@@ -3,21 +3,22 @@ import { dirname, resolve } from "node:path";
 import { sha256 } from "../checksum.js";
 import { resolveConfiguredAuditTarget } from "../cohort/plan-cohort-audit.js";
 import {
-  resolveConfiguredResearchProjects,
   type AcademicConfig,
+  resolveConfiguredResearchProjects,
 } from "../config/index.js";
-import type { ResearchProjectProfile } from "../conformance/research-types.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
+import type { ResearchProjectProfile } from "../conformance/research-types.js";
 import { validateDefinition } from "../conformance/validate-definition.js";
 import {
   readResearchProjectNtulearnCourseId,
   validateResearchProjectDefinition,
 } from "../conformance/validate-research-project-definition.js";
-import { readNoFollow, readSafeFile } from "../mounted/read-safe-file.js";
 import { isContainedBy } from "../mounted/is-contained-by.js";
-import { resolveConfiguredResearchProjectRoots } from "../mounted/resolve-configured-research-project-roots.js";
+import { readNoFollow, readSafeFile } from "../mounted/read-safe-file.js";
 import { readResearchProjectAuthority } from "../mounted/research-project-authority.js";
+import { resolveConfiguredResearchProjectRoots } from "../mounted/resolve-configured-research-project-roots.js";
 import { resolveTarget } from "../mounted/resolve-target.js";
+import type { Access, WeeklyEvidence } from "./attempts.js";
 import { type Course, decode, pathKey, settings } from "./records.js";
 
 export type Owner = { target: string; root: string; active: boolean } & (
@@ -28,6 +29,7 @@ export type Route = Owner & {
   destination: string;
   course: Course;
   singleSite: boolean;
+  weekly?: WeeklyEvidence | null;
   confirm: () => Promise<void>;
 };
 export type SiteReport = {
@@ -42,6 +44,8 @@ export type SiteReport = {
   unread?: string[];
   entries?: number;
   changed?: number;
+  access?: Access | null;
+  weekly?: { status: string; access: Access | null; error?: string };
 };
 export function reason(error: unknown) {
   return error instanceof Error && !("errno" in error)
@@ -162,6 +166,20 @@ export async function importPlan(
   const read = () => readNoFollow(options.coursesPath, 1024 * 1024);
   const before = await read();
   const courses = uniqueCourses(before, libraryRoot);
+  if (scheduled && options.scheduledCourseIds) {
+    const enrolled = new Set(options.scheduledCourseIds);
+    if (
+      courses.filter((c) => c.enabled).length !== enrolled.size ||
+      courses.some(
+        (c) =>
+          enrolled.has(c.courseId) !== c.enabled ||
+          (c.enabled && !Object.hasOwn(bindings, c.courseId)),
+      )
+    )
+      throw new Error(
+        "Scheduled sites differ from the approved course IDs. Reconcile the producer and private roster.",
+      );
+  }
   const sites: SiteReport[] = [],
     routes: Route[] = [];
   const confirm = async () => {

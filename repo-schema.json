@@ -536,9 +536,13 @@
         "model": ".agents/skills/import-receipts/ImportReceiptFreshness.tla",
         "config": ".agents/skills/import-receipts/normal.cfg",
         "chart": ".agents/skills/import-receipts/chart.mmd",
-        "controls": [".agents/skills/import-receipts/ignore-freshness.cfg"],
+        "controls": [
+          ".agents/skills/import-receipts/ignore-freshness.cfg",
+          ".agents/skills/import-receipts/ignore-snapshot.cfg"
+        ],
         "control_expectations": {
-          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresVerifiedScheduledCompletion"
+          ".agents/skills/import-receipts/ignore-freshness.cfg": "CurrentRequiresVerifiedScheduledCompletion",
+          ".agents/skills/import-receipts/ignore-snapshot.cfg": "WeeklyRequiresPinnedAttempt"
         }
       },
       "protected_runtime": {
@@ -561,6 +565,12 @@
         "test/cli/offering-readiness-cli.test.ts": [
           "withholds readiness when a sibling route is absent from the schedule",
           "accepts explicit exclusions without treating an unknown route as excluded"
+        ],
+        "test/imports/paired.test.ts": [
+          "keeps independent weekly proof through a later daily run and rejects a changed snapshot without blocking ordinary filing",
+          "requires a pinned roster, the same daily attempt and a matching access outcome for each site",
+          "distinguishes empty outlines, holds stale weekly proof and rejects wrong destinations and future clocks",
+          "excludes overlapping filing writers and resumes after the first releases its transaction"
         ]
       }
     },
@@ -866,12 +876,14 @@
         "controls": [
           ".agents/skills/research-import-binding/ignore-binding.cfg",
           ".agents/skills/research-import-binding/ignore-closing-kind.cfg",
-          ".agents/skills/research-import-binding/ignore-closing-digest.cfg"
+          ".agents/skills/research-import-binding/ignore-closing-digest.cfg",
+          ".agents/skills/research-import-binding/ignore-citation.cfg"
         ],
         "control_expectations": {
           ".agents/skills/research-import-binding/ignore-binding.cfg": "RoutedCourseMatchesDefinition",
           ".agents/skills/research-import-binding/ignore-closing-kind.cfg": "ReturnedControlsRequireStableAuthority",
-          ".agents/skills/research-import-binding/ignore-closing-digest.cfg": "ReturnedControlsRequireStableAuthority"
+          ".agents/skills/research-import-binding/ignore-closing-digest.cfg": "ReturnedControlsRequireStableAuthority",
+          ".agents/skills/research-import-binding/ignore-citation.cfg": "RegisteredRequiresReceipt"
         }
       },
       "protected_runtime": {
@@ -1045,6 +1057,9 @@
           "updates a Profile during verified filing, retaining its last state without receipts",
           "rechecks edits and evidence before recovering a stopped Profile publication",
           "reconciles only the seeded binding gap using a valid Task Register"
+        ],
+        "test/cli/research-filing-cli.test.ts": [
+          "files only receipt-backed programme editions, recovers the register and missing copies and keeps edits and Tasks"
         ]
       }
     },

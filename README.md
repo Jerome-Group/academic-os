@@ -252,6 +252,10 @@ import. NTULearn creates the transcripts, equations and board images.
 Academic OS organizes finished files and runs local morning maintenance. The
 [scheduled morning job](docs/operator-guide.md#install-the-0600-launchagent-macos)
 records timeouts and retains the last successful run timestamp.
+For [scheduled filing](docs/import-status-contract.md#schedule), pin the
+approved course IDs and provide the daily and weekly receipt paths. Morning
+checks each site, reports locked or empty sites and files verified lessons
+even when the daily download count is zero.
 To retry just the filing step, use the saved library.
 
 ```sh
@@ -337,6 +341,9 @@ separate contract for human-first Research projects: controls, sources, supervis
 Owner-authored Research, profile-derived Deliverables and their Tasks/Calendar boundaries. Research
 metadata uses five strict JSON controls with a version-4 Project Definition.
 A project with a version 4 Definition can bind one NTULearn course explicitly.
+Filing verifies Research citations and restores missing exact copies. It can
+queue [identified programme editions](docs/import-status-contract.md#research-intake)
+in an active URECA project. Review any pending material before relying on it.
 Each meeting's work must resolve inside that meeting. A submitted or accepted deliverable
 needs evidence of the submission or acceptance in addition to its programme requirement.
 For Modules, leave unresolved optional structure marked `unknown` until supporting

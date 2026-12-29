@@ -52,7 +52,15 @@ export async function runImportsCommand(
   const rows = [
     `NTULearn ${command} · ${report.outcome}`,
     ...report.sites.map((s) =>
-      [s.target, s.destination, s.status].filter(Boolean).join(" · "),
+      [
+        s.target,
+        s.destination,
+        s.status,
+        s.access,
+        s.weekly && `weekly ${s.weekly.status}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     ),
   ];
   if (report.schedule && ["complete", "catch-up"].includes(report.schedule))

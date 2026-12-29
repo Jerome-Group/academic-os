@@ -28,6 +28,7 @@ node --test dist/test/mounted/research-project-authority.test.js \
   dist/test/cli/research-project-cli.test.js \
   dist/test/cli/imports-preflight-cli.test.js \
   dist/test/cli/imports-file-cli.test.js \
+  dist/test/cli/research-filing-cli.test.js \
   dist/test/skills/research-project-boundary.test.js
 ```
 
@@ -76,8 +77,11 @@ intermediate reads. `ClassifyRoot` models the `NTULearn` case of
 `rootPlacementFindings` in `planResearchProjectConformance`, with one
 root entry. The other root entries are conformant. `ResolveOwner` models the
 identity and course ID gate in `imports/targets.ts`, assuming the inventory
-and private binding already agree. `checkResearch` in `curation/file.ts` uses
-that routed course to check receipts. The chart omits terminal stutter.
+and private binding already agree. `fileResearch` checks one edition,
+preserves edits and resumes a copy whose register update was interrupted.
+Require `ignore-citation.cfg` to violate `RegisteredRequiresReceipt`.
+Replay the exchange and compare the copy, prior citations and Task bytes.
+The chart omits terminal stutter.
 
 The model covers one mounted read and root audit, or one routing decision. It abstracts JSON
 parsing, Definition and inventory reads, identity diagnostics and hashing.

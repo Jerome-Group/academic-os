@@ -225,7 +225,7 @@ const workflowTests = {
   },
   imports: {
     areas: ["imports", "curation"],
-    cli: /^(imports-(status|preflight|file)|module-profile)-cli\.test\.js$/u,
+    cli: /^(imports-(status|preflight|file)|module-profile|research-filing)-cli\.test\.js$/u,
   },
   recovery: {
     areas: ["mounted", "seed", "pinned", "drive", "observation"],

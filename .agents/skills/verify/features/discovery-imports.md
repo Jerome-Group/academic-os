@@ -60,6 +60,9 @@ A disconnected morning must leave staged and interrupted filing alone.
 After deliberate opt-in, change the schedule after staging a copy. The
 next native publication check must withhold that copy. Compare the
 manual and scheduled files, map links, changed notice and stable repeat.
+Use interrupted and stale weekly evidence. Require the healthy daily work
+to continue. Check the paired login outage, locked site, catch-up, re-lock
+and zero-transfer lesson against the saved pages and register.
 
 For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.
 Run the printed-topic, separate-stream and reader allowance cases. Compare
@@ -85,6 +88,8 @@ conflicting edits. Check that an unaffected week files despite a linked week
 and that reviewed decisions report their actual placement outcome. Exercise a
 disputed unit scope that includes the Course materials bootstrap. Check the
 Source Map and register bytes and confirm the copy is absent. Then replay a
-valid scope and confirm the unit, copy and links appear once. Research stays
-read-only and needs no compiler. Confirm original and equivalent
-citations. Live access and playback need separate evidence.
+valid scope and confirm the unit, copy and links appear once. Original and
+equivalent Research citations must verify without a compiler. File a new
+programme edition. Interrupt its register exchange, retry and check the
+queued status, Task bytes and prior edition. Live access and playback
+need separate evidence.

@@ -47,6 +47,8 @@ Use Java 21 and the repository’s pinned TLC for formal verification.
 Choose the journey from the [feature index](features/README.md).
 For [filing](features/discovery-imports.md), check the week links offline,
 then compare the same page after losing and restoring the recording.
+Replay daily and weekly receipt failures, late access and a Research
+register interruption. Check the affected sites and unchanged Tasks.
 For usage audits, [check study history](native-evaluation.md#review-learning-history) first.
 Use the [native evaluation](native-evaluation.md) for blinded
 Module and Research teaching trials and the split-effort Finish replay.

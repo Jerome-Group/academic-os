@@ -43,14 +43,22 @@ const now = instant.getTime() - 8 * 3600000;
 assert(now >= Date.parse(schedule.finishedAt));
 const clock = `import {mock} from "node:test";mock.timers.enable({apis:["Date"],now:${now}})`;
 const sources = {};
-for (const phase of ["first", "revised", "future"]) {
+const paired = (await readdir(join(producer, "future/runtime"))).includes(
+  "weekly",
+);
+const extra = paired ? ["mixed", "outage", "unchanged"] : [];
+for (const phase of ["first", "revised", "future", ...extra]) {
   const coursesPath = join(producer, phase, "courses.json");
   const { courses, libraryRoot } = await json(coursesPath);
   const stage = await realpath(join(producer, phase));
   assert.equal(await realpath(libraryRoot), join(stage, "NTULearn Library"));
   assert.deepEqual(
     courses.map((c) => [c.courseId, c.module, c.enabled]),
-    ["one", "two"].map((id) => [id, "Y1S1/AB1234", phase === "future"]),
+    ["one", "two"].map((id) => [
+      id,
+      "Y1S1/AB1234",
+      phase === "future" || extra.includes(phase),
+    ]),
   );
   for (const c of courses)
     assert((await realpath(c.destination)).startsWith(`${libraryRoot}/`));
@@ -61,6 +69,20 @@ for (const phase of ["first", "revised", "future"]) {
       one: { module: "Y1S1/AB1234", role: "primary" },
       two: { module: "Y1S1/AB1234", role: "tutorial" },
     },
+  };
+}
+
+function scheduledSource(phase) {
+  const runtime = join(producer, phase, "runtime");
+  return {
+    ...sources[phase],
+    schedulePath: join(runtime, "latest.json"),
+    ...(paired
+      ? {
+          weeklySchedulePath: join(runtime, "weekly/latest.json"),
+          scheduledCourseIds: ["one", "two"],
+        }
+      : {}),
   };
 }
 
@@ -119,9 +141,10 @@ async function drive(mode) {
       encoding: "utf8",
       timeout: 60000,
     });
-    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const attention = ["mixed", "outage", "locked-again"].includes(name);
+    assert.equal(run.status, attention ? 2 : 0, run.stdout + run.stderr);
     const result = JSON.parse(run.stdout);
-    assert.deepEqual(result.gaps, []);
+    assert.equal(result.gaps.length > 0, attention);
     await writeFile(join(session, `${name}.json`), run.stdout);
     return result;
   }
@@ -186,6 +209,84 @@ async function drive(mode) {
       plain: entry.textSha256,
     };
   };
+  if (extra.includes(mode)) {
+    const check = async (phase, name = phase) => {
+      await configure(scheduledSource(phase));
+      const result = await command(name, "routine", "morning");
+      assert.equal(
+        result.imports.weekly.attemptId,
+        (await json(scheduledSource(phase).weeklySchedulePath)).attemptId,
+      );
+      assert.equal(result.filing.readerCalls, 0);
+      return result;
+    };
+    const pages = async () =>
+      Promise.all(
+        [
+          "NTULearn.html",
+          "NTULearn Tutorial.html",
+          "00 Module Admin/20 Curation Register.jsonl",
+          "00 Module Admin/40 Source Map.json",
+        ].map((p) => digest(join(home, p))),
+      );
+    const outage = await check("outage");
+    assert.deepEqual(
+      outage.imports.sites.map((s) => s.access),
+      ["login", null],
+    );
+    assert.deepEqual(
+      outage.imports.sites.map((s) => s.status),
+      ["failed", "pending"],
+    );
+    assert.deepEqual(outage.filing.pending, ["AB1234-TUT"]);
+    assert.equal((await readFile(register, "utf8")).trim(), "");
+    assert.equal((await readdir(tutorials)).length, 0);
+    if (mode === "mixed") {
+      const locked = await check("mixed");
+      assert.deepEqual(
+        locked.imports.sites.map((s) => s.access),
+        ["locked", "open"],
+      );
+      assert.equal(locked.imports.sites[1].status, "current");
+      assert.equal((await readdir(home)).includes("NTULearn.html"), false);
+      await lesson("mixed");
+    }
+    const fresh = await check("unchanged");
+    assert.equal(fresh.imports.schedule, "complete");
+    assert.equal(fresh.imports.weekly.schedule, "complete");
+    const log = await json(
+      join(
+        producer,
+        "unchanged/runtime/logs",
+        `${fresh.imports.attemptId}.json`,
+      ),
+    );
+    assert(
+      log.results.every(
+        (r) => r.transfers.files === 0 && r.transfers.bytes === 0,
+      ),
+    );
+    assert.equal(fresh.filing.processed.length, 2);
+    if (mode === "unchanged" && fixture === "--lesson")
+      assert.equal(fresh.filing.lessons, 1);
+    const published = await lesson("unchanged");
+    const snapshot = await pages();
+    const again = await check("unchanged", "repeat");
+    assert.deepEqual(again.changed, []);
+    assert.equal(again.filing.lessons, 0);
+    assert.equal(again.imports.hashed, 0);
+    assert.deepEqual(await pages(), snapshot);
+    const lockedAgain = await check("mixed", "locked-again");
+    assert.equal(lockedAgain.imports.sites[0].access, "locked");
+    assert.equal((await pages())[0], snapshot[0]);
+    await lesson("mixed");
+    return {
+      mode,
+      zeroTransfers: true,
+      lesson: published,
+      changed: again.changed,
+    };
+  }
   await configure(sources.first);
   const cold = await command("manual", "imports", "file");
   assert.equal(cold.modules.length, 2);
@@ -200,7 +301,7 @@ async function drive(mode) {
   assert.equal(await digest(register), firstDigest);
   assert.equal((await readdir(tutorials)).length, 1);
   const scheduled = mode === "scheduled";
-  if (scheduled) await configure({ ...sources.future, schedulePath });
+  if (scheduled) await configure(scheduledSource("future"));
   const args = scheduled ? ["routine", "morning"] : ["imports", "file"];
   const changed = await command("revision", ...args);
   assert.match(
@@ -250,11 +351,16 @@ async function drive(mode) {
 const manual = await drive("manual");
 const morning = await drive("scheduled");
 assert.deepEqual(morning, manual);
+const scenarios = [];
+if (paired)
+  for (const phase of ["mixed", "unchanged"])
+    scenarios.push(await drive(phase));
 console.log(
   JSON.stringify(
     {
       observedAt: new Date(now).toISOString(),
       paired: true,
+      scenarios,
       coverage: fixture === "--lesson" ? "filing-and-lesson" : "filing",
       manual,
       morning,

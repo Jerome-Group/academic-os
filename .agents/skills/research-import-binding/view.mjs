@@ -1,6 +1,10 @@
 export const title = "Research Definition and project-root NTULearn checks";
 
 const labels = {
+  Copy: "Verified programme copy",
+  Interrupted: "Source Register exchange interrupted",
+  Registered: "Edition registered once and queued",
+  Held: "Preserved for review",
   Pending: "Awaiting Research audit or import",
   Reading: "Canonical Definition accepted",
   Checking: "Controls read",
@@ -49,6 +53,12 @@ export function step(action, _from, to) {
         Unbound: "Definition has no course ID",
         WrongProject: "configured project differs from the Definition",
       }[to.agreement];
+    case "ReviewEdition":
+      return `check receipt and project bytes · ${to.citation}`;
+    case "StageCopy":
+      return "publish the exact copy and citation";
+    case "Recover":
+      return "recheck the pending exchange";
     case "Done":
       return "keep the result";
   }

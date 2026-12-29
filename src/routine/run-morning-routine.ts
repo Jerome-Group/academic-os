@@ -99,6 +99,11 @@ function filingSummary(
       0,
     ),
     lessons: filing.galleries.reduce((sum, g) => sum + g.changed, 0),
+    weeklyOnly: filing.galleries
+      .filter(
+        (g) => g.files.length && !filing.modules.some((m) => m.key === g.key),
+      )
+      .map((g) => ({ key: g.key, target: g.target, files: g.files })),
     profiles: filing.profiles
       .filter((p) => p.changes.length)
       .map((p) => p.target),

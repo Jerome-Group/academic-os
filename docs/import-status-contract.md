@@ -166,6 +166,9 @@ use `schedule-sites off`.
 With either new setting the daily log at `logs/<attemptId>.json` must
 contain the same run and the attempted sites' access results. A login
 failure can leave an older mirror. An empty outline stays pending.
+If a reachable daily site has a verified partial manifest, weekly lessons
+can still file. Open the paths in `filing.weeklyOnly`. Ordinary filing
+and its page refresh wait for complete evidence.
 The weekly window starts on Saturday at 20:00 Singapore time. Version 1
 weekly evidence requires identical `weekly/<attemptId>/run.json` bytes and
 the digest of each site's frozen recording list. After three hours a

@@ -15,7 +15,7 @@ const start = new Date("2026-06-13T21:00:00.000Z");
 const now = new Date("2026-06-13T22:00:00.000Z");
 const stamp = "2026-06-13T12:00:00.000Z";
 
-async function paired(t: TestContext, empty = false) {
+async function paired(t: TestContext, empty = false, partial = empty) {
   const { config, configPath, register } = await morningFixture(t);
   const destination = join(config.stateRoot, "library", "lecture");
   const key = "lecture",
@@ -41,7 +41,7 @@ async function paired(t: TestContext, empty = false) {
             ],
       },
     ],
-    [empty ? "partial" : "complete"],
+    [partial ? "partial" : "complete"],
     start,
   );
   const runtime = dirname(schedulePath);
@@ -52,7 +52,7 @@ async function paired(t: TestContext, empty = false) {
     results: [
       {
         key,
-        status: empty ? "partial" : "complete",
+        status: partial ? "partial" : "complete",
         access: empty ? "empty" : "open",
       },
     ],
@@ -116,6 +116,68 @@ async function paired(t: TestContext, empty = false) {
     register,
   };
 }
+
+it("publishes verified weekly media through a nonempty partial daily outline without filing that outline", async (t) => {
+  const f = await paired(t, false, true);
+  const row = f.weekly.sites[0];
+  assert.ok(row);
+  const videoPath = join(f.destination, "clip.mp4"),
+    textPath = join(f.destination, "clip.txt"),
+    markdownPath = join(f.destination, "clip.md");
+  const text = "Example",
+    md = "## Introduction\n\nExample";
+  await writeFile(videoPath, "clip");
+  await writeFile(textPath, text);
+  await writeFile(markdownPath, md);
+  const recordings = [
+    {
+      id: "lecture",
+      title: "Lecture",
+      date: "2026-06-09",
+      week: 1,
+      purpose: "Lecture",
+      notes: "",
+      assets: [],
+      videoPath,
+      videoSha256: sha256("clip"),
+      textPath,
+      textSha256: sha256(text),
+      markdownPath,
+      markdownSha256: sha256(md),
+    },
+  ];
+  const body = JSON.stringify({
+    siteId: row.siteId,
+    status: "complete",
+    recordings,
+    errors: [],
+  });
+  await writeFile(f.frozen, body);
+  row.recordingsSha256 = sha256(body);
+  await f.publish();
+  const request = () => fileImports(f.config, now, { scheduled: true });
+  const first = await request();
+  assert.deepEqual(
+    [first.modules, first.profiles, first.readerAttempts],
+    [[], [], []],
+  );
+  assert.equal(first.imports.sites[0]?.status, "partial");
+  assert.equal(first.galleries[0]?.changed, 1);
+  const path = "Media Gallery/Week 1/MH2100-2026-06-09-Lecture.md";
+  assert.ok(
+    (
+      await readFile(
+        join(f.config.driveMount, "Modules/Y2S1/MH2100", path),
+        "utf8",
+      )
+    ).includes(md),
+  );
+  assert.equal((await request()).galleries[0]?.changed, 0);
+  await changeJson(join(f.destination, "Sync status.json"), (r) => {
+    r.verification = "failed";
+  });
+  assert.equal((await request()).galleries.length, 0);
+});
 
 it("keeps independent weekly proof through a later daily run and rejects a changed snapshot without blocking ordinary filing", async (t) => {
   const f = await paired(t);

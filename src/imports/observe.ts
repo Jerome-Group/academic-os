@@ -98,7 +98,7 @@ async function inspectSite(
 ): Promise<
   Omit<SiteReport, "target" | "destination"> & {
     verified?: VerifiedSite | undefined;
-    emptyGuard?: (() => Promise<void>) | undefined;
+    weeklyGuard?: (() => Promise<void>) | undefined;
   }
 > {
   const { course } = route;
@@ -256,8 +256,8 @@ async function inspectSite(
     ...info,
     status,
     entries: m.entries.length,
-    emptyGuard:
-      timely && !m.entries.length && r.verification === "passed"
+    weeklyGuard:
+      timely && r.status === "partial" && r.verification === "passed"
         ? confirm
         : undefined,
     verified:
@@ -419,7 +419,7 @@ export async function observeImports(
         }
         const {
           verified: observation,
-          emptyGuard,
+          weeklyGuard,
           ...result
         } = await inspectSite(route, run, due, now, report, options.index);
         if (site.access === "empty")
@@ -445,16 +445,13 @@ export async function observeImports(
           verified.push(observation);
         } else if (
           route.weekly &&
-          emptyGuard &&
-          result.status === "partial" &&
-          result.entries === 0 &&
-          (site.access === "empty" || site.access === "open") &&
-          (due === "partial" || due === "failed")
+          weeklyGuard &&
+          (site.access === "empty" || site.access === "open")
         ) {
           routes.push({
             ...route,
             confirm: async () => {
-              await emptyGuard();
+              await weeklyGuard();
               await confirmSchedule("weekly filing");
             },
           });

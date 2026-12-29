@@ -570,7 +570,8 @@
           "keeps independent weekly proof through a later daily run and rejects a changed snapshot without blocking ordinary filing",
           "requires a pinned roster, the same daily attempt and a matching access outcome for each site",
           "distinguishes empty outlines, holds stale weekly proof and rejects wrong destinations and future clocks",
-          "excludes overlapping filing writers and resumes after the first releases its transaction"
+          "excludes overlapping filing writers and resumes after the first releases its transaction",
+          "publishes verified weekly media through a nonempty partial daily outline without filing that outline"
         ]
       }
     },

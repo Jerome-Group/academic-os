@@ -9,7 +9,7 @@
     "src/imports/attempts.ts": "d464eaa5438163e7a8a018c4048b04d861e1edd1",
     "src/routine/morning-index.ts": "b2cbf29fcfacda80981f6925fa565a84ce3def7a",
     "src/routine/offering-calendar-day.ts": "174938441b1cd574263538c5c04d447d61b529ea",
-    "src/routine/run-morning-routine.ts": "f3c923bab5bed13d5c0f894b21e6986698f88aed",
+    "src/routine/run-morning-routine.ts": "dc5f19c5043cc1fe478d32d1b3cdda01087ee5d8",
     "src/tasks/configured-task-targets.ts": "36393e6a38632a8b220b4731f576d8f18383a989",
     "test/cli/imports-file-cli.test.ts": "850b30d76e6b73135c91a5932e61f9eb92e544da",
     "test/config/configuration-boundary.test.ts": "057f34aec723c13fbd232fa73d937261d9aed4ca",

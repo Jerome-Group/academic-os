@@ -32,7 +32,9 @@ states outside pending and missed. The view omits terminal stutters.
 
 `attempts.ts` checks one daily log and an independent weekly run. Replay a
 changed site snapshot and a zero-transfer daily run through the paired CLI.
-The model admits one pinned lesson after daily completion and one repeat.
+The model admits one pinned lesson after complete or verified partial
+daily evidence on an accessible site and one repeat. Check that the
+ordinary partial material stays held.
 `ignore-snapshot.cfg` must violate `WeeklyRequiresPinnedAttempt`.
 
 `ignore-freshness.cfg` must violate `CurrentRequiresVerifiedScheduledCompletion`.

@@ -43,7 +43,8 @@ Report ==
                   \/ (mode = "manual" /\ evidence = "partialPassed"))
   /\ UNCHANGED <<mode, schedule, evidence, weekly, filed>>
 
-CanCheck == mode = "scheduled" /\ status = "current"
+CanCheck == mode = "scheduled" /\ schedule = "timely" /\ status # "unreported"
+            /\ evidence \in {"complete", "partialPassed"}
 
 CheckWeekly ==
   /\ CanCheck /\ weekly = "waiting"

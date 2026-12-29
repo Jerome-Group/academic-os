@@ -1,5 +1,6 @@
 import { loadLocalConfig } from "../config/index.js";
 import { fileImports } from "../curation/file.js";
+import { registerLectures } from "../curation/register-lectures.js";
 import { observeImports } from "../imports/observe.js";
 import { reason } from "../imports/targets.js";
 import { OperationalError } from "../operational-error.js";
@@ -17,7 +18,10 @@ export async function runImportsCommand(
     command,
     valueFlags:
       command === "file" ? ["--config", "--site", "--decisions"] : ["--config"],
-    booleanFlags: command === "file" ? ["--json", "--preview"] : ["--json"],
+    booleanFlags:
+      command === "file" || command === "register"
+        ? ["--json", "--preview"]
+        : ["--json"],
     usage,
   });
   const path = values.get("--config");
@@ -28,6 +32,25 @@ export async function runImportsCommand(
       "invalid-config",
       "Imports require a cohort configuration.",
     );
+  if (command === "register") {
+    const result = await registerLectures(
+      config,
+      new Date(),
+      flags.has("--preview"),
+    );
+    process.stdout.write(
+      `${
+        json
+          ? JSON.stringify(result, null, 2)
+          : [
+              `${result.preview ? "Preview" : "Registration"} · ${result.registered} new · ${result.sources} ready · ${result.checks.length} checks`,
+              ...result.gaps,
+            ].join("\n")
+      }\n`,
+    );
+    if (result.gaps.length) process.exitCode = 2;
+    return;
+  }
   if (command === "file") {
     const result = await fileImports(config, new Date(), {
       site: values.get("--site"),

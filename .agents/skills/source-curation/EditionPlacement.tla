@@ -1,6 +1,6 @@
 ------------------------- MODULE EditionPlacement -------------------------
 EXTENDS Naturals
-CONSTANTS IgnoreRegister, SkipAssets, DropLocal, ChargeLost, IgnoreProfileEdit
+CONSTANTS IgnoreRegister, SkipAssets, DropLocal, ChargeLost, IgnoreProfileEdit, PublishEarly
 VARIABLES phase, plan, copy, map, lines, swap, edited, navigation, meter
 vars == <<phase, plan, copy, map, lines, swap, edited, navigation, meter>>
 
@@ -146,9 +146,26 @@ RestoreMap == /\ phase = "Held" /\ edited
                /\ edited' = FALSE /\ phase' = "Check"
                /\ UNCHANGED <<plan, copy, map, lines, swap, navigation, meter>>
 
+ReleaseFeed == /\ (phase = "Done" \/ (PublishEarly /\ phase = "Register"))
+               /\ phase' = "Released"
+               /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
+
+ReadReturn == /\ phase = "Released"
+              /\ phase' \in {"AwaitingReview", "LinkReview"}
+              /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
+
+VerifyReturn == /\ phase = "LinkReview"
+                /\ phase' \in {"AwaitingReview", "FiledReview"}
+                /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
+
+RegisteredBeforeReview ==
+  phase \in {"Released", "AwaitingReview", "LinkReview", "FiledReview"} =>
+  (copy = "matching" /\ map /\ lines = 1 /\ plan = 0 /\ swap = "none" /\ ~edited)
+
 Done == /\ phase = "Done" /\ UNCHANGED vars
 
-Next == InspectFacts \/ InterruptProfile \/ ApplyProfile \/ ResumeProfile
+Next == ReleaseFeed \/ ReadReturn \/ VerifyReturn
+        \/ InspectFacts \/ InterruptProfile \/ ApplyProfile \/ ResumeProfile
         \/ Admit \/ CallReader \/ SaveAnswer \/ RetryReader \/ ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
         \/ StageMap \/ ExchangeMap \/ VerifyMap
         \/ StageRegister \/ ExchangeRegister \/ VerifyRegister \/ ClearCheckpoint

@@ -123,6 +123,18 @@ export const configurationSchema = {
           format: "absolute-path",
           pattern: "^[^\\u0000]+$",
         },
+        lectureSourcesPath: {
+          type: "string",
+          minLength: 1,
+          format: "absolute-path",
+          pattern: "^[^\\u0000]+$",
+        },
+        lectureChecksPath: {
+          type: "string",
+          minLength: 1,
+          format: "absolute-path",
+          pattern: "^[^\\u0000]+$",
+        },
         scheduledCourseIds: {
           type: "array",
           minItems: 1,

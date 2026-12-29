@@ -649,6 +649,17 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
   assert.equal(preview.readerAttempts[0].charged, 122);
   assert.equal(preview.readerAttempts[0].effort, "low");
   assert.equal(await read(f.register), "");
+  mapped.units.push({
+    unit: "Course materials",
+    source: {
+      topics: ["Course materials"],
+      lectures: [],
+      textbook: [],
+      tutorials: [],
+    },
+  });
+  await writeFile(f.map, JSON.stringify(mapped));
+  assert.deepEqual((await f.file(0, "--preview")).readerAttempts, []);
   const diff = JSON.parse(JSON.stringify(mapped));
   diff.units[0].source.topics = ["Revised course"];
   await writeFile(f.map, JSON.stringify(diff));

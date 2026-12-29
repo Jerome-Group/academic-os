@@ -78,6 +78,43 @@ async function lines(path: string): Promise<string[]> {
 }
 
 describe("periodic private state refresh", () => {
+  it("drains local registration after both refreshes without masking failures or repeating alerts", async () => {
+    const f = { ...(await fixture()), registerLectures: true };
+    const run = async (imports: number, tasks = 0) => {
+      await writeFile(
+        f.outcomes,
+        JSON.stringify({ calendar: 0, tasks, imports }),
+      );
+      assert.equal(await runStateRefreshLaunchdJob(f), tasks ? 2 : 0);
+      return JSON.parse(
+        await readFile(join(f.stateRoot, "state-refresh/status.json"), "utf8"),
+      );
+    };
+    const first = await run(0);
+    assert.equal(first.registration.exitCode, 0);
+    for (const code of [2, 2]) {
+      const result = await run(code);
+      assert.equal(
+        result.registration.lastSuccess,
+        first.registration.lastSuccess,
+      );
+      assert.equal(result.services.tasks.exitCode, 0);
+    }
+    assert.equal((await lines(f.notices)).length, 1);
+    assert.equal((await run(0, 1)).registration.exitCode, 0);
+    const notices = await lines(f.notices);
+    assert.equal(notices.length, 2);
+    assert.match(notices[1] ?? "", /registration recovered/u);
+    const calls = (await lines(f.calls)).map((s) => JSON.parse(s).slice(0, 2));
+    assert.deepEqual(
+      calls,
+      Array.from({ length: 4 }, () => [
+        ["calendar", "refresh"],
+        ["tasks", "refresh"],
+        ["imports", "register"],
+      ]).flat(),
+    );
+  });
   it("runs both pull commands, saves freshness, and stays quiet on healthy repeated runs", async () => {
     const input = await fixture();
     assert.equal(await runStateRefreshLaunchdJob(input), 0);

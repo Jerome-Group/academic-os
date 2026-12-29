@@ -21,8 +21,11 @@ async function runFromCommandLine(): Promise<void> {
   }
   let stateRoot: string | undefined;
   try {
-    stateRoot = await resolveStateRoot(await loadLocalConfig(configPath));
+    const config = await loadLocalConfig(configPath);
+    stateRoot = await resolveStateRoot(config);
     process.exitCode = await runStateRefreshLaunchdJob({
+      registerLectures:
+        "activeSemester" in config && !!config.ntulearn?.lectureSourcesPath,
       nodePath: process.execPath,
       cliPath,
       configPath,

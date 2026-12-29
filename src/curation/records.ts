@@ -1,5 +1,6 @@
 import { basename, dirname, extname } from "node:path";
 import { z } from "zod";
+import { sha256 as digest } from "../checksum.js";
 import { deriveContextualStructure } from "../conformance/contextual-structure.js";
 import { isCuratedFileName } from "../conformance/curated-filename.js";
 import { isDirectoryName } from "../conformance/value-shape.js";
@@ -131,6 +132,18 @@ export const resolution = z
   })
   .refine((r) => (r.decision === "curated") === !!r.placement);
 export type Resolution = z.infer<typeof resolution>;
+export function localSite(target: string) {
+  return digest(JSON.stringify(["academic-os", "module", target]));
+}
+export function localIdentity(target: string, path: string) {
+  return digest(JSON.stringify([target, path]));
+}
+const localOrigin = z.strictObject({
+  target: text,
+  boundSite: hex,
+  role: z.enum(["lecture", "annotation", "revision"]),
+  relatedEdition: hex.nullable(),
+});
 export const record = z
   .strictObject({
     schema_version: z.literal(4),
@@ -142,16 +155,28 @@ export const record = z
     relativePath: edition.shape.relativePath,
     sha256: hex,
     timestamp: z.iso.datetime(),
+    local: localOrigin.optional(),
     pageSha256: hex.optional(),
     ...resolution.shape,
   })
   .refine((r) =>
-    r.archive
-      ? r.attempt === null &&
-        r.siteId === r.archive.siteId &&
-        r.sourceIdentity === r.archive.sourceIdentity &&
-        r.kind === "attachment"
-      : r.attempt !== null,
+    r.local
+      ? !r.archive &&
+        r.attempt === null &&
+        r.siteId === localSite(r.local.target) &&
+        r.sourceIdentity === localIdentity(r.local.target, r.relativePath) &&
+        r.kind === "attachment" &&
+        r.placement?.destination === r.relativePath &&
+        r.placement.section === "lectures" &&
+        r.placement.role ===
+          (r.local.role === "annotation" ? "annotated" : "lecture") &&
+        (r.local.relatedEdition === null) === (r.local.role === "lecture")
+      : r.archive
+        ? r.attempt === null &&
+          r.siteId === r.archive.siteId &&
+          r.sourceIdentity === r.archive.sourceIdentity &&
+          r.kind === "attachment"
+        : r.attempt !== null,
   )
   .refine(
     (r) =>

@@ -18,6 +18,7 @@ import { refreshProfile } from "./profile.js";
 import { withPublisher } from "./publication.js";
 import { FilingReader } from "./reader.js";
 import { resolution } from "./records.js";
+import { registerLectures } from "./register-lectures.js";
 import { fileResearch } from "./research-filing.js";
 
 export async function fileImports(
@@ -43,7 +44,7 @@ export async function fileImports(
   const overrides = new Map(resolutions.map((r) => [r.edition, r]));
   if (overrides.size !== resolutions.length)
     throw new Error("Repeated reviewed edition.");
-  return withMorningIndex(
+  const result = await withMorningIndex(
     await resolveStateRoot(config),
     now,
     false,
@@ -197,4 +198,19 @@ export async function fileImports(
     },
     "filing",
   );
+  if (
+    !preview &&
+    !options.site &&
+    !options.decisions &&
+    config.ntulearn?.lectureSourcesPath
+  ) {
+    try {
+      const registration = await registerLectures(config, now, false);
+      result.gaps.push(...registration.gaps);
+      return { ...result, registration };
+    } catch (error) {
+      result.gaps.push(`Lecture registration · ${reason(error)}`);
+    }
+  }
+  return result;
 }

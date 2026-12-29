@@ -2,9 +2,17 @@
 
 Use `--help` and `capabilities index --json` to find action usage, effects, and mapped tests.
 Look up `config validate`, `module inspect`, `module profile`,
-`offering readiness`, `imports status`, `imports file` and `imports preflight`.
+`offering readiness`, `imports status`, `imports file`, `imports register` and `imports preflight`.
 
 ## Drive
+
+Run `node --test dist/test/cli/imports-register-cli.test.js dist/test/launchd/state-refresh-launchd.test.js`.
+With the collection offline, check preview, apply and repeat for a lecture,
+its revision, an annotation and a duplicate. Verify local identities, the
+exact units and a stable feed. Interrupt after the map exchange, try a
+conflicting edit, then restore the plan and resume. Reject a stale check.
+Open the returned note and both relative links. Preserve the original
+lesson, manual edits and Task bytes. Confirm both service pulls on failure.
 
 Reopen a Module topic after filing an identical heading from a site. Check
 the Module link offline and repeat the local Profile preview. A conflicting

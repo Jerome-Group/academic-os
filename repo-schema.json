@@ -610,6 +610,7 @@
           "restarts the previous job when replacement cannot be written"
         ],
         "test/launchd/state-refresh-launchd.test.ts": [
+          "drains local registration after both refreshes without masking failures or repeating alerts",
           "runs both pull commands, saves freshness, and stays quiet on healthy repeated runs",
           "isolates failures and notifies only failure/recovery transitions"
         ]
@@ -1021,17 +1022,26 @@
           ".agents/skills/source-curation/skip-assets.cfg",
           ".agents/skills/source-curation/drop-local.cfg",
           ".agents/skills/source-curation/lose-charge.cfg",
-          ".agents/skills/source-curation/ignore-profile-edit.cfg"
+          ".agents/skills/source-curation/ignore-profile-edit.cfg",
+          ".agents/skills/source-curation/early-release.cfg"
         ],
         "control_expectations": {
           ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition",
           ".agents/skills/source-curation/skip-assets.cfg": "LessonHasAttachments",
           ".agents/skills/source-curation/drop-local.cfg": "SavedLessonReachable",
           ".agents/skills/source-curation/lose-charge.cfg": "ReaderWithinAllowance",
-          ".agents/skills/source-curation/ignore-profile-edit.cfg": "PreserveProfile"
+          ".agents/skills/source-curation/ignore-profile-edit.cfg": "PreserveProfile",
+          ".agents/skills/source-curation/early-release.cfg": "RegisteredBeforeReview"
         }
       },
       "protected_runtime": {
+        "test/cli/imports-register-cli.test.ts": [
+          "binds a companion note to the exact filed lesson and source without touching either or replacing personal edits",
+          "registers a local lecture, annotation and revision offline with exact lineage and no repeat publication",
+          "withholds a conflicting cover, changed original, orphan and redirected file without replacing edits",
+          "resumes the recorded map and register exchange while refusing conflicting edits",
+          "publishes only after a full filing and rejects a stale return without blocking new registration"
+        ],
         "test/cli/imports-file-cli.test.ts": [
           "leaves staged and interrupted work untouched until manual filing, then recovers missing links and copies",
           "opens a static module index without contacting the provider and preserves local edits",

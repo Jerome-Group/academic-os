@@ -37,7 +37,7 @@
     "skills/finish/scripts/workspace.mjs": "e39cfd04a497a2ad40cd295e96f62a3d7081d3025e1745d6b787b2487838d325",
     "src/cohort/plan-cohort-audit.ts": "005b34d61894b7d4f954110c9d243574af9292aea9cf3aedc66da11e2490af53",
     "src/commands/finish-command.ts": "ae9e7d2e34b604defc452d165a3aa0cdf01a0c2d0a110ede084ec61972d3cff7",
-    "src/commands/usage.ts": "28d98b37efa6ce57bdb8e69cc727237ba325ec4d49f3dd953c8be5fe2513ae3c",
+    "src/commands/usage.ts": "f79415b7a81509df8823018785d526b0f23bb2c981fd0fd6b139d2e30eb0fb7a",
     "src/conformance/source-map-target.ts": "214aedb55af2652c35be7682ee2c64c2df01c1f8c67842244f18d211c2f54dee",
     "src/conformance/source-map.ts": "13c3c1fc54581aae550c474d405df0a11be173eeb817b6a8286f7af4ea559b87",
     "src/contract/academic-name.ts": "903c206eb0e905c9040525aa9698c2d780ca99a80705a1c28419250ef561faef",

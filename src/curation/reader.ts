@@ -100,6 +100,14 @@ export class FilingReader {
     const executable = this.options?.codexPath;
     const limits = this.options?.filingBudget ?? defaults;
     const { items, ...scope } = packet;
+    scope.units = scope.units.filter(
+      ({ unit, topics, weeks, related }) =>
+        unit !== "Course materials" ||
+        topics.length !== 1 ||
+        topics[0] !== unit ||
+        weeks?.length ||
+        related?.length,
+    );
     const identity = sha256(JSON.stringify([1, context, scope]));
     const key = (item: Item) => sha256(identity + JSON.stringify(item));
     let data: Ledger;

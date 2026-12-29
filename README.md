@@ -277,6 +277,13 @@ Conflicting labels stay in the report. A project brief goes to the enabled
 Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-allowance).
 An unchanged apply reuses the decision.
 
+For later lecture PDFs, [enable local registration](docs/import-status-contract.md#local-lecture-registration).
+Run `bin/academic-os imports register --config "$config" --preview --json`
+to check the active Modules. Omit `--preview` to register verified additions.
+With registration enabled, full filing and the existing half-hour refresh
+also check for additions. Open a returned note beside its lesson in
+`Media Gallery/Week N` to follow links to the lesson and cited source.
+
 Filing refreshes the active Module Profile from supported issued facts.
 When a site heading repeats a verified Module topic, the Profile links to
 the Module copy so it still opens away from the Mini.

@@ -22,6 +22,7 @@ interface RefreshLock {
 interface RefreshStatus {
   schemaVersion: 1;
   services: Record<Service, RefreshState>;
+  registration?: RefreshState;
 }
 
 export async function runStateRefreshLaunchdJob(input: {
@@ -30,6 +31,7 @@ export async function runStateRefreshLaunchdJob(input: {
   configPath: string;
   notificationPath: string;
   stateRoot: string;
+  registerLectures?: boolean;
 }): Promise<number> {
   const directory = join(input.stateRoot, "state-refresh");
   await mkdir(directory, { recursive: true, mode: 0o700 });
@@ -77,13 +79,17 @@ export async function runStateRefreshLaunchdJob(input: {
     const previous = await readStatus(statusPath);
     const states = {} as Record<Service, RefreshState>;
     const transitions: string[] = [];
-    for (const service of services) {
+    const attempt = (
+      command: string,
+      action: string,
+      before?: RefreshState,
+    ): RefreshState => {
       const result = spawnSync(
         input.nodePath,
         [
           input.cliPath,
-          service,
-          "refresh",
+          command,
+          action,
           "--config",
           input.configPath,
           "--json",
@@ -99,12 +105,17 @@ export async function runStateRefreshLaunchdJob(input: {
           ? result.status
           : 1;
       const now = new Date().toISOString();
-      const before = previous?.services[service];
-      states[service] = {
+      return {
         lastAttempt: now,
         lastSuccess: exitCode === 0 ? now : (before?.lastSuccess ?? null),
         exitCode,
       };
+    };
+    for (const service of services) {
+      const before = previous?.services[service];
+      const state = attempt(service, "refresh", before);
+      states[service] = state;
+      const { exitCode } = state;
       if (exitCode !== 0 && (before === undefined || before.exitCode === 0))
         transitions.push(
           `${service} refresh failed; inspect private state-refresh status`,
@@ -113,6 +124,17 @@ export async function runStateRefreshLaunchdJob(input: {
         transitions.push(`${service} refresh recovered`);
     }
     const status: RefreshStatus = { schemaVersion: 1, services: states };
+    if (input.registerLectures) {
+      const before = previous?.registration;
+      status.registration = attempt("imports", "register", before);
+      const { exitCode } = status.registration;
+      if (exitCode && !before?.exitCode)
+        transitions.push(
+          "Lecture registration needs attention. Check the local dashboard.",
+        );
+      if (!exitCode && before?.exitCode)
+        transitions.push("Lecture registration recovered.");
+    }
     await writeFileAtomically(
       statusPath,
       `${JSON.stringify(status, null, 2)}\n`,

@@ -23,7 +23,7 @@
     "src/curation/evidence.ts": "6aab7de83c32009c3f45e3b505043ead1d5f0fa68ce9e94839611c9f64a7b4e1",
     "src/curation/file.ts": "2e0e504665332ae352f695e5efcd261f28a88e092ca236276b59f2295cca7d46",
     "src/curation/gallery-lesson.ts": "b7c6a957636c9dabc4a8e26b8826a9d9ae3c84640d07323d443e47a1566c712d",
-    "src/curation/gallery.ts": "20cf89aa32c227d9c3cbf65a39d13affa3380e5924f81347f19e19cf2f4fac32",
+    "src/curation/gallery.ts": "e66c16a80e5ec8b09d730e3e27d42110723a6d4ffcc90e16cc45f0f740c0e2b2",
     "src/curation/page.ts": "c5ba5dbc0ccf40063e16a8822ba61717ae7ee64e74bbfde852c4e1010b4046cd",
     "src/curation/publication.ts": "8fd2e6638127e6f51e07f7fc88f0112640d4e0989d4391726c1e02e3317d2962",
     "src/curation/records.ts": "5b7e6ffec61e1de59b047be293a9d264e89940292c8f9ccb19fc987ed0d986ec",
@@ -40,7 +40,7 @@
     "src/native-rename.ts": "37750f328a7c6502ce06e261d4c5d0775503480004c960af651b1915beadd986",
     "src/routine/morning-index.ts": "49b497538030c6564f25140f2d01e8b142fc60af2e47d84fbfab0f19dd89cc08",
     "src/routine/run-morning-routine.ts": "d122851ee50e01dad1b3852c6133706113d1ff1b5410cb4294d885074b412536",
-    "test/cli/imports-file-cli.test.ts": "439345139947b54594b7ba2e888848fe0c128eaa9c7ad31b8ea7aeb4906590a3",
+    "test/cli/imports-file-cli.test.ts": "da15bf172e68749d582c5cd402d04d0eed5cceffcdc7d1ca6d2e0fff9e8eef53",
     "test/curation/gallery.test.ts": "0accf4ca055be1a24f2525e601b81c3cb114c5119f8b5544abbdbbdddebb44a5",
     "test/fixtures/imports.ts": "e568406c242183885271a874f1e25a28c39de749cd9cfa4b22bd5af52bbb1304"
   }

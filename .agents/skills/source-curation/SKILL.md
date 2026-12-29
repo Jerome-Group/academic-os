@@ -50,7 +50,9 @@ file exchange. It makes no claim about upstream transcription quality.
 has a safe local file and a prior site-owned index. Omit its recording,
 repeat and restore it. The model checks the choice of links at publication.
 The CLI checks path safety, the previous page format, preview, gap reporting,
-edited content and restored bytes. Remove the retention step in a disposable
+edited content and restored bytes. A new recording ID with identical
+content must retain the original links. A different transcript or edited
+attachment must leave the copy intact and report a gap. Remove the retention step in a disposable
 build and require the saved lesson test to fail before restoring it.
 
 Generate the [chart](chart.mmd) with Pstack statechart, using `EditionPlacement.tla`,

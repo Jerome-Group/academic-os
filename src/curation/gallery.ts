@@ -306,7 +306,6 @@ async function fileRecording(
       "The filed lesson is frozen. Keep the original video and Markdown or review a new recording.",
     );
   }
-  const videoIdentity = await verifyVideo(input.siteRoot, item, prior);
   const duplicate = [...rows.values()].find(
     (row) => row.key !== key && row.video === item.videoSha256,
   );
@@ -317,26 +316,17 @@ async function fileRecording(
       );
     if (duplicate.date !== item.date || duplicate.week !== item.week)
       throw new Error("Duplicate video has conflicting session date or week.");
-    const path = location(input.code, duplicate);
-    if (input.preview && planned.has(path)) return { path, changed: false };
-    const target = join(input.moduleRoot, path);
-    await ordinaryDirectory(dirname(target), false, input.preview);
-    const published = await currentText(target);
-    if (
-      published === null ||
-      sha256(published) !== duplicate.digest ||
-      (await realpath(duplicate.videoPath)) !== duplicate.videoPath ||
-      fingerprint(await lstat(duplicate.videoPath, { bigint: true })) !==
-        duplicate.videoIdentity
-    )
-      throw new Error(
-        "Duplicate recording’s existing transcript or video needs reconciliation.",
-      );
-    return { path, changed: false };
+    if (Boolean(duplicate.lesson) !== (lesson !== null))
+      throw new Error("Duplicate recording has a different lesson format.");
   }
-
+  const videoIdentity = await verifyVideo(
+    input.siteRoot,
+    item,
+    prior ?? duplicate,
+  );
   const row =
     prior ??
+    duplicate ??
     (await reserve(input, rows, {
       key,
       title:
@@ -366,14 +356,15 @@ async function fileRecording(
   const localText = (video: string) =>
     [
       `${input.code} | ${when} | ${purpose}`,
-      `Recording: ${row.title} [${key.slice(0, 16)}]`,
+      `Recording: ${row.title} [${row.key.slice(0, 16)}]`,
       `Video: ${pathToFileURL(video).href}`,
       `Mac video path: ${video}`,
       "",
       body,
       "",
     ].join("\n");
-  const plain = localText(item.videoPath);
+  const savedVideo = duplicate?.videoPath ?? item.videoPath;
+  const plain = localText(savedVideo);
   const legacy = row.lesson?.legacy ?? row.digest === sha256(plain);
   const source = sha256(
     JSON.stringify([item.markdownSha256, item.textSha256, item.dateBasis]),
@@ -388,12 +379,57 @@ async function fileRecording(
           "",
           `Week ${row.week} · ${when}`,
           "",
-          `[Play recording](<${pathToFileURL(item.videoPath).href}>) · [Plain text](<${words}>)`,
+          `[Play recording](<${pathToFileURL(savedVideo).href}>) · [Plain text](<${words}>)`,
           "",
           lesson,
           "",
         ].join("\n");
   const digest = sha256(updated);
+  const links = {
+    video: pathToFileURL(item.videoPath).href,
+    text:
+      lesson === null
+        ? null
+        : join(dirname(path), legacy ? "" : "assets", textName),
+    topic: firstTopic(lesson),
+    estimated: item.dateBasis === "teaching-monday",
+  };
+  if (duplicate) {
+    const plannedCopy = input.preview && planned.has(path);
+    if (
+      duplicate.pending !== null ||
+      digest !== duplicate.digest ||
+      (!plannedCopy && current !== digest) ||
+      (duplicate.lesson && duplicate.lesson.source !== source) ||
+      (await realpath(savedVideo)) !== savedVideo ||
+      fingerprint(await lstat(savedVideo, { bigint: true })) !==
+        duplicate.videoIdentity
+    )
+      throw new Error(
+        "Duplicate recording’s existing transcript or video needs reconciliation.",
+      );
+    if (links.text && !plannedCopy) {
+      const assets = join(dirname(target), "assets");
+      await ordinaryDirectory(assets, false, input.preview);
+      if (
+        (await restoreAttachment(
+          input.publisher,
+          join(input.moduleRoot, links.text),
+          Buffer.from(plain),
+          true,
+        )) ||
+        (await restoreCrops(
+          { ...input, preview: true },
+          assets,
+          item.assets ?? [],
+        ))
+      )
+        throw new Error(
+          "Restore missing attachments from the original recording.",
+        );
+    }
+    return { path, changed: false, links };
+  }
   if (
     current !== null &&
     ((lesson !== null && !row.lesson) ||
@@ -504,15 +540,7 @@ async function fileRecording(
   return {
     path,
     changed: write || repaired,
-    links: {
-      video: pathToFileURL(item.videoPath).href,
-      text:
-        lesson === null
-          ? null
-          : join(dirname(path), legacy ? "" : "assets", textName),
-      topic: firstTopic(lesson),
-      estimated: item.dateBasis === "teaching-monday",
-    },
+    links,
   };
 }
 

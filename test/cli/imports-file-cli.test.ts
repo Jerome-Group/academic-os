@@ -744,6 +744,19 @@ it("keeps a filed lesson reachable when the recording disappears and restores it
   assert.equal((await f.file(0, "--preview")).modules[0].changed, false);
   assert.equal((await f.file()).modules[0].changed, false);
   assert.equal(await read(index), page);
+  const attachment = join(
+    f.moduleRoot,
+    "Media Gallery",
+    week,
+    "assets",
+    `${stem}.txt`,
+  );
+  const attached = await read(attachment);
+  await writeFile(attachment, "My edits");
+  await f.file(2);
+  assert.equal(await read(attachment), "My edits");
+  assert.doesNotMatch(await read(index), /Plain text|Play recording/u);
+  await writeFile(attachment, attached);
   await writeFile(clip.textPath, "Other words");
   await offer([{ ...alias, textSha256: sha256("Other words") }]);
   await f.file(2);

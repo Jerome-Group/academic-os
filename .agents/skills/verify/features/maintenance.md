@@ -33,6 +33,9 @@ successful tutorial must stay distinct. Remove one producer receipt and
 reload. The other channels must remain visible. Restore it, refresh and
 verify recovery. Check that no input changed and that the view contains
 no source content, raw errors, paths, hidden courses or account IDs.
+For an approved private forward, check the current numeric IPv4 and the
+same port from another device. Compare the response to loopback. Verify
+that the listener remains local and unrelated routes are unchanged.
 
 ## Past papers
 

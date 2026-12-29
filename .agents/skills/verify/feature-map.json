@@ -41,7 +41,7 @@
     },
     "maintenance": {
       "entryPoint": "bin/academic-os capabilities verify --workflow maintenance --json",
-      "observation": "Check due work after cache loss, disconnected morning, explicit import opt-in and Shelf recovery. Verify the quarterly paper index, interruption and reuse, offline Module seed, printed-cover admission and recovery of exact final editions. Inspect the local dashboard across mixed site access, disconnected producers, stale attempts, launcher failure, usage and read-only refresh.",
+      "observation": "Check due work after cache loss, disconnected morning, explicit import opt-in and Shelf recovery. Verify the quarterly paper index, interruption and reuse, offline Module seed, printed-cover admission and recovery of exact final editions. Inspect the local dashboard across mixed site access, disconnected producers, stale attempts, launcher failure, usage, optional tailnet forwarding and read-only refresh.",
       "workflows": ["maintenance"],
       "formalSkills": [
         "local-dashboard",

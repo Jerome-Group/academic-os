@@ -22,7 +22,9 @@ channel substitution violates `IndependentVideo`, a hidden timeout violates
 mutation violates `ReadOnly` and accepting a different completed attempt
 violates `ExactFiling`. The model abstracts time windows and file
 validation into observations. Check those and the HTTP listener in the
-compiled tests.
+compiled tests. Replay forwarded requests against a changing interface
+list. Only the current tailnet IPv4 on the bound port and the loopback
+address can pass the host check. The model begins after HTTP admission.
 
 In an isolated copy of the build, remove just the attempt ID comparison
 in the campus reader. The crossed-attempt test must reject a displayed

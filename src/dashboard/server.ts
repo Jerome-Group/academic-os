@@ -1,14 +1,32 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
+import { isIPv4 } from "node:net";
+import { networkInterfaces } from "node:os";
+import { resolveTailnetAddresses } from "../operations/tailnet-address.js";
 import { page } from "./page.js";
 import { configuration, snapshot } from "./snapshot.js";
 import { theme } from "./theme.js";
 
 export const dashboardPort = 4767;
-export async function serve(path: string, port = dashboardPort) {
+export async function serve(
+  path: string,
+  port = dashboardPort,
+  interfaces = networkInterfaces,
+) {
   await configuration(path);
   const host = "127.0.0.1";
-  let address = "";
+  let boundPort: number | undefined;
+  function matches(authority: string | undefined) {
+    if (!boundPort || !authority) return false;
+    if (authority === `${host}:${boundPort}`) return true;
+    try {
+      return resolveTailnetAddresses(interfaces()).some(
+        (ip) => isIPv4(ip) && authority === `${ip}:${boundPort}`,
+      );
+    } catch {
+      return false;
+    }
+  }
   let reading: ReturnType<typeof snapshot> | undefined;
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -23,9 +41,9 @@ export async function serve(path: string, port = dashboardPort) {
       res.writeHead(code, { "Content-Type": `${mime}; charset=utf-8` });
       res.end(body);
     };
+    const address = req.headers.host;
     if (
-      !address ||
-      req.headers.host !== address ||
+      !matches(address) ||
       (req.headers.origin && req.headers.origin !== `http://${address}`) ||
       !["none", "same-origin"].includes(req.headers["sec-fetch-site"] ?? "none")
     )
@@ -55,6 +73,6 @@ export async function serve(path: string, port = dashboardPort) {
   const bound = server.address();
   if (!bound || typeof bound === "string")
     throw new Error("Local dashboard unavailable.");
-  address = `${host}:${bound.port}`;
-  return { server, url: `http://${address}/` };
+  boundPort = bound.port;
+  return { server, url: `http://${host}:${boundPort}/` };
 }

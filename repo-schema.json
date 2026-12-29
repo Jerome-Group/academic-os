@@ -716,7 +716,8 @@
           ".agents/skills/local-dashboard/mask.cfg",
           ".agents/skills/local-dashboard/leak.cfg",
           ".agents/skills/local-dashboard/write.cfg",
-          ".agents/skills/local-dashboard/id.cfg"
+          ".agents/skills/local-dashboard/id.cfg",
+          ".agents/skills/local-dashboard/sum.cfg"
         ],
         "control_expectations": {
           ".agents/skills/local-dashboard/stale.cfg": "DailyEvidence",
@@ -724,7 +725,8 @@
           ".agents/skills/local-dashboard/mask.cfg": "LauncherFailureVisible",
           ".agents/skills/local-dashboard/leak.cfg": "PublicFieldsOnly",
           ".agents/skills/local-dashboard/write.cfg": "ReadOnly",
-          ".agents/skills/local-dashboard/id.cfg": "ExactFiling"
+          ".agents/skills/local-dashboard/id.cfg": "ExactFiling",
+          ".agents/skills/local-dashboard/sum.cfg": "OneWeekOnce"
         }
       },
       "protected_runtime": {
@@ -738,7 +740,10 @@
           "serves only the read-only loopback view and reflects recovery on refresh without changing files",
           "previews a dedicated dashboard service pointing to the compiled entry point",
           "shows a newer launcher timeout even with a valid earlier morning report",
-          "requires the filing report to identify the exact completed daily and weekly attempts"
+          "requires the filing report to identify the exact completed daily and weekly attempts",
+          "counts one retained week across interrupted rollover and separates earlier media from live billing",
+          "applies per-call cache prices and long context rates without repricing reasoning",
+          "projects Singapore slots, distinguishes unverified jobs and keeps missing hardware samples unknown"
         ]
       }
     },

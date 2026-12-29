@@ -36,6 +36,9 @@ no source content, raw errors, paths, hidden courses or account IDs.
 For an approved private forward, check the current numeric IPv4 and the
 same port from another device. Compare the response to loopback. Verify
 that the listener remains local and unrelated routes are unchanged.
+Open Schedule, Usage and Stats. Verify Singapore boundaries, a price tier,
+one interrupted week rollover and a damaged history alongside a healthy
+current ledger. Confirm that a missing reading shows no invented value.
 
 ## Past papers
 

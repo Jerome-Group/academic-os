@@ -20,7 +20,9 @@ Require exit 12 from each control. Stale acceptance violates `DailyEvidence`,
 channel substitution violates `IndependentVideo`, a hidden timeout violates
 `LauncherFailureVisible`, private output violates `PublicFieldsOnly`, a
 mutation violates `ReadOnly` and accepting a different completed attempt
-violates `ExactFiling`. The model abstracts time windows and file
+violates `ExactFiling`. Counting a live week and its identical archive
+twice violates `OneWeekOnce`. Compare the three retention states to the
+interrupted rollover test. The model abstracts time windows and file
 validation into observations. Check those and the HTTP listener in the
 compiled tests. Replay forwarded requests against a changing interface
 list. Only the current tailnet IPv4 on the bound port and the loopback

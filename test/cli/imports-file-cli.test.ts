@@ -759,6 +759,18 @@ it("reserves an attempt before a reader failure and resumes on Monday without bl
   const resumed = await run("2027-01-03T16:00:00Z");
   assert.equal(resumed.readerAttempts.length, 1);
   assert.deepEqual(resumed.modules[0]?.placed, []);
+  const history = join(
+    f.config.stateRoot,
+    "filing",
+    "filing-week-2026-12-28.json",
+  );
+  const archived = JSON.parse(await read(history));
+  assert.equal(archived.data.attempts.length, 1);
+  assert.equal(archived.data.attempts[0].status, "failed");
+  assert.equal(archived.data.attempts[0].usage, null);
+  assert.doesNotMatch(JSON.stringify(archived), /packet|editions|saved/u);
+  await run("2027-01-03T16:00:05Z");
+  assert.deepEqual(JSON.parse(await read(history)), archived);
   await writeFile(
     join(f.config.stateRoot, "filing", "filing-reader.json"),
     "{}",

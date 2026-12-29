@@ -1,22 +1,27 @@
+import { opendir, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import type { AcademicConfig } from "../config/index.js";
-import { defaults, ledger, monday } from "../curation/reader.js";
+import { defaults, filingHistory, ledger, monday } from "../curation/reader.js";
 import { digest } from "../imports/records.js";
-import { count, receipt, stamp } from "./observation.js";
+import { count, hour, receipt, stamp } from "./observation.js";
+import { estimatedUsd, priceDate, type Tokens } from "./pricing.js";
 
 const observed = z.object({
   input_tokens: count,
   output_tokens: count,
   cached_input_tokens: count.optional(),
+  cache_write_input_tokens: count.optional(),
   reasoning_output_tokens: count.optional(),
 });
 const mediaAttempt = z.object({
   scope: z.enum(["weekly", "manual", "notes"]),
+  elapsedMs: count.nullable().optional(),
   startedAt: stamp,
   retry: z.boolean(),
+  model: z.string().optional(),
   reservedTokens: count,
   state: z.enum(["pending", "failed", "accepted"]),
   usage: observed.nullable(),
@@ -31,22 +36,53 @@ const mediaLedger = z.object({
   attemptsSha256: digest,
   summary: z.unknown(),
 });
+const priorMedia = z.strictObject({
+  schemaVersion: z.literal(1),
+  kind: z.literal("prior-media"),
+  before: z.iso.date(),
+  rows: z
+    .array(
+      z.strictObject({
+        key: digest,
+        recordedAt: stamp,
+        model: z.string(),
+        elapsedMs: count,
+        usage: observed,
+      }),
+    )
+    .max(10000),
+  digest,
+});
 type Attempt = {
+  elapsedMs?: number | null | undefined;
   startedAt: string;
+  model?: string | undefined;
   retry: boolean;
   reservedTokens: number;
   failed: boolean;
-  usage: z.infer<typeof observed> | null;
+  usage: Tokens | null;
+  scope?: string;
 };
-function sum(items: Attempt[], now: Date) {
-  if (
-    items.some(
-      (t) =>
-        monday(new Date(t.startedAt)) !== monday(now) ||
-        t.startedAt > now.toISOString(),
+const day = (date: Date) =>
+  new Date(date.getTime() + 8 * hour).toISOString().slice(0, 10);
+const limit = 8 * 1024 * 1024;
+function validate(items: Attempt[], now: Date, week?: string) {
+  for (const { startedAt, usage } of items) {
+    const date = new Date(startedAt);
+    if (date > now || (week && week !== monday(date)))
+      throw new Error("Check usage dates.");
+    if (
+      usage &&
+      ((usage.cached_input_tokens ?? 0) +
+        (usage.cache_write_input_tokens ?? 0) >
+        usage.input_tokens ||
+        (usage.reasoning_output_tokens ?? 0) > usage.output_tokens ||
+        usage.input_tokens + usage.output_tokens > 1_000_000_000)
     )
-  )
-    throw new Error("Check usage dates.");
+      throw new Error("Check token counts.");
+  }
+}
+function sum(items: Attempt[]) {
   const known = items.flatMap((t) => (t.usage ? [t.usage] : []));
   const subset = (key: "cached_input_tokens" | "reasoning_output_tokens") =>
     known.every((u) => u[key] !== undefined)
@@ -77,77 +113,251 @@ export type Usage =
       weekTokens: number;
       notes: number | null;
     };
-export async function usage(
+function absent(error: unknown) {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+async function names(directory: string, pattern: RegExp) {
+  const result: string[] = [];
+  try {
+    if ((await realpath(directory)) !== directory)
+      throw new Error("Check usage directory.");
+    for await (const item of await opendir(directory)) {
+      if (!pattern.test(item.name)) continue;
+      if (result.length === 1040)
+        throw new Error("Check retained ledger count.");
+      result.push(item.name);
+    }
+  } catch (error) {
+    if (!absent(error)) throw error;
+  }
+  return result.sort();
+}
+async function filingWeek(file: string, archived: boolean, now: Date) {
+  const { data, digest: hash } = await receipt(
+    file,
+    z.strictObject({ data: archived ? filingHistory : ledger, digest }),
+    limit,
+  );
+  if (hash !== sha256(JSON.stringify(data)) || data.week > monday(now))
+    throw new Error("Check filing history.");
+  const attempts = data.attempts.map((t) => ({
+    startedAt: t.startedAt,
+    model: t.model,
+    usage: t.usage,
+    retry: t.retry,
+    elapsedMs: t.elapsedMs,
+    failed: t.status === "failed" || t.status === "overrun",
+    reservedTokens: t.charged,
+  }));
+  validate(attempts, now, data.week);
+  return { week: data.week, attempts };
+}
+async function mediaWeek(file: string, week: string, now: Date) {
+  const data = await receipt(file, mediaLedger, limit);
+  if (
+    data.week !== week ||
+    data.attemptsSha256 !== sha256(JSON.stringify(data.attempts))
+  )
+    throw new Error("Check media history.");
+  const attempts = data.attempts.map((v) => {
+    const t = mediaAttempt.parse(v);
+    if (t.state === "accepted" && !t.usage) throw new Error("Missing usage.");
+    return { ...t, failed: t.state === "failed" };
+  });
+  validate(attempts, now, week);
+  if (!isDeepStrictEqual(data.summary, sum(attempts)))
+    throw new Error("Check media totals.");
+  return { attempts, limits: data.limits };
+}
+
+async function history(
   kind: "filing" | "media",
   config: AcademicConfig,
   now: Date,
-): Promise<Usage> {
+) {
   const week = monday(now);
   const label = kind === "filing" ? "Filing" : "Media";
-  try {
-    if (kind === "filing") {
-      const { data, digest: hash } = await receipt(
-        join(config.stateRoot, "filing", "filing-reader.json"),
-        z.strictObject({ data: ledger, digest }),
-        8 * 1024 * 1024,
-      );
-      if (hash !== sha256(JSON.stringify(data)) || data.week > week)
-        return { label, status: "invalid" };
-      if (data.week !== week) return { label, status: "absent" };
-      const limit = config.ntulearn?.filingBudget ?? defaults;
-      const summary = sum(
-        data.attempts.map((t) => ({
-          ...t,
-          failed: t.status === "failed" || t.status === "overrun",
-          reservedTokens: t.charged,
-        })),
-        now,
-      );
-      return {
-        label,
-        status: "observed",
-        summary,
-        weekCalls: limit.weeklyCalls,
-        weekTokens: limit.weeklyTokens,
-        notes: null,
-      };
+  let current: Usage = { label, status: "absent" };
+  const rows: Attempt[] = [];
+  let partial = false;
+  const take = (items: Attempt[]) => {
+    if (rows.length + items.length > 50000)
+      throw new Error("Check retained attempt count.");
+    rows.push(...items);
+  };
+  const path = config.ntulearn?.schedulePath;
+  const folder =
+    kind === "filing"
+      ? join(config.stateRoot, "filing")
+      : path
+        ? join(dirname(path), "media-usage")
+        : null;
+  if (folder) {
+    let live: Awaited<ReturnType<typeof filingWeek>> | undefined;
+    try {
+      if (kind === "filing") {
+        live = await filingWeek(join(folder, "filing-reader.json"), false, now);
+        take(live.attempts);
+        if (live.week === week) {
+          const limits = config.ntulearn?.filingBudget ?? defaults;
+          current = {
+            label,
+            status: "observed",
+            summary: sum(live.attempts),
+            weekCalls: limits.weeklyCalls,
+            weekTokens: limits.weeklyTokens,
+            notes: null,
+          };
+        }
+      } else {
+        const { attempts, limits } = await mediaWeek(
+          join(folder, `${week}.json`),
+          week,
+          now,
+        );
+        take(attempts);
+        current = {
+          label,
+          status: "observed",
+          summary: sum(attempts),
+          ...limits,
+          notes: attempts.filter((t) => t.scope === "notes").length,
+        };
+      }
+    } catch (error) {
+      if (!absent(error)) current = { label, status: "invalid" };
     }
-    const path = config.ntulearn?.schedulePath;
-    if (!path) return { label, status: "absent" };
-    const file = await receipt(
-      join(dirname(path), "media-usage", `${week}.json`),
-      mediaLedger,
-      8 * 1024 * 1024,
-    );
-    if (
-      file.week !== week ||
-      file.attemptsSha256 !== sha256(JSON.stringify(file.attempts))
-    )
-      return { label, status: "invalid" };
-    const items = file.attempts.map((t) => mediaAttempt.parse(t));
-    const summary = sum(
-      items.map((t) => ({ ...t, failed: t.state === "failed" })),
-      now,
-    );
-    if (
-      !isDeepStrictEqual(file.summary, summary) ||
-      items.some((t) => t.state === "accepted" && !t.usage)
-    )
-      return { label, status: "invalid" };
-    return {
-      label,
-      status: "observed",
-      summary,
-      ...file.limits,
-      notes: items.filter((t) => t.scope === "notes").length,
-    };
-  } catch (e) {
-    return {
-      label,
-      status:
-        e instanceof Error && "code" in e && e.code === "ENOENT"
-          ? "absent"
-          : "invalid",
-    };
+    const prefix = kind === "filing" ? "filing-week-" : "";
+    try {
+      const files = await names(
+        folder,
+        kind === "filing"
+          ? /^filing-week-\d{4}-\d\d-\d\d\.json$/u
+          : /^\d{4}-\d\d-\d\d\.json$/u,
+      );
+      for (const file of files) {
+        const date = file.slice(prefix.length, -5);
+        if (kind === "media" && date === week) continue;
+        try {
+          if (date >= week || !z.iso.date().safeParse(date).success)
+            throw new Error("Check archived dates.");
+          if (kind === "media")
+            take((await mediaWeek(join(folder, file), date, now)).attempts);
+          else {
+            const prior = await filingWeek(join(folder, file), true, now);
+            if (prior.week !== date) throw new Error("Wrong filing week.");
+            if (live?.week === date) {
+              if (!isDeepStrictEqual(live.attempts, prior.attempts))
+                partial = true;
+            } else take(prior.attempts);
+          }
+        } catch {
+          partial = true;
+        }
+      }
+    } catch {
+      partial = true;
+    }
   }
+  if (kind === "media") {
+    try {
+      const prior = await receipt(
+        join(config.stateRoot, "filing", "prior-media.json"),
+        priorMedia,
+        limit,
+      );
+      if (
+        prior.digest !== sha256(JSON.stringify(prior.rows)) ||
+        new Set(prior.rows.map((r) => r.key)).size !== prior.rows.length ||
+        prior.before > day(now) ||
+        prior.rows.some((t) => day(new Date(t.recordedAt)) >= prior.before) ||
+        rows.some((t) => day(new Date(t.startedAt)) < prior.before)
+      )
+        throw new Error("Check historical media coverage.");
+      const older = prior.rows.map((r) => ({
+        startedAt: r.recordedAt,
+        model: r.model,
+        usage: r.usage,
+        scope: "prior",
+        elapsedMs: r.elapsedMs,
+        reservedTokens: 0,
+        failed: false,
+        retry: false,
+      }));
+      validate(older, now);
+      take(older);
+    } catch (error) {
+      if (!absent(error)) partial = true;
+    }
+  }
+  return { current, rows, partial };
+}
+function stats(rows: Attempt[]) {
+  let amount = 0,
+    priced = 0,
+    assumed = 0;
+  for (const row of rows) {
+    const u = row.usage;
+    if (!u) continue;
+    const cost = estimatedUsd(row.model, u);
+    if (cost === null) continue;
+    if (
+      u.cached_input_tokens === undefined ||
+      u.cache_write_input_tokens === undefined
+    )
+      assumed++;
+    amount += cost;
+    priced++;
+  }
+  const times = rows.flatMap((r) => (r.elapsedMs == null ? [] : [r.elapsedMs]));
+  const summary = sum(rows);
+  const measured = summary.calls - summary.unknown;
+  return {
+    ...summary,
+    priced,
+    assumed,
+    estimatedUsd: priced ? Number(amount.toFixed(7)) : null,
+    timed: times.length,
+    meanMs: times.length
+      ? Math.round(times.reduce((a, b) => a + b, 0) / times.length)
+      : null,
+    meanTokens: measured
+      ? Math.round((summary.input + summary.output) / measured)
+      : null,
+    measured,
+    prior: rows.filter((v) => v.scope === "prior").length,
+    notes: rows.filter((v) => v.scope === "notes").length,
+  };
+}
+export async function usage(config: AcademicConfig, now: Date) {
+  const [filing, media] = await Promise.all([
+    history("filing", config, now),
+    history("media", config, now),
+  ]);
+  const today = day(now);
+  const period = (since: string) => {
+    const select = (rows: Attempt[]) =>
+      rows.filter((t) => day(new Date(t.startedAt)) >= since);
+    const academic = select(filing.rows),
+      lessons = select(media.rows);
+    return {
+      since: since || null,
+      total: stats([...academic, ...lessons]),
+      filing: stats(academic),
+      media: stats(lessons),
+    };
+  };
+  return {
+    spend: [filing.current, media.current],
+    priceDate,
+    incomplete: [filing, media]
+      .filter((v) => v.partial || v.current.status === "invalid")
+      .map((v) => v.current.label),
+    periods: {
+      today: period(today),
+      week: period(monday(now)),
+      month: period(`${today.slice(0, 7)}-01`),
+      all: period(""),
+    },
+  };
 }

@@ -9,7 +9,7 @@ Use [verify](../verify/SKILL.md) for the build and private scratch. With umask
 077, run the filing CLI fixtures from that build:
 
 ```sh
-node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week' \
+node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week|reserves an attempt' \
   dist/test/cli/imports-file-cli.test.js
 ```
 

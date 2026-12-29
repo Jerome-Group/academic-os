@@ -453,9 +453,33 @@ Check the observation times before acting. All displayed times are in Singapore.
   checks match the registered source digest. An unmatched source can be
   waiting for a recording. The quarterly mirror and Module filing have
   separate receipts.
-- Usage counts measured input plus output for the Singapore week starting
-  Monday. Reservations stay separate. Note calls are included under media.
-  Missing ledgers have no measured total.
+- Schedule checks the loaded macOS jobs against the Singapore timetable.
+  Unverified means the dashboard could not confirm a matching job. The
+  next interval is approximate. Registration can wake lecture checks
+  independently of the Saturday import.
+- Usage covers the current Singapore day, Monday week, calendar month or
+  all retained reader records. Each weekly ledger counts once, including
+  a filing rollover interrupted between archival and replacement. Notes
+  count within media. Token totals exclude reservations. Cached and
+  reasoning tokens are subsets. A dash indicates missing measurements.
+- Estimates use the [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+  and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
+  Standard API price snapshot in `src/dashboard/pricing.ts`, with the
+  long-context tier per call and 30-minute cache writes. Missing cache
+  detail leaves input at its regular rate. Unknown models remain unpriced.
+  The estimate excludes subscription usage, development runs and chat.
+- Stats shows per-call averages with their sample sizes. Earlier lesson
+  records cover successful reads by save time and supply no failure rate.
+  Host metrics sample CPU, supported Apple GPU counters and active, wired
+  and compressed memory only when you open or refresh Stats.
+
+On rollover the filing reader retains a verified `filing-week-YYYY-MM-DD.json`
+beside its working ledger. To include historical readings, the optional
+`filing/prior-media.json` accepts the versioned receipt in
+`src/dashboard/usage.ts`. Verify unique batch keys against the original
+readings and set the exclusive cutoff before the first ledger call. The
+view rejects overlap, duplicate keys and digest mismatches. Keep all
+receipts private. Restore a damaged ledger from a verified backup.
 
 ### Private Tailscale access
 

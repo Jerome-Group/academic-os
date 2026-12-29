@@ -1,4 +1,5 @@
 import type { Observation, State } from "./observation.js";
+import type { Resources } from "./resources.js";
 import type { Dashboard } from "./snapshot.js";
 import type { Usage } from "./usage.js";
 
@@ -64,7 +65,7 @@ function alerts(d: Dashboard) {
   const actions = new Map<string, string[]>();
   function record(name: string, channel: string, row: Observation) {
     if (row.level !== "action") return;
-    const key = `<span>${channel}</span> ${badge(row)} <small>Last success · ${show(row.lastSuccess)}</small><p>${text(row.detail)}</p>`;
+    const key = `<span>${channel}</span> ${badge(row)} <small>${show(row.observedAt)} · Last success · ${show(row.lastSuccess)}</small><p>${text(row.detail)}</p>`;
     const group = actions.get(key) ?? [];
     if (name) group.push(name);
     actions.set(key, group);
@@ -132,16 +133,168 @@ function services(d: Dashboard) {
     .join("");
   return `<section class="panel services" aria-labelledby="services"><div class="heading"><h2 id="services">Services</h2></div>${names}</section>`;
 }
-function measured(row: Usage) {
+function measuredWeek(row: Usage) {
   const label = `<b>${row.label}</b>`;
   if (row.status !== "observed")
     return `<div>${label}<small>${row.status === "absent" ? "No usage recorded" : "Unverified ledger"}</small></div>`;
   const s = row.summary;
   return `<details><summary>${label}<span>${s.calls} / ${row.weekCalls} calls</span>${icon("arrow")}</summary><div class="details"><p>${number(s.input + s.output)} measured · ${number(s.reservedTokens)} reserved · ${number(row.weekTokens)} weekly allowance</p><p>${number(s.input)} input · ${number(s.output)} output · ${s.unknown} unmeasured · ${s.retries} retries · ${s.failures} failures</p>${row.notes === null ? "" : `<small>Includes ${row.notes} note calls</small>`}</div></details>`;
 }
-export function page(d: Dashboard) {
+type Total = Dashboard["periods"]["all"]["total"];
+type Route = "/" | "/schedule" | "/usage" | "/stats";
+function schedulePanel(d: Dashboard) {
+  return `<section class="panel plan"><div class="heading"><h2>Schedule</h2><small>Singapore time</small></div>
+  <div class="run headings"><span>Automation</span><span>Frequency</span><span>Next</span><span>Last run</span><span>Result</span></div>
+  ${d.schedule.map((r) => `<div class="run"><div><b>${r.title}</b><small>${r.detail}</small></div><div>${r.cadence}</div><div><small class="mobile">Next</small>${!r.confirmed ? "Unverified" : r.next ? (r.approximate ? "≈ " : "") + show(r.next) : r.approximate ? "Interval" : "On change"}</div><div><small class="mobile">Last run</small>${show(r.last)}</div><div><span class="badge ${r.level}">${labels[r.state]}</span></div></div>`).join("")}
+  </section>`;
+}
+const usd = (amount: number | null) =>
+  amount === null
+    ? "—"
+    : amount > 0 && amount < 0.01
+      ? "&lt;$0.01"
+      : amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
+const measured = (n: number | null) => (n === null ? "—" : number(n));
+const seconds = (ms: number | null) =>
+  ms === null ? "—" : `${(ms / 1000).toFixed(2)} s`;
+function metrics(items: [string, string, string][]) {
+  return `<div class="metrics">${items.map(([name, value, caption]) => `<div><small>${name}</small><b>${value}</b><small>${caption}</small></div>`).join("")}</div>`;
+}
+function breakdown(parts: { filing: Total; media: Total }, stats: boolean) {
+  const head = stats
+    ? ["Reader", "Mean time", "Mean tokens", "Failed", "Retries"]
+    : ["Reader", "Calls", "Input", "Output", "Est. USD"];
+  return `<div class="table"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${(
+    [
+      ["Filing", parts.filing],
+      ["Media", parts.media],
+    ] as const
+  )
+    .map(([name, s]) => {
+      const cells = stats
+        ? [
+            seconds(s.meanMs),
+            measured(s.meanTokens),
+            s.calls > s.prior ? number(s.failures) : "—",
+            s.calls > s.prior ? number(s.retries) : "—",
+          ]
+        : [
+            number(s.calls),
+            s.measured ? number(s.input) : "—",
+            s.measured ? number(s.output) : "—",
+            usd(s.estimatedUsd),
+          ];
+      return `<tr><th scope="row">${name}</th>${cells.map((cell, i) => `<td data-label="${head[i + 1]}">${cell}</td>`).join("")}</tr>`;
+    })
+    .join("")}</tbody></table></div>`;
+}
+function periods(d: Dashboard, stats: boolean) {
+  const tabs = [
+    ["today", "Today"],
+    ["week", "Week"],
+    ["month", "Month"],
+    ["all", "All time"],
+  ] as const;
+  return `<section class="panel periods"><div class="heading"><h2>${stats ? "Reader averages" : "Token usage"}</h2><fieldset><legend class="sr">Period</legend>${tabs.map(([id, title]) => `<label><input type="radio" name="period" value="${id}" ${id === "all" ? "checked" : ""}><span>${title}</span></label>`).join("")}</fieldset></div>
+  ${d.incomplete.length ? `<div class="foot"><span class="badge action">Incomplete · ${d.incomplete.join(", ")}</span></div>` : ""}
+  ${tabs
+    .map(([id, title]) => {
+      const interval = d.periods[id],
+        s = interval.total;
+      const count = number(s.calls);
+      const dates = interval.since
+        ? `Since ${interval.since} SGT`
+        : "All saved records";
+      const tracked = s.calls - s.prior;
+      const grid: [string, string, string][] = stats
+        ? [
+            ["Mean reader time", seconds(s.meanMs), `${number(s.timed)} timed`],
+            [
+              "Mean tokens",
+              measured(s.meanTokens),
+              `${number(s.measured)} measured`,
+            ],
+            [
+              "Failed calls",
+              tracked ? number(s.failures) : "—",
+              `${number(tracked)} tracked`,
+            ],
+            [
+              "Retries",
+              tracked ? number(s.retries) : "—",
+              `${s.unknown} unmeasured`,
+            ],
+          ]
+        : [
+            [
+              "Total tokens",
+              s.measured ? number(s.input + s.output) : "—",
+              `${count} calls · ${s.unknown} unmeasured`,
+            ],
+            [
+              "Input",
+              s.measured ? number(s.input) : "—",
+              `Cached · ${s.measured ? measured(s.cachedInput) : "—"}`,
+            ],
+            [
+              "Output",
+              s.measured ? number(s.output) : "—",
+              `Reasoning · ${s.measured ? measured(s.reasoning) : "—"}`,
+            ],
+            [
+              "Est. API · USD",
+              usd(s.estimatedUsd),
+              `${s.priced} of ${count} priced`,
+            ],
+          ];
+      return `<div class="period ${id}" aria-label="${title}"><small class="foot">${dates}${s.calls ? "" : " · No usage recorded"}</small>${metrics(grid)}${breakdown(interval, stats)}
+    <small class="foot">${[s.notes ? `${s.notes} note calls in Media` : "", s.prior ? `${number(s.prior)} earlier successes · Saved date` : "", !stats && s.assumed ? `${s.assumed} calls · Missing cache detail at regular input rates` : "", s.reservedTokens ? `${number(s.reservedTokens)} reserved · Excluded` : ""].filter(Boolean).join(" · ")}</small></div>`;
+    })
+    .join("")}</section>`;
+}
+function costs(d: Dashboard) {
+  return `${periods(d, false)}<section class="panel extra"><div class="heading"><h2>Weekly allowance</h2><small>Monday · 00:00 SGT</small></div><div class="spend">${d.spend.map(measuredWeek).join("")}</div></section>
+  <small class="rate">Standard API equivalent · USD · ${d.priceDate} · 30 min cache writes · Excludes subscription charges</small>`;
+}
+function statistics(d: Dashboard, host: Resources | undefined) {
+  const percent = (n: number | null) => (n === null ? "—" : `${n}%`);
+  const gb = (n: number | null) =>
+    n === null ? "—" : `${(n / 2 ** 30).toFixed(1)} GiB`;
+  const flags = [
+    ...d.routes.flatMap((r) =>
+      channels.map(([key, caption]) => ({
+        name: `${r.name} ${r.role} · ${caption}`,
+        status: r[key],
+      })),
+    ),
+    ...d.services,
+  ].filter((v) => v.status.level === "action");
+  return `<section class="panel extra"><div class="heading"><h2>Host</h2><small>On refresh · System-wide</small></div>${metrics(
+    [
+      ["CPU", percent(host?.cpu ?? null), "250 ms sample"],
+      ["GPU", percent(host?.gpu ?? null), "Device utilization"],
+      ["Memory", gb(host?.memory ?? null), `Active + wired + compressed`],
+      ["Physical RAM", gb(host?.capacity ?? null), "Installed"],
+    ],
+  )}</section>${periods(d, true)}<section class="panel extra"><div class="heading"><h2>Current issues</h2><small>${flags.length} signals</small></div>${flags.map((s) => `<div class="issue"><b>${text(s.name)}</b>${badge(s.status)}<small>${show(s.status.observedAt)}</small><p>${text(s.status.detail)}</p></div>`).join("")}</section>`;
+}
+export function page(d: Dashboard, route: Route = "/", host?: Resources) {
+  const tabs = [
+    ["/", "Overview"],
+    ["/schedule", "Schedule"],
+    ["/usage", "Usage"],
+    ["/stats", "Stats"],
+  ] as const;
+  const body =
+    route === "/schedule"
+      ? schedulePanel(d)
+      : route === "/usage"
+        ? costs(d)
+        : route === "/stats"
+          ? statistics(d, host)
+          : `${alerts(d)}<div class="layout"><div>${courses(d)}<a class="shortcut" href="/usage"><b>Weekly usage</b><span>${d.periods.week.total.measured ? `${number(d.periods.week.total.input + d.periods.week.total.output)} tokens` : "No usage recorded"} →</span></a></div>${services(d)}</div>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
- <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="/">${icon("refresh")}Refresh</a></div></header>
- <main class="wrap">${alerts(d)}<div class="layout"><div>${courses(d)}<section class="panel usage" aria-labelledby="usage"><div class="heading"><h2 id="usage">Weekly usage</h2><small>Since ${d.week} SGT</small></div><div class="spend">${d.spend.map(measured).join("")}</div></section></div>${services(d)}</div>
- <footer>Academic OS + NTULearn · Read-only · Singapore time</footer></main></body></html>`;
+ <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route}">${icon("refresh")}Refresh</a></div></header>
+ <main class="wrap"><nav>${tabs.map(([url, title]) => `<a href="${url}"${route === url ? ' aria-current="page"' : ""}>${title}</a>`).join("")}</nav>${body}
+ <footer>Academic OS + NTULearn · Singapore time</footer></main></body></html>`;
 }

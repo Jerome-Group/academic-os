@@ -9,7 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   moduleControlContents,
   validModuleControls,
@@ -166,7 +166,18 @@ async function drive(mode) {
       crop.sha256,
     );
     const page = await readFile(join(home, "NTULearn Tutorial.html"), "utf8");
-    assert(page.includes(encodeURI(relative)));
+    for (const href of [
+      "#week-8",
+      encodeURI(relative),
+      encodeURI(join(dirname(relative), words)),
+      pathToFileURL(video).href.replaceAll("&", "&amp;"),
+    ])
+      assert.equal(
+        page.split(`href="${href}"`).length,
+        2,
+        `Expected one link to ${href}`,
+      );
+    assert(page.includes('id="week-8"'));
     return {
       path: relative,
       video: entry.videoSha256,

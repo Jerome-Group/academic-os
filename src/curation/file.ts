@@ -12,7 +12,12 @@ import {
   withMorningIndex,
 } from "../routine/morning-index.js";
 import { checkCopy, type ReviewStatus, reconcile } from "./apply.js";
-import { fileGallery, galleryGaps } from "./gallery.js";
+import {
+  fileGallery,
+  type GalleryResult,
+  galleryGaps,
+  type WeeklyLessons,
+} from "./gallery.js";
 import { withPublisher } from "./publication.js";
 import { resolution } from "./records.js";
 import { citesEdition, researchDecisions } from "./research.js";
@@ -128,9 +133,7 @@ export async function fileImports(
       const gaps = [...report.gaps];
       const modules: Awaited<ReturnType<typeof reconcile>>[] = [];
       const research: Awaited<ReturnType<typeof checkResearch>>[] = [];
-      const galleries: ({ target: string; key: string } & Awaited<
-        ReturnType<typeof fileGallery>
-      >)[] = [];
+      const galleries: ({ target: string; key: string } & GalleryResult)[] = [];
       const reviewed = new Map<string, ReviewStatus>();
       await withPublisher(directory, async (getBinary) => {
         for (const route of routes) {
@@ -143,6 +146,7 @@ export async function fileImports(
             await bound.confirm();
             return binary;
           };
+          let lessons: WeeklyLessons | undefined;
           if (route.kind === "module") {
             try {
               const gallery = await fileGallery({
@@ -155,8 +159,9 @@ export async function fileImports(
                 stateRoot: join(directory, sha256(root)),
                 preview,
               });
-              galleries.push({ target, key: course.key, ...gallery });
-              gaps.push(...galleryGaps(course.key, gallery.issues));
+              lessons = gallery.lessons;
+              galleries.push({ target, key: course.key, ...gallery.report });
+              gaps.push(...galleryGaps(course.key, gallery.report.issues));
             } catch (error) {
               gaps.push(`${course.key} gallery · ${reason(error)}`);
             }
@@ -183,7 +188,7 @@ export async function fileImports(
               overrides,
               outcomes,
               config.ntulearn?.codexPath,
-              galleries.find((g) => g.key === course.key)?.files,
+              lessons,
             );
             modules.push(result);
             for (const item of result.issues)

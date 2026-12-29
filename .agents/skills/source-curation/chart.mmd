@@ -13,15 +13,17 @@ stateDiagram-v2
   s8: Place or verify the copy
   s9: Confirm Module binding
   s10: Preserve conflict for reconciliation
-  s11: Publish study map
-  s12: Study map staged
-  s13: Study map exchanged
-  s14: Publish Curation Register
-  s15: Interrupted filing with a local edit
-  s16: Register staged
-  s17: Register exchanged
-  s18: Clear verified checkpoint
-  s19: Decision recorded
+  s11: Week links to lesson and verified media
+  s12: Week links to local copy only
+  s13: Publish study map
+  s14: Study map staged
+  s15: Study map exchanged
+  s16: Publish Curation Register
+  s17: Interrupted filing with a local edit
+  s18: Register staged
+  s19: Register exchanged
+  s20: Clear verified checkpoint
+  s21: Decision recorded
   [*] --> s0
   [*] --> s1
   s0 --> s3: new decision
@@ -37,27 +39,31 @@ stateDiagram-v2
   s6 --> s8: controls agree
   s0 --> s6: resume checkpoint
   s7 --> s1: repeat or resume
+  s7 --> s11: publish checked links
   s8 --> s9: verified copy available
   s8 --> s10: destination conflicts
-  s9 --> s11: binding confirmed
-  s10 --> s0: retry filing or restore recorded map bytes
-  s11 --> s12: stage planned map
-  s12 --> s13: exchange map files
-  s13 --> s14: verify map readback
-  s0 --> s15: edit map while stopped
-  s14 --> s16: stage planned register
-  s15 --> s6: resume checkpoint
-  s16 --> s0: retry filing
-  s16 --> s17: exchange register files
-  s9 --> s12: binding confirmed
-  s17 --> s18: verify register readback
-  s6 --> s10: local edit found
-  s18 --> s19: remove completed plan
   s9 --> s13: binding confirmed
-  s10 --> s15: retry filing
-  s19 --> s0: retry filing
-  s0 --> s19: already recorded
-  s11 --> s14: verify map readback
-  s11 --> s16: verify map readback
-  s11 --> s17: verify map readback
-  s14 --> s18: verify register readback
+  s10 --> s0: retry filing or restore recorded map bytes
+  s11 --> s1: repeat or resume
+  s11 --> s12: recording missing and saved copy safe
+  s12 --> s1: repeat or resume
+  s13 --> s14: stage planned map
+  s14 --> s15: exchange map files
+  s15 --> s16: verify map readback
+  s0 --> s17: edit map while stopped
+  s16 --> s18: stage planned register
+  s17 --> s6: resume checkpoint
+  s18 --> s0: retry filing
+  s18 --> s19: exchange register files
+  s9 --> s14: binding confirmed
+  s19 --> s20: verify register readback
+  s6 --> s10: local edit found
+  s20 --> s21: remove completed plan
+  s9 --> s15: binding confirmed
+  s10 --> s17: retry filing
+  s21 --> s0: retry filing
+  s0 --> s21: already recorded
+  s13 --> s16: verify map readback
+  s13 --> s18: verify map readback
+  s13 --> s19: verify map readback
+  s16 --> s20: verify register readback

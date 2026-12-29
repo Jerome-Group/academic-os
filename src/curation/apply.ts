@@ -21,6 +21,7 @@ import {
 import { optionalLstat } from "../mounted/seed-file.js";
 import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
 import { publishCoursePage } from "./collection.js";
+import type { WeeklyLessons } from "./gallery.js";
 import { linkedPage } from "./page.js";
 import { type Publisher, replaceText, stageExclusive } from "./publication.js";
 import {
@@ -276,7 +277,7 @@ export async function reconcile(
   overrides: Map<string, Resolution>,
   reviewed: Map<string, ReviewStatus>,
   executable?: string,
-  weeks: readonly string[] = [],
+  lessons: WeeklyLessons = new Map(),
 ) {
   const { route, attemptId } = site;
   const { root, course } = route;
@@ -576,11 +577,11 @@ export async function reconcile(
   for (const [edition, status] of reviewed)
     if (status === "interrupted")
       reviewed.set(edition, preview ? "planned" : "applied");
-  const overview = await publishCoursePage(
+  const page = await publishCoursePage(
     site,
     choices,
     files,
-    weeks,
+    lessons,
     definition,
     publisher,
     preview,
@@ -591,6 +592,14 @@ export async function reconcile(
       reason: reason(error),
     });
   });
+  for (const path of page?.missing ?? [])
+    issues.push({
+      edition: course.siteId,
+      path,
+      reason:
+        "Cannot verify a previously indexed lesson. Check the local copy and retry the gallery.",
+    });
+  const overview = page && { name: page.name, changed: page.changed };
   return {
     key: course.key,
     target: route.target,

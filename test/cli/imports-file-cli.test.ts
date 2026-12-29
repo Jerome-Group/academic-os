@@ -690,6 +690,132 @@ it("checks original and explicitly equivalent Research receipts without rewritin
   assert.equal(await read(register), record(true));
 });
 
+it("keeps a filed lesson reachable when the recording disappears and restores its verified links on retry", async (t) => {
+  const f = await fixture(t);
+  const index = join(f.moduleRoot, "NTULearn.html");
+  const register = join(f.moduleRoot, paths.taskRegister);
+  const tasks = await read(register);
+  const body = "## 00:00\n\n## Tangents & normals\n\nWe found $x=2$.";
+  const clip = {
+    id: "week-5",
+    title: "Lecture",
+    date: "2026-09-07",
+    dateBasis: "teaching-monday",
+    week: 5,
+    purpose: "Worked Example",
+    videoPath: join(f.dir, "film #1.mp4"),
+    videoSha256: sha256("original"),
+    textPath: join(f.dir, "lesson.txt"),
+    textSha256: sha256("Words"),
+    markdownPath: join(f.dir, "lesson.md"),
+    markdownSha256: sha256(body),
+    assets: [],
+    notes: "",
+  };
+  const manifest = join(f.dir, "recordings.json");
+  const offer = (recordings: unknown[]) =>
+    writeFile(
+      manifest,
+      JSON.stringify({
+        siteId: sha256(lecture),
+        status: "complete",
+        errors: [],
+        recordings,
+      }),
+    );
+  await writeFile(clip.videoPath, "original");
+  await writeFile(clip.textPath, "Words");
+  await writeFile(clip.markdownPath, body);
+  await offer([clip]);
+  const week = `Week ${clip.week}`;
+  const label = `${clip.date}-${clip.purpose}`;
+  const stem = `MH2100-${label}`;
+  const relative = join("Media Gallery", week, `${stem}.md`);
+  const path = join(f.moduleRoot, relative);
+  const link = `href="${encodeURI(relative)}"`;
+  await f.file();
+  const original = await read(path);
+  const page = await read(index);
+  assert.ok(page.includes(link));
+  const controls = [await read(f.map), await read(f.register), tasks];
+
+  const alias = { ...clip, id: "new-id" };
+  await offer([alias]);
+  assert.equal((await f.file(0, "--preview")).modules[0].changed, false);
+  assert.equal((await f.file()).modules[0].changed, false);
+  assert.equal(await read(index), page);
+  const attachment = join(
+    f.moduleRoot,
+    "Media Gallery",
+    week,
+    "assets",
+    `${stem}.txt`,
+  );
+  const attached = await read(attachment);
+  await writeFile(attachment, "My edits");
+  await f.file(2);
+  assert.equal(await read(attachment), "My edits");
+  assert.doesNotMatch(await read(index), /Plain text|Play recording/u);
+  await writeFile(attachment, attached);
+  await writeFile(clip.textPath, "Other words");
+  await offer([{ ...alias, textSha256: sha256("Other words") }]);
+  await f.file(2);
+  assert.doesNotMatch(await read(index), /Plain text|Play recording/u);
+  assert.equal(await read(path), original);
+  await writeFile(clip.textPath, "Words");
+  await offer([clip]);
+  await f.file();
+  assert.equal(await read(index), page);
+
+  await offer([]);
+  const old = `<li><a ${link}>${label}<small>${week}</small></a></li>`;
+  const sealed = `<!-- Academic OS ${sha256(lecture)} ${sha256(old)} -->\n${old}`;
+  await writeFile(index, sealed);
+  const preview = await f.file(2, "--preview");
+  assert.match(preview.gaps.join(" "), /previously indexed lesson/iu);
+  assert.equal(await read(index), sealed);
+  await f.file(2);
+  assert.equal(await read(path), original);
+  const saved = await read(index);
+  assert.ok(
+    saved.includes(link),
+    "Missing recording dropped the local lesson link",
+  );
+  assert.match(saved, /Local copy/u);
+  assert.doesNotMatch(saved, /film%20|Plain text|Play recording/u);
+  assert.equal((await f.file(2)).modules[0].overview.changed, false);
+  assert.equal(await read(index), saved);
+  await offer([clip]);
+  await f.file();
+  assert.equal(await read(index), page);
+  assert.ok(page.includes('href="#week-5"') && page.includes('id="week-5"'));
+  assert.match(page, /Tangents &amp; normals/u);
+  assert.match(page, /recording date unknown/iu);
+  assert.match(page, /film%20%231\.mp4/u);
+  assert.ok(page.includes(`assets/${encodeURIComponent(stem)}.txt`));
+  assert.equal((await f.file()).modules[0].overview.changed, false);
+
+  const personal = `${original}\n## My private correction\n`;
+  await writeFile(path, personal);
+  await f.file(2);
+  assert.ok((await read(index)).includes(link));
+  await rm(clip.videoPath);
+  await f.file(2);
+  assert.ok((await read(index)).includes(link));
+  assert.doesNotMatch(await read(index), /My private correction|film%20/u);
+  assert.equal(await read(path), personal);
+  assert.deepEqual(
+    [await read(f.map), await read(f.register), await read(register)],
+    controls,
+  );
+
+  await rm(path);
+  await symlink(clip.markdownPath, path);
+  await f.file(2);
+  assert.ok(!(await read(index)).includes(link));
+  assert.equal(await readlink(path), clip.markdownPath);
+});
+
 it("files a healthy gallery week and reports the linked week through imports file", async (t) => {
   const f = await fixture(t);
   const gallery = join(f.moduleRoot, "Media Gallery");
@@ -737,6 +863,30 @@ it("files a healthy gallery week and reports the linked week through imports fil
   );
   assert.equal(await readlink(linked), foreign);
   assert.deepEqual(await readdir(foreign), []);
+
+  await rm(linked);
+  const markdownPath = join(f.dir, "Recording.md");
+  await writeFile(markdownPath, "## First workshop");
+  const upgraded = {
+    ...recording,
+    markdownPath,
+    markdownSha256: sha256("## First workshop"),
+    assets: [],
+  };
+  await writeFile(
+    join(f.dir, "recordings.json"),
+    JSON.stringify({
+      siteId: sha256(lecture),
+      status: "complete",
+      errors: [],
+      recordings: [upgraded],
+    }),
+  );
+  await f.file();
+  const page = await read(join(f.moduleRoot, "NTULearn.html"));
+  assert.equal(page.split(encodeURI(expected)).length, 2);
+  assert.match(page, /First workshop/u);
+  assert.doesNotMatch(page, /Local copy/u);
 });
 
 it("reports reviewed decisions after placement, including disputes and untouched prior editions", async (t) => {

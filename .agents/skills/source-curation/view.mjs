@@ -1,6 +1,8 @@
 export const title = "Module edition filing";
 
-export function state({ phase, swap, edited }) {
+export function state({ phase, swap, edited, navigation }) {
+  if (phase === "LocalOnly" && navigation === "none")
+    return "Local lesson lost from index";
   if (phase === "Check" && edited)
     return "Interrupted filing with a local edit";
   if (phase === "Map" && swap === "mapPrepared") return "Study map staged";
@@ -15,6 +17,8 @@ export function state({ phase, swap, edited }) {
     SaveLesson: "Publish or relink the weekly lesson",
     LessonHeld: "Preserve the conflict",
     LessonReady: "Lesson available",
+    Indexed: "Week links to lesson and verified media",
+    LocalOnly: "Week links to local copy only",
     Check: "Read filing state",
     Checkpoint: "Prepare filing checkpoint",
     Validate: "Check target and recorded controls",
@@ -46,6 +50,8 @@ export function step(action, from, to) {
         ? "attachment conflicts"
         : "verified or restored all attachments",
     SaveLesson: "verified lesson",
+    PublishIndex: "publish checked links",
+    MissingRecording: "recording missing and saved copy safe",
     RecheckLesson: "repeat or resume",
     ReadPlan: {
       Done: "already recorded",

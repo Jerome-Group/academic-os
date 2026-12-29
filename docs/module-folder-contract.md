@@ -100,8 +100,11 @@ Folder also accepts the video path printed in the TXT.
 
 Manual filing adds `NTULearn.html` at the module root for a verified course.
 Separate tutorial sites have their own `NTULearn Tutorial.html`. These static
-pages group the organized files, notices, weekly transcripts and private
-originals. Keep them beside the study folders. Move a personal edit aside
+pages group the organized files, notices, weekly lessons and private
+originals. Each page links its own populated weeks. When a recording goes
+missing, retain previously indexed lessons only at safe local paths and
+withhold unverified media links. Keep the pages beside the study folders.
+Move a personal edit aside
 before regenerating a page. The pages have no scripts or tracking.
 
 **MF-ROOT-002 (deterministic).** Loose academic contents at module root are errors. An unknown root

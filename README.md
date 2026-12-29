@@ -246,10 +246,12 @@ bin/academic-os imports file --config "$config" --json
 ```
 
 Open `NTULearn.html` in the Module for the organized files, notices and
-originals. A separate tutorial site gets `NTULearn Tutorial.html`. In
-`Media Gallery/Week N`, open a Markdown lesson for its video, text and
-illustrations or open a plain transcript directly. A teaching-week Monday
-marks an unknown recording date. Manual filing covers archived sites
+originals. A separate tutorial site gets `NTULearn Tutorial.html`. Choose a
+week to open a lesson in `Media Gallery/Week N`, play its recording on the
+Mac or read the plain text. The page labels estimated Mondays. If a recording
+disappears, filing reports the gap and keeps the link to a safe local copy.
+Retry filing from saved material to restore verified links.
+Manual filing covers archived sites
 and retries unfinished work. It preserves personal copies and reports
 uncertain items. Healthy gallery weeks can file while a conflicting week is
 reported. Issued standalone assessment questions can file with no invented

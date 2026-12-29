@@ -994,11 +994,13 @@
         "chart": ".agents/skills/source-curation/chart.mmd",
         "controls": [
           ".agents/skills/source-curation/ignore-register.cfg",
-          ".agents/skills/source-curation/skip-assets.cfg"
+          ".agents/skills/source-curation/skip-assets.cfg",
+          ".agents/skills/source-curation/drop-local.cfg"
         ],
         "control_expectations": {
           ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition",
-          ".agents/skills/source-curation/skip-assets.cfg": "LessonHasAttachments"
+          ".agents/skills/source-curation/skip-assets.cfg": "LessonHasAttachments",
+          ".agents/skills/source-curation/drop-local.cfg": "SavedLessonReachable"
         }
       },
       "protected_runtime": {
@@ -1017,7 +1019,9 @@
           "keeps disputed placements out of the Source Map and admits valid Course materials bootstrap",
           "fences a scheduled publication when the schedule changes after staging the copy",
           "repairs local figure links while preserving the instructor's markdown and the original page digest",
-          "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress"
+          "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress",
+          "keeps a filed lesson reachable when the recording disappears and restores its verified links on retry",
+          "files a healthy gallery week and reports the linked week through imports file"
         ],
         "test/curation/gallery.test.ts": [
           "gallery previews, files and corrects recordings with stable names and resolvable links",

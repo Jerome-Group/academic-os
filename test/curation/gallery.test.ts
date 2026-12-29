@@ -16,9 +16,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { fileGallery, galleryGaps } from "../../src/curation/gallery.js";
+import {
+  galleryGaps,
+  fileGallery as indexGallery,
+} from "../../src/curation/gallery.js";
 import { withPublisher } from "../../src/curation/publication.js";
 
+const fileGallery = async (input: Parameters<typeof indexGallery>[0]) =>
+  (await indexGallery(input)).report;
 const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const siteId = digest("course_1");

@@ -70,8 +70,18 @@ export function profilePlan(
         throw new Error(
           "Conflicting topic titles. Keep the last Profile until the correct edition is confirmed.",
         );
-      topics.set(s.topic.number, s);
+      if (
+        !prior ||
+        (prior.link.startsWith("file:") && s.link.startsWith("../"))
+      )
+        topics.set(s.topic.number, s);
     }
+  managed.links = sources
+    .filter(
+      (s) =>
+        !s.topic || s.assessments.length || topics.get(s.topic.number) === s,
+    )
+    .map((s) => s.link);
   const sorted = [...topics].sort(([a], [b]) => a - b);
   if (previous?.teaching && !sorted.length)
     throw new Error(

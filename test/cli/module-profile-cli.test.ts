@@ -148,6 +148,49 @@ it("updates a Profile during verified filing, retaining its last state without r
   assert.equal(await f.read(), after);
 });
 
+it("keeps the Module topic link across a matching remote heading and offline refresh", async (t) => {
+  const f = await fixture(t);
+  const topic = "MH2100_Topic_02_Field_Extensions.txt";
+  await writeFile(
+    join(f.moduleRoot, topic),
+    "MH2100 AY2026-27 Semester 1\nField Extensions\n",
+  );
+  const destination = join(f.config.stateRoot, "library", "lecture");
+  await publishFixture(f.config, f.configPath, [
+    {
+      key: "lecture",
+      courseId: "main",
+      destination,
+      items: [
+        {
+          id: "page",
+          kind: "page",
+          path: "Topic 2. Field Extensions/Body.md",
+          body: "# Field Extensions\nCourse notes.",
+        },
+      ],
+    },
+  ]);
+  const first = await f.run(0, "file");
+  assert.equal(first.profiles[0].sources.length, 2);
+  const after = await f.read();
+  assert.ok(after.includes(`../${topic}`), after);
+  assert.doesNotMatch(after, /file:\/\//u);
+  assert.deepEqual((await f.run(0, "file")).profiles[0].changes, []);
+  await rm(destination, { recursive: true });
+  assert.deepEqual((await f.run(0, "--apply")).profiles[0].changes, []);
+  assert.equal(await f.read(), after);
+  await writeFile(
+    join(f.moduleRoot, "MH2100_Topic_02_Another_Title.txt"),
+    "MH2100 AY2026-27 Semester 1\nAnother Title\n",
+  );
+  assert.match(
+    (await f.run(2, "--apply")).gaps.join(" "),
+    /Conflicting topic/u,
+  );
+  assert.equal(await f.read(), after);
+});
+
 it("rechecks edits and evidence before recovering a stopped Profile publication", async (t) => {
   const f = await fixture(t);
   const old = await f.read();

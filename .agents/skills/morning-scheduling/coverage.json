@@ -1,20 +1,24 @@
 {
   "schemaVersion": 1,
   "sourceBlobs": {
-    "src/commands/routine-morning-command.ts": "b01ce00ece9d41b31c479a151f77788defce1efc",
+    ".agents/skills/morning-scheduling/mask-failure.cfg": "fd36976686ccd16323f292479fcf9647fca4192e",
+    "src/commands/routine-morning-command.ts": "ed407a30d69aeef22654bac87f28144a3eb1519f",
     "src/config/generated/configuration-1.d.ts": "6d986e606ded3f2b7ea909fe7b3f7290cc8d6d29",
     "src/config/generated/schema.ts": "49bea371255e25aa3221b1834293cc8b55b01602",
     "src/config/schemas/configuration-1.schema.json": "62cb8347918928495aae9fe73ae6381d7193f825",
     "src/curation/file.ts": "799c2d1cbb79f714684966150b7225efdfa7cc55",
     "src/imports/attempts.ts": "d464eaa5438163e7a8a018c4048b04d861e1edd1",
     "src/routine/morning-index.ts": "b2cbf29fcfacda80981f6925fa565a84ce3def7a",
+    "src/routine/morning-routine-launchd-runner.ts": "057303a3c6908683b88f2e6e3a5fada3ba43f093",
     "src/routine/offering-calendar-day.ts": "174938441b1cd574263538c5c04d447d61b529ea",
-    "src/routine/run-morning-routine.ts": "dc5f19c5043cc1fe478d32d1b3cdda01087ee5d8",
+    "src/routine/run-morning-routine.ts": "39931aaecc3dafc1cc38cf98b8a73745d3ce7176",
     "src/tasks/configured-task-targets.ts": "36393e6a38632a8b220b4731f576d8f18383a989",
     "test/cli/imports-file-cli.test.ts": "850b30d76e6b73135c91a5932e61f9eb92e544da",
     "test/config/configuration-boundary.test.ts": "057f34aec723c13fbd232fa73d937261d9aed4ca",
     "test/fixtures/imports.ts": "466d46340cf36b5bb7cd4bee313cce99f2bb2322",
     "test/fixtures/morning.ts": "d06a333ac6b647564405137177174e4745638c39",
+    "test/imports/paired.test.ts": "71db78cedfa40bcfdefed9680f9ad2cba29fc182",
+    "test/routine/morning-routine-launchd-runner.test.ts": "cc35e8d986509e6dcd5846af671824a516c1e0f7",
     "test/routine/run-morning-routine.test.ts": "c7df9ba0a2abcc41fe3b5ad2df07b2876119ef4e"
   }
 }

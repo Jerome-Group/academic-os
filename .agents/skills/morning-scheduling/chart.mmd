@@ -10,6 +10,7 @@ stateDiagram-v2
   s5: Check open work against today's date
   s6: Report a gap
   s7: Report due work
+  s8: Report due work and wait for access
   [*] --> s0
   s0 --> s1: new, changed or expired
   s0 --> s2: unchanged
@@ -20,5 +21,7 @@ stateDiagram-v2
   s4 --> s5: evaluate the current date
   s5 --> s0: retry after interruption
   s5 --> s7: write the private report
+  s5 --> s8: write the private report
   s6 --> s0: start another morning
   s7 --> s0: start another morning
+  s8 --> s0: start another morning

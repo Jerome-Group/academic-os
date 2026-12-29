@@ -111,6 +111,38 @@ function filingSummary(
   };
 }
 
+function awaitingSites(
+  imports: ImportReport | undefined,
+  summary: ReturnType<typeof filingSummary> | undefined,
+  gapCount: number,
+) {
+  if (
+    !summary?.pending.length ||
+    summary.failed.length ||
+    !imports ||
+    gapCount !== imports.gaps.length ||
+    (imports.schedule !== "partial" && imports.schedule !== "failed") ||
+    (imports.weekly && imports.weekly.schedule !== "complete")
+  )
+    return false;
+  return imports.sites.every((site) => {
+    if (site.status === "excluded") return true;
+    if (
+      imports.weekly &&
+      site.weekly?.status !== "complete" &&
+      site.weekly?.status !== "disabled"
+    )
+      return false;
+    return (
+      summary.processed.includes(site.key ?? site.target) ||
+      (site.status === "partial" &&
+        site.access === "empty" &&
+        !site.unread?.length) ||
+      (site.status === "refused" && site.access === "locked")
+    );
+  });
+}
+
 async function requireRecentPull(
   target: TaskRegisterTarget | TaskRefreshTarget,
   summary: ReturnType<typeof taskSummary>,
@@ -305,6 +337,7 @@ export async function runMorningRoutine(
     }
     const report = {
       date,
+      waitingForAccess: awaitingSites(imports, summary, gaps.length),
       ...(imports ? { imports, filing: summary } : {}),
       observedAt: now.toISOString(),
       covered,

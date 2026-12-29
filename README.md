@@ -255,7 +255,10 @@ records timeouts and retains the last successful run timestamp.
 For [scheduled filing](docs/import-status-contract.md#schedule), pin the
 approved course IDs and provide the daily and weekly receipt paths. Morning
 checks each site, reports locked or empty sites and files verified lessons
-even when the daily download count is zero.
+even when the daily download count is zero. The launcher reports `waiting`
+when only locked or empty sites remain, `attention` for other reported gaps
+and `failed` when the command fails. Both waiting and attention keep exit 2.
+An unchanged status sends no further alert.
 To retry just the filing step, use the saved library.
 
 ```sh
@@ -275,6 +278,8 @@ Projects workspace. A preview can use the [optional reader](docs/import-status-c
 An unchanged apply reuses the decision.
 
 Filing refreshes the active Module Profile from supported issued facts.
+When a site heading repeats a verified Module topic, the Profile links to
+the Module copy so it still opens away from the Mini.
 To inspect local outlines and teaching materials while the library is offline,
 run these commands. Omit `--module` to check the active semester.
 

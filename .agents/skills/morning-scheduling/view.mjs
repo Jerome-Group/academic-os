@@ -7,6 +7,7 @@ const names = {
   Gap: "Missing or invalid records",
   Checked: "Check open work against today's date",
   Reported: "Report due work",
+  Waiting: "Report due work and wait for access",
   Incomplete: "Report a gap",
 };
 export function state({ phase }) {

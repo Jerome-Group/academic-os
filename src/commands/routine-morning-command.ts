@@ -39,7 +39,12 @@ export async function runRoutineMorningCommand(
     ...report.gaps.map((item) => `Could not check · ${item}`),
   ];
   process.stdout.write(
-    (json ? JSON.stringify(report, null, 2) : lines.join("\n")) + "\n",
+    `${json ? JSON.stringify(report, null, 2) : lines.join("\n")}\n`,
   );
-  if (report.gaps.length) process.exitCode = 2;
+  if (report.gaps.length) {
+    process.exitCode = 2;
+    process.send?.(
+      report.waitingForAccess ? "morning-waiting" : "morning-attention",
+    );
+  }
 }

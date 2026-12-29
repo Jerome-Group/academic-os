@@ -11,7 +11,7 @@ const TERMINATION_WAIT_MS = 5_000;
 
 type MorningResult = {
   exitCode: number;
-  status: "completed" | "failed" | "timed-out";
+  status: "completed" | "waiting" | "attention" | "failed" | "timed-out";
   failure?: string;
 };
 
@@ -25,7 +25,12 @@ async function runMorningChild(
     const child = spawn(nodePath, arguments_, {
       detached: true,
       env: environment,
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "ignore", "ipc"],
+    });
+    let reported: "waiting" | "attention" | undefined;
+    child.once("message", (message) => {
+      if (message === "morning-waiting") reported = "waiting";
+      if (message === "morning-attention") reported = "attention";
     });
     const signals = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
     let interruption: MorningResult | undefined;
@@ -47,7 +52,12 @@ async function runMorningChild(
       finish(
         interruption ?? {
           exitCode: status ?? 1,
-          status: status === 0 ? "completed" : "failed",
+          status:
+            status === 0
+              ? "completed"
+              : status === 2 && reported
+                ? reported
+                : "failed",
           ...(signal === null ? {} : { failure: signal }),
         },
       ),
@@ -120,7 +130,7 @@ export async function runMorningRoutineLaunchdJob(input: {
   try {
     await mkdir(directory, { recursive: true, mode: 0o700 });
     let before:
-      | { exitCode: number; lastCompletedAt: string | null }
+      | { exitCode: number; status?: string; lastCompletedAt: string | null }
       | undefined;
     try {
       const value = JSON.parse(await readFile(statusPath, "utf8"));
@@ -145,16 +155,23 @@ export async function runMorningRoutineLaunchdJob(input: {
       lastCompletedAt: exitCode === 0 ? now : (before?.lastCompletedAt ?? null),
       ...morning,
     });
-    if (exitCode !== 0 && (before === undefined || before.exitCode === 0))
-      notify(
-        morning.status === "timed-out"
-          ? "Morning routine exceeded its runtime limit; inspect its private receipt."
-          : "Morning routine launcher failed; inspect its private receipt and configuration.",
-      );
-    if (exitCode === 0 && before !== undefined && before.exitCode !== 0)
-      notify(
-        "Morning routine launcher recovered; maintenance findings remain in its private report.",
-      );
+    if (before?.status !== morning.status) {
+      if (morning.status === "attention")
+        notify("Morning checks found gaps. Review the private report.");
+      if (morning.status === "timed-out")
+        notify("Morning checks timed out. Review the private report.");
+      if (morning.status === "failed")
+        notify(
+          "Morning checks failed. Check the launcher receipt and configuration.",
+        );
+      if (before && before.exitCode !== 0 && before.status !== "waiting") {
+        if (morning.status === "completed") notify("Morning checks recovered.");
+        if (morning.status === "waiting")
+          notify(
+            "Morning checks ran. Some course sites are still locked or empty.",
+          );
+      }
+    }
   } catch {
     notify(
       "Morning routine launcher could not save private status; inspect local state permissions.",

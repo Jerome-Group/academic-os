@@ -305,6 +305,46 @@ async function runProcess(
   });
 }
 
+it("keeps an observed access wait separate from a later failed job with the same exit code", async () => {
+  const { runMorningRoutineLaunchdJob } = await import(
+    "../../src/routine/morning-routine-launchd-runner.js"
+  );
+  const { sha256 } = await import("../../src/checksum.js");
+  const f = await runnerFixture(2);
+  const notices = join(f.root, "notices");
+  await writeFile(
+    f.notificationPath,
+    `#!/bin/sh\nprintf 'notice\\n' >> ${JSON.stringify(notices)}\n`,
+  );
+  const input = {
+    nodePath: process.execPath,
+    cliPath: f.cliPath,
+    configPath: f.configPath,
+    evidenceRoot: join(f.root, "receipt"),
+    notificationPath: f.notificationPath,
+  };
+  const observe = async () => {
+    assert.equal(await runMorningRoutineLaunchdJob(input), 2);
+    return JSON.parse(
+      await readFile(
+        join(input.evidenceRoot, `${sha256(f.configPath)}.json`),
+        "utf8",
+      ),
+    );
+  };
+  await writeFile(
+    f.cliPath,
+    "process.send?.('morning-waiting'); process.exitCode=2;",
+  );
+  assert.equal((await observe()).status, "waiting");
+  assert.equal((await observe()).lastCompletedAt, null);
+  await assert.rejects(access(notices), { code: "ENOENT" });
+  await writeFile(f.cliPath, "process.exitCode=2;");
+  assert.equal((await observe()).status, "failed");
+  assert.equal((await observe()).status, "failed");
+  assert.equal(await readFile(notices, "utf8"), "notice\n");
+});
+
 it("retains private launcher failure evidence and notifies only failure/recovery transitions", async () => {
   const { runMorningRoutineLaunchdJob } = await import(
     "../../src/routine/morning-routine-launchd-runner.js"

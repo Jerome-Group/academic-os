@@ -6,6 +6,10 @@ Look up `config validate`, `module inspect`, `module profile`,
 
 ## Drive
 
+Reopen a Module topic after filing an identical heading from a site. Check
+the Module link offline and repeat the local Profile preview. A conflicting
+heading must preserve the last confirmed version and report the conflict.
+
 Follow the parent skill's launch and doctor steps. Use synthetic importer roots.
 
 ```sh

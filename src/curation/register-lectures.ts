@@ -39,7 +39,7 @@ import {
 } from "./publication.js";
 import { studyMap } from "./relationships.js";
 
-const feed = z.strictObject({
+export const feed = z.strictObject({
   schemaVersion: z.literal(1),
   producer: z.literal("academic-os"),
   kind: z.literal("lecture-sources"),

@@ -252,6 +252,18 @@ Owned mirror. Retrying that ID can reconcile verified effects from an interrupte
 publication. A definitively rejected first write can be replaced by a new preview
 when the exact original state still holds. See [Calendar promotion](docs/operator-guide.md#calendar-promote).
 
+## Check semester jobs
+
+Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
+machine that holds the receipts. Expand a site to compare daily materials,
+morning filing and weekly videos. The dashboard reads local reports on
+refresh. It can run with NTULearn offline.
+
+```sh
+bin/academic-os dashboard status --config "$config" --json
+bin/academic-os dashboard serve --config "$config"
+```
+
 ## File saved material
 
 [Configure the private library](docs/import-status-contract.md) once. Run

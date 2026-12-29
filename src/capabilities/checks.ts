@@ -246,7 +246,7 @@ const workflowTests = {
     cli: /^learning-(materials|exercise)-cli\.test\.js$/u,
   },
   maintenance: {
-    areas: ["routine", "textbooks", "papers"],
+    areas: ["routine", "textbooks", "papers", "dashboard"],
     cli: /^(routine-.+|textbooks-.+)-cli\.test\.js$/u,
   },
 };

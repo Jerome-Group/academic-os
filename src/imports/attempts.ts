@@ -17,7 +17,14 @@ import {
   scheduleRecord,
 } from "./records.js";
 
-const access = z.enum(["open", "empty", "locked", "refused", "login", "error"]);
+export const access = z.enum([
+  "open",
+  "empty",
+  "locked",
+  "refused",
+  "login",
+  "error",
+]);
 export type Access = z.infer<typeof access>;
 const logRecord = z.object({
   run: scheduleRecord,
@@ -26,7 +33,7 @@ const logRecord = z.object({
   ),
 });
 
-function matches(status: string, value: Access | null) {
+export function matches(status: string, value: Access | null) {
   switch (status) {
     case "pending":
     case "excluded":
@@ -101,7 +108,7 @@ export async function dailyAccess(
   };
 }
 
-const weeklyRecord = z
+export const weeklyRecord = z
   .strictObject({
     ...envelope,
     schemaVersion: z.literal(1),

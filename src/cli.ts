@@ -35,6 +35,11 @@ try {
   } else if (arguments_[0] === "finish") {
     const { runFinishCommand } = await import("./commands/finish-command.js");
     await runFinishCommand(arguments_, json);
+  } else if (arguments_[0] === "dashboard") {
+    const { runDashboardCommand } = await import(
+      "./commands/dashboard-command.js"
+    );
+    await runDashboardCommand(arguments_.slice(1));
   } else if (arguments_[0] === "papers") {
     const { runPapersCommand } = await import("./commands/papers-command.js");
     await runPapersCommand(arguments_.slice(1));

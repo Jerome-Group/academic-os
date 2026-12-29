@@ -9,7 +9,7 @@ import { optionalLstat } from "../mounted/seed-file.js";
 import { writeFileAtomically } from "../write-file-atomically.js";
 import { type Answer, answer, classify, type Packet } from "./classify.js";
 
-const defaults = {
+export const defaults = {
   runCalls: 3,
   runTokens: 75000,
   weeklyCalls: 6,
@@ -37,7 +37,7 @@ const attempt = z.strictObject({
   retry: z.boolean(),
 });
 export type ReaderAttempt = z.infer<typeof attempt>;
-const ledger = z.strictObject({
+export const ledger = z.strictObject({
   version: z.literal(1),
   week: z.iso.date(),
   attempts: z.array(attempt),
@@ -46,7 +46,7 @@ const ledger = z.strictObject({
 type Ledger = z.infer<typeof ledger>;
 type Item = Packet["items"][number];
 
-function monday(date: Date) {
+export function monday(date: Date) {
   const local = new Date(date.getTime() + 8 * 3600000);
   local.setUTCDate(local.getUTCDate() - ((local.getUTCDay() + 6) % 7));
   return local.toISOString().slice(0, 10);

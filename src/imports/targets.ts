@@ -53,7 +53,7 @@ export function reason(error: unknown) {
     : "Local evidence unavailable.";
 }
 
-function uniqueCourses(text: string, libraryRoot: string) {
+export function uniqueCourses(text: string, libraryRoot: string) {
   const inventory = decode(text, settings, "NTULearn courses");
   if (inventory.libraryRoot !== libraryRoot)
     throw new Error("NTULearn library does not match the configured root.");

@@ -457,7 +457,17 @@ Check the observation times before acting. All displayed times are in Singapore.
   Unverified means the dashboard could not confirm a matching job. The
   next interval is approximate. Registration can wake lecture checks
   independently of the Saturday import.
-- Usage covers the current Singapore day, Monday week, calendar month or
+- Usage opens on 30 days. Select the past 24 hours for rolling hourly
+  intervals, or 7, 30 or 90 Singapore calendar days including today.
+  Choose a reader, metric or model. Select the model again to restore
+  the comparison. The table shows active days, models or readers. Shares
+  use the selected metric and only recorded measurements. Missing model
+  labels and models outside the public pricing list share one unknown row.
+  Earlier media uses its saved date. Each note check belongs to Notes only.
+  Missing cache and reasoning splits stay separate from measured categories.
+  Estimated cache savings compare each priced call with ordinary input
+  pricing and require complete cache detail for all measured calls.
+- Calendar periods and all-time totals cover the current Singapore day, Monday week, calendar month or
   all retained reader records. Each weekly ledger counts once, including
   a filing rollover interrupted between archival and replacement. Notes
   count within media. Filing, recording and note calls have no usage quota.

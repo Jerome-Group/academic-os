@@ -22,7 +22,9 @@ channel substitution violates `IndependentVideo`, a hidden timeout violates
 mutation violates `ReadOnly` and accepting a different completed attempt
 violates `ExactFiling`. Counting a live week and its identical archive
 twice violates `OneWeekOnce`. Compare the three retention states to the
-interrupted rollover test. The model abstracts time windows and file
+interrupted rollover test. The Usage filter test exercises real GET routes for Singapore day boundaries,
+model isolation, measured tokens, partial estimates and redaction. Check
+the chart and table at phone and desktop widths. The model abstracts time windows and file
 validation into observations. Check those and the HTTP listener in the
 compiled tests. Replay forwarded requests against a changing interface
 list. Direct access requires the current tailnet IPv4 or loopback on

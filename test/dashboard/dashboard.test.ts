@@ -979,3 +979,94 @@ it("projects Singapore slots, distinguishes unverified jobs and keeps missing ha
     capacity: 1600,
   });
 });
+
+it("filters reader usage by model, Singapore day and metric without leaking private labels", async (t) => {
+  const f = await fixture(t);
+  const clock = new Date("2026-12-11T16:00:00.000Z");
+  const rows = [
+    {
+      model: "gpt-6.2-sol",
+      recordedAt: "2026-12-10T15:59:59.999Z",
+      usage: { input_tokens: 100, output_tokens: 12 },
+    },
+    {
+      model: "gpt-6.3-astra",
+      recordedAt: "2026-12-10T16:00:00.001Z",
+      usage: {
+        input_tokens: 200,
+        output_tokens: 45,
+        cached_input_tokens: 50,
+        cache_write_input_tokens: 0,
+        reasoning_output_tokens: 5,
+      },
+    },
+    {
+      model: secret,
+      recordedAt: "2026-12-11T15:59:59.999Z",
+      usage: { input_tokens: 40, output_tokens: 5 },
+    },
+  ].map((r, i) => ({
+    key: sha256(String(i)),
+    recordedAt: r.recordedAt,
+    model: r.model,
+    elapsedMs: 120,
+    usage: r.usage,
+  }));
+  const path = join(f.root, "filing", "prior-media.json");
+  await save(path, {
+    schemaVersion: 1,
+    kind: "prior-media",
+    before: "2026-12-12",
+    rows,
+    digest: sha256(JSON.stringify(rows)),
+  });
+  const d = await f.view(clock);
+  assert.equal(d.activity.length, 3);
+  const a = d.activity.find((r) => r.model === "gpt-6.3-astra");
+  assert.equal(a?.date, "2026-12-11");
+  assert.equal(a?.reasoning, 5);
+  assert.equal(a?.cached, 50);
+  assert.ok(Math.abs((a?.savings ?? 0) - 0.00038) < 1e-10);
+  assert.equal(
+    d.activity.find((r) => r.model === "gpt-6.2-sol")?.hoursAgo,
+    null,
+  );
+  assert.equal(
+    d.activity.reduce((n, r) => n + r.input + r.output, 0),
+    402,
+  );
+  assert.doesNotMatch(JSON.stringify(d.activity), new RegExp(secret, "u"));
+  const { server, url } = await serve(f.file, 0, undefined, () => clock);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const html = async (suffix: string) => {
+    const res = await fetch(`${url}usage${suffix}`);
+    assert.equal(res.status, 200);
+    const text = await res.text();
+    assert.doesNotMatch(text, /private-content|<script|<form|https?:\/\//u);
+    return text;
+  };
+  assert.match(await html(""), /3 calls · 3 models/u);
+  const hour = await html("?range=24h&metric=calls&by=day");
+  assert.match(hour, /2 calls · 2 models/u);
+  assert.match(hour, /2026-12-11/u);
+  assert.doesNotMatch(hour, /<th scope="row">2026-12-10/u);
+  assert.match(await html("?by=day"), /<th scope="row">2026-12-10/u);
+  const cost = await html(
+    "?model=gpt-6.3-astra&source=recordings&metric=cost&by=reader",
+  );
+  assert.match(cost, /1 calls? · 1 model/u);
+  assert.match(cost, /50 cached/u);
+  assert.match(cost, /5 reasoning/u);
+  assert.match(await html("?source=notes&range=90d"), /No recorded calls/u);
+  for (const query of [
+    "range=2d",
+    "metric=cost&metric=tokens",
+    "model=private",
+    "path=something",
+  ]) {
+    assert.equal((await fetch(`${url}usage?${query}`)).status, 404);
+  }
+});

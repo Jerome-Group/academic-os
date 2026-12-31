@@ -8,7 +8,7 @@ import type { AcademicConfig } from "../config/index.js";
 import { filingHistory, ledger, monday } from "../curation/reader.js";
 import { digest } from "../imports/records.js";
 import { count, hour, receipt, stamp } from "./observation.js";
-import { estimatedUsd, priceDate, type Tokens } from "./pricing.js";
+import { estimatedUsd, modelLabel, priceDate, type Tokens } from "./pricing.js";
 
 const observed = z.object({
   input_tokens: count,
@@ -324,6 +324,90 @@ function stats(rows: Attempt[]) {
     notes: rows.filter((v) => v.scope === "notes").length,
   };
 }
+function activity(filing: Attempt[], media: Attempt[], now: Date) {
+  const buckets = new Map<
+    string,
+    {
+      date: string;
+      hoursAgo: number | null;
+      source: string;
+      model: string;
+      rows: Attempt[];
+    }
+  >();
+  const since = day(new Date(now.getTime() - 89 * 24 * hour));
+  function add(row: Attempt, source: string) {
+    const stamp = new Date(row.startedAt);
+    const date = day(stamp);
+    if (date < since) return;
+    const age = Math.floor((now.getTime() - stamp.getTime()) / hour);
+    const hoursAgo = age < 24 ? age : null;
+    const model = modelLabel(row.model);
+    const key = [date, hoursAgo, source, model].join("/");
+    const bucket = buckets.get(key) ?? {
+      date,
+      hoursAgo,
+      source,
+      model,
+      rows: [] as Attempt[],
+    };
+    bucket.rows.push(row);
+    buckets.set(key, bucket);
+  }
+  for (const row of filing) add(row, "Filing");
+  for (const row of media)
+    add(row, row.scope === "notes" ? "Notes" : "Recordings");
+  return Array.from(buckets.values(), ({ rows, ...bucket }) => {
+    const summary = stats(rows);
+    let cached = 0,
+      unsplitInput = 0,
+      reasoning = 0,
+      unsplitOutput = 0,
+      savings = 0,
+      detailed = 0;
+    for (const { usage: u, model } of rows) {
+      if (!u) continue;
+      if (u.cached_input_tokens === undefined) unsplitInput += u.input_tokens;
+      else cached += u.cached_input_tokens;
+      if (u.reasoning_output_tokens === undefined)
+        unsplitOutput += u.output_tokens;
+      else reasoning += u.reasoning_output_tokens;
+      if (
+        u.cached_input_tokens !== undefined &&
+        u.cache_write_input_tokens !== undefined
+      ) {
+        const actual = estimatedUsd(model, u);
+        const baseline = estimatedUsd(model, {
+          ...u,
+          cached_input_tokens: 0,
+          cache_write_input_tokens: 0,
+        });
+        if (actual !== null && baseline !== null) {
+          detailed++;
+          savings += baseline - actual;
+        }
+      }
+    }
+    return {
+      ...bucket,
+      calls: summary.calls,
+      unknown: summary.unknown,
+      priced: summary.priced,
+      assumed: summary.assumed,
+      prior: summary.prior,
+      cost: summary.estimatedUsd ?? 0,
+      input: summary.input,
+      output: summary.output,
+      cached,
+      unsplitInput,
+      reasoning,
+      unsplitOutput,
+      savings,
+      detailed,
+    };
+  });
+}
+
 export async function usage(config: AcademicConfig, now: Date) {
   const [filing, media] = await Promise.all([
     history("filing", config, now),
@@ -343,6 +427,7 @@ export async function usage(config: AcademicConfig, now: Date) {
     };
   };
   return {
+    activity: activity(filing.rows, media.rows, now),
     spend: [filing.current, media.current],
     priceDate,
     incomplete: [filing, media]

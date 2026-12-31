@@ -147,24 +147,28 @@ export class FilingReader {
       if (cached) await accept(cached.choice, item);
       else pending.push(item);
     }
-    for (let start = 0; start < pending.length; start += 6) {
+    for (let start = 0; start < pending.length; ) {
       const batch = pending.slice(start, start + 6);
+      const request = {
+        ...scope,
+        items: batch.map((item) => ({
+          ...item,
+          body: item.body.slice(0, 760),
+          nearby: item.nearby?.slice(0, 3) ?? [],
+        })),
+      };
+      let text = JSON.stringify(request);
+      while (batch.length > 1 && Buffer.byteLength(text) > 16000) {
+        batch.pop();
+        request.items.pop();
+        text = JSON.stringify(request);
+      }
+      start += batch.length;
       try {
         if (!executable)
           throw new Error(
             "No filing reader configured. Inspect this item and supply its classification or configure codexPath.",
           );
-        const request = {
-          ...scope,
-          items: batch.map((item) => ({
-            ...item,
-            body: item.body.slice(0, 760),
-            nearby: item.nearby?.slice(0, 3) ?? [],
-          })),
-        };
-        if (Buffer.byteLength(JSON.stringify(request)) > 16000)
-          for (const item of request.items) delete item.precedents;
-        const text = JSON.stringify(request);
         if (Buffer.byteLength(text) > 16000)
           throw new Error(
             "Too much context for one filing decision. Review the listed editions and supply --decisions.",

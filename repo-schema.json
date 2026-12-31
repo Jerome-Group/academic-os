@@ -1240,6 +1240,7 @@
           "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress",
           "keeps a filed lesson reachable when the recording disappears and restores its verified links on retry",
           "files a healthy gallery week and reports the linked week through imports file",
+          "splits large reader packets without losing prior placements or charging twice",
           "files useful administrative attachments with approved precedent and keeps doubtful files for review",
           "files printed topics and grouped activities but holds contradictory headings and duplicate weeks",
           "keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion",

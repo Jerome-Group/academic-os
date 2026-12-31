@@ -16,6 +16,7 @@ import { writtenControlPaths as paths } from "../../src/conformance/control-path
 import { readSourceMap } from "../../src/conformance/source-map.js";
 import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
 import { fileImports } from "../../src/curation/file.js";
+import { FilingReader } from "../../src/curation/reader.js";
 import { editionKey } from "../../src/imports/records.js";
 import {
   type Course,
@@ -582,6 +583,59 @@ it("files printed topics and grouped activities but holds contradictory headings
   );
   assert.deepEqual((await f.file(2)).modules[0].placed, []);
   assert.equal(await read(f.register), register);
+});
+
+it("splits large reader packets without losing prior placements or charging twice", async (t) => {
+  const f = await fixture(t);
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "reader");
+  await writeFile(
+    reader,
+    `#!/usr/bin/env node
+const fs = require("node:fs");
+const [packet] = JSON.parse(fs.readFileSync(0, "utf8").trim().split("\\n").at(-1));
+const items = packet.items.map(({id, precedents}) => ({
+  id, kind:"resource", role:"resource", stem:"Guide", units:[], block:"",
+  missing:"", evidence:precedents?.[0]?.destination ?? "missing"
+}));
+console.log(JSON.stringify({type:"item.completed",item:{type:"agent_message",text:JSON.stringify({items})}}));
+console.log(JSON.stringify({type:"turn.completed"}));
+`,
+    { mode: 0o700 },
+  );
+  f.config.ntulearn.codexPath = reader;
+  const destination = "90 Resources/00 Unclassified/Guide.pdf";
+  const items = Array.from({ length: 6 }, (_, i) => ({
+    id: sha256(String(i)),
+    name: "Guide.pdf",
+    kind: "attachment",
+    body: "课".repeat(760),
+    precedents: Array.from({ length: 3 }, () => ({
+      name: "A".repeat(150),
+      destination,
+    })),
+  }));
+  const run = async () => {
+    const filing = new FilingReader(f.root, f.config.ntulearn, new Date());
+    const choices: string[] = [];
+    await filing.read(
+      { items, units: [] },
+      "definition",
+      async (a) => {
+        choices.push(a.evidence);
+      },
+      (_, e) => {
+        throw e;
+      },
+    );
+    assert.deepEqual(
+      choices,
+      items.map(() => destination),
+    );
+    return filing.attempts.length;
+  };
+  assert.equal(await run(), 2);
+  assert.equal(await run(), 0);
 });
 
 it("files useful administrative attachments with approved precedent and keeps doubtful files for review", async (t) => {

@@ -24,7 +24,7 @@
     "src/config/parse-config.ts": "51d1818daa855ce16b30d2d2c7d78911d935e3bf3db9c585ac6fdaf2f94587dc",
     "src/curation/lecture-checks.ts": "1e3267eba6413b051d5b96c901465eb1bfc46f3f68343ee4454cc390ef81e72b",
     "src/curation/lecture-editions.ts": "c7ed4e9e43b5b19bd9b2a7fbd070a3a7f181ba2ff89f4d42a88b6006a73dc815",
-    "src/curation/reader.ts": "dbcd4df4a40f3bf9136558808c86f2b85f10acb88ab4ed4a4da297fce9520b4b",
+    "src/curation/reader.ts": "69e9568615dcaba10df428efbfb9bc1fb464bccc7506d5261238ef73940543ca",
     "src/curation/register-lectures.ts": "c018ff1caf4b06264757225253e7db35c1acb3f4637bafef20b80f5a70363218",
     "src/dashboard/campus.ts": "b33872dd70b0d3f8fdcb7b95f5e29a825138bb3cc0615bd1b6b15f1a1ff71564",
     "src/dashboard/delivery.ts": "5d8e75fb3ca8a8a1937c3e49a6a381829efdce897f8ae3faaa81ecef049f6b76",

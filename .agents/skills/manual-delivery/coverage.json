@@ -22,7 +22,7 @@
     "src/config/parse-config.ts": "51d1818daa855ce16b30d2d2c7d78911d935e3bf3db9c585ac6fdaf2f94587dc",
     "src/config/resolve-state-root.ts": "5c8fdad28e10d73efe86876742ae7a3f84be825f2e5e6fbe7683a879f57e0afe",
     "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
-    "src/curation/apply.ts": "b2a1bd4fba846d0f21b44c452de1b8aef78760b288b072300dc58e82f02604fb",
+    "src/curation/apply.ts": "ac35dbe9c1b02574be263f277d82f95209b1f21e68c445053c038d5102217f1a",
     "src/curation/file.ts": "8992df3cea341ba191b6a79fe64029d0815d7efcca1402d3d8c7a21f5312ef57",
     "src/curation/gallery.ts": "39af9923482e0b27efd8ecce663af5bf4ff04a0dbaed9d1e11c9903c62a3a252",
     "src/curation/profile.ts": "312c89d710d6d9704e6c72dceacc94533ba004d607aca9887a2d75b663f1f0e4",

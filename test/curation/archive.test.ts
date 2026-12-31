@@ -6,6 +6,46 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { excerpt } from "../../src/curation/evidence.js";
+import type { Placement } from "../../src/curation/records.js";
+import {
+  relate,
+  type StudyMap,
+  unrelate,
+} from "../../src/curation/relationships.js";
+
+it("retains only surviving unit links when editions share a destination", () => {
+  const map: StudyMap = {
+    units: ["A", "B"].map((unit) => ({
+      unit,
+      source: { topics: [unit], lectures: [], tutorials: [], textbook: [] },
+    })),
+  };
+  const first: Placement = {
+    destination: "Shared.txt",
+    section: "lectures",
+    role: "lecture",
+    units: ["A", "B"],
+    block: "",
+    locator: "Whole file",
+  };
+  const second = { ...first, units: ["B"] };
+  const owners = new Map([
+    ["first", first],
+    ["second", second],
+  ]);
+  relate(map, first);
+  unrelate(map, first, owners, "first");
+  assert.deepEqual(
+    map.units.map((u) => u.source.lectures),
+    [[], ["Shared.txt"]],
+  );
+  owners.delete("first");
+  unrelate(map, second, owners, "second");
+  assert.deepEqual(
+    map.units.map((u) => u.source.lectures),
+    [[], []],
+  );
+});
 
 it("reads teaching ZIP member names without extracting scripts or exposing private lists", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "archive-"));

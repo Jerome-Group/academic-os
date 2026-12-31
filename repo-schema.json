@@ -1223,6 +1223,7 @@
           "publishes only after a full filing and rejects a stale return without blocking new registration"
         ],
         "test/curation/archive.test.ts": [
+          "retains only surviving unit links when editions share a destination",
           "reads teaching ZIP member names without extracting scripts or exposing private lists",
           "limits filing tools to short previews and comparisons for the current batch"
         ],

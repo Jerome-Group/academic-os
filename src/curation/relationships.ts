@@ -11,8 +11,24 @@ export function studyMap(text: string): StudyMap {
   return checked.document;
 }
 
-export function unrelate(map: StudyMap, p: Placement) {
-  const { destination: file, units, section, role, block, locator } = p;
+export function unrelate(
+  map: StudyMap,
+  p: Placement,
+  owners: ReadonlyMap<string, Placement>,
+  edition: string,
+) {
+  const { destination: file, section, role, block, locator } = p;
+  const units = new Set(p.units);
+  for (const [id, other] of owners) {
+    if (
+      id === edition ||
+      other.destination !== file ||
+      other.section !== section ||
+      (section === "tutorials" && other.block !== block)
+    )
+      continue;
+    for (const unit of other.units) units.delete(unit);
+  }
   const managed = (s: {
     file: string;
     role: string;
@@ -23,20 +39,20 @@ export function unrelate(map: StudyMap, p: Placement) {
   if (section !== "tutorials") {
     for (const { unit, source } of map.units) {
       const files = source[section];
-      if (units.includes(unit) && files?.includes(file))
+      if (units.has(unit) && files?.includes(file))
         source[section] = files.filter((entry) => entry !== file);
     }
     return;
   }
   const shared = map.exercise_sets?.find((s) => s.block === block);
-  if (shared?.units.every((u) => units.includes(u))) {
+  if (shared?.units.every((u) => units.has(u))) {
     const remaining = shared.sources.filter((s) => !managed(s));
     if (remaining.length) shared.sources = remaining;
     else if (map.exercise_sets)
       map.exercise_sets = map.exercise_sets.filter((s) => s !== shared);
   }
   for (const { unit, source } of map.units) {
-    if (!units.includes(unit)) continue;
+    if (!units.has(unit)) continue;
     source.tutorials = source.tutorials.filter((entry) => {
       if (typeof entry === "string" || entry.block !== block) return true;
       entry.sources = entry.sources.filter((s) => !managed(s));

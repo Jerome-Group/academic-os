@@ -36,6 +36,7 @@ import type { FilingReader } from "./reader.js";
 import {
   checkDestination,
   components,
+  type Placement,
   type Resolution,
   record,
   refiledPlacement,
@@ -537,13 +538,9 @@ export async function reconcile(
   const categories = new Map<string, ResourceAddition>();
   let nextDefinition = definition;
   const images = new Map<string, string>();
-  const owners = new Map<string, number>();
-  for (const { placement } of prior.values())
-    if (placement)
-      owners.set(
-        placement.destination,
-        (owners.get(placement.destination) ?? 0) + 1,
-      );
+  const owners = new Map<string, Placement>();
+  for (const { edition, placement } of prior.values())
+    if (placement) owners.set(edition, placement);
   for (const entry of entries.toSorted(
     (a, b) => Number(a.kind !== "attachment") - Number(b.kind !== "attachment"),
   )) {
@@ -686,9 +683,7 @@ export async function reconcile(
         if (refile && previous?.placement) {
           const nextMap = structuredClone(map);
           relate(nextMap, placement);
-          const remaining = (owners.get(refile.from) ?? 1) - 1;
-          if (!remaining) unrelate(nextMap, previous.placement);
-          owners.set(refile.from, remaining);
+          unrelate(nextMap, previous.placement, owners, edition);
           map = nextMap;
         } else {
           repair = relate(map, placement) || !exists;
@@ -702,8 +697,7 @@ export async function reconcile(
             bytes: output.bytes,
             page: page?.text,
           });
-        if (!previous?.placement || refile)
-          owners.set(destination, (owners.get(destination) ?? 0) + 1);
+        owners.set(edition, placement);
         claimed.set(key, output.sha256);
         if (entry.kind === "attachment")
           images.set(entry.relativePath, destination);

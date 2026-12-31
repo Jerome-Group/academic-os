@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "test/curation/archive.test.ts": "3900d2ff02b86e13b97feef537b5032f1400449e87bfe60d04d452b46fd73ff9",
+    "test/curation/archive.test.ts": "f7657feb0968bba7bb5026ad650fcc8e5b73e5a336ab9cc587a225caed3ed94f",
     "src/curation/resource-categories.ts": "52db60108e8d1b0ee28b7f9e991fdf12005cf3c591a1da8e7caaf4d71185bef8",
     "src/curation/inspect-packet.ts": "915fd5c60baf12da8c1bae23586fbdd086b72945738b72f5f5a071fd43817340",
     ".agents/skills/source-curation/EditionPlacement.tla": "2b6624283292c32e8a46348feafcdb56197e67246119cf1ffa6e219846d49642",
@@ -23,7 +23,7 @@
     "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
     "src/contract/academic-name.ts": "903c206eb0e905c9040525aa9698c2d780ca99a80705a1c28419250ef561faef",
     "src/contract/media-gallery.ts": "5ec0428f8fc2d11ba9893837fb78b1c3bccec72582a98cada22a9451d28098ee",
-    "src/curation/apply.ts": "b2a1bd4fba846d0f21b44c452de1b8aef78760b288b072300dc58e82f02604fb",
+    "src/curation/apply.ts": "ac35dbe9c1b02574be263f277d82f95209b1f21e68c445053c038d5102217f1a",
     "src/curation/classify.ts": "8441044f8bdcf16be4dffbd1e5a1627e4cc37e891ce116151870ec22a8cbd7db",
     "src/curation/collection.ts": "b565f3c684b67a87e834ade3f9ae4c297767b1a20480e0954460c6628b591448",
     "src/curation/companion.ts": "0c2f1e9686f9114884ba9a25e8267427518927e0159df0d62acb144f3341b17d",
@@ -43,7 +43,7 @@
     "src/curation/reader.ts": "18c3e5a374a6f5d14b8a029b68a50636380233d3b3ed3f8465d0b22c8b6ae0b5",
     "src/curation/records.ts": "66b79f7d4c3adedd0841ee20cac5f6ee320d9945c95f6e189b2748d960690c8e",
     "src/curation/register-lectures.ts": "c018ff1caf4b06264757225253e7db35c1acb3f4637bafef20b80f5a70363218",
-    "src/curation/relationships.ts": "97eb23a229b0bde5f02eb335373b40b34df7c6f1d48c32fff24ab27ed6e5439d",
+    "src/curation/relationships.ts": "290de324003e6cb4a62f73e07e39fe29b9961bf7a087270da3cae2c0fe975e36",
     "src/curation/research-filing.ts": "0202a3bcda80b0084e557314c9610089b3e31cafa82e56d92e1c392b21b60caa",
     "src/curation/research.ts": "272f5a11c934c7ac59a87906247c730d49825a363e48baa53ab8a20e0217b49c",
     "src/curation/review.ts": "cd02e45c63b8e94a85d6beebd408f5b382cb5cef15d16f0431ca2bab27a0c851",

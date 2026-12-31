@@ -248,6 +248,31 @@ it("requires a pinned roster, the same daily attempt and a matching access outco
   assert.equal((await f.observe()).verified.length, 0);
 });
 
+it("accepts a verified empty daily listing only with matching access evidence", async (t) => {
+  const f = await paired(t, true, false);
+  const result = await f.observe();
+  assert.equal(
+    result.report.outcome,
+    "current",
+    JSON.stringify(result.report.gaps),
+  );
+  assert.equal(result.report.sites[0]?.access, "empty");
+  assert.equal(result.verified[0]?.entries.length, 0);
+  const before = await readFile(f.register);
+  const morning = await runMorningRoutine(f.config, now);
+  assert.deepEqual(morning.gaps, []);
+  assert.equal(morning.filing?.readerCalls, 0);
+  assert.deepEqual(await readFile(f.register), before);
+  await changeJson<typeof f.detail>(f.log, (log) => {
+    const row = log.results[0];
+    assert.ok(row);
+    row.access = "open";
+  });
+  const mismatch = await f.observe();
+  assert.equal(mismatch.report.outcome, "unobserved");
+  assert.equal(mismatch.verified.length, 0);
+});
+
 it("marks only a fresh empty site without other gaps as waiting for access", async (t) => {
   const f = await paired(t, true);
   const check = () => runMorningRoutine(f.config, now);

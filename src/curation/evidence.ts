@@ -126,6 +126,19 @@ function clean(text: string, limit = 1800) {
     .slice(0, limit);
 }
 
+type Precedent = NonNullable<Packet["items"][number]["precedents"]>[number];
+
+function titleWords(name: string) {
+  return basename(name, extname(name))
+    .toLowerCase()
+    .split(/[^a-z0-9]+/u)
+    .filter(
+      (word) =>
+        /^[a-z]{4,}$/u.test(word) &&
+        !/^(?:with|from|pack|file|copy)$/u.test(word),
+    );
+}
+
 export async function evidence(
   root: string,
   directory: string,
@@ -133,6 +146,7 @@ export async function evidence(
   id: string,
   entries: Edition[],
   history: string[],
+  precedents: Precedent[],
 ): Promise<Packet["items"][number]> {
   const path = await resolveSafeFile(
     root,
@@ -212,6 +226,20 @@ export async function evidence(
     )
     .slice(0, 6)
     .map((other) => clean(basename(unnumberedSourcePath(other.relativePath))));
+  const words = new Set(titleWords(name));
+  const relevant = precedents
+    .map((item) => ({
+      item,
+      overlap: new Set(titleWords(item.name).filter((word) => words.has(word)))
+        .size,
+    }))
+    .filter(({ overlap }) => overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap)
+    .slice(0, 3)
+    .map(({ item }) => ({
+      name: clean(item.name, 160),
+      destination: clean(item.destination, 240),
+    }));
   return {
     id,
     name,
@@ -225,5 +253,6 @@ export async function evidence(
       .map((other) => clean(unnumberedSourcePath(other.relativePath), 240)),
     nearby,
     history,
+    ...(relevant.length ? { precedents: relevant } : {}),
   };
 }

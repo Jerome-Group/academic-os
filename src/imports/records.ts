@@ -147,7 +147,6 @@ const receipt = z
         lastSuccessfulAt === finishedAt &&
         !!manifestSha256 &&
         verification === "passed" &&
-        files > 0 &&
         gaps === 0
       );
     if (lastSuccessfulAt && lastSuccessfulAt > startedAt) return false;

@@ -3,7 +3,7 @@
   "features": {
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Check staged and working publication candidates. Verify Module records, private bindings, saved editions, independent daily and weekly attempts, partial access and catch-up, Research copies and citations, printed headings, tutorial streams, reader allowance and replay, interrupted filing, Profile corrections, offline navigation, local registration before comparison and companion links to cited pages and frozen lessons.",
+      "observation": "Check staged and working publication candidates. Verify Module records, private bindings, saved editions, independent daily and weekly attempts, verified empty listings, partial access and catch-up, administrative resources and prior placements, Research copies and citations, printed headings, tutorial streams, reader allowance and replay, interrupted filing, Profile corrections, offline navigation, local registration before comparison and companion links to cited pages and frozen lessons.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",

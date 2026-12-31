@@ -281,11 +281,19 @@ Academic OS organizes finished files and runs local morning maintenance. The
 records timeouts and retains the last successful run timestamp.
 For [scheduled filing](docs/import-status-contract.md#schedule), pin the
 approved course IDs and provide the daily and weekly receipt paths. Morning
-checks each site, reports locked or empty sites and files verified lessons
-even when the daily download count is zero. The launcher reports `waiting`
-when only locked or empty sites remain, `attention` for other reported gaps
+accepts a verified empty listing as a completed check. The daily log must
+confirm the empty outline. An incomplete listing stays pending. Verified
+weekly lessons can still file. The launcher reports `waiting` for locked
+sites or older empty-site reports alone, `attention` for other reported gaps
 and `failed` when the command fails. Both waiting and attention keep exit 2.
 An unchanged status sends no further alert.
+
+The filing reader uses prior placements in the same Module to classify new
+attachments. Course-wide references such as timetables and instructor
+directories belong in Resources when no more specific home fits.
+The reader can select a declared Resources folder. Otherwise filing uses
+`90 Resources/00 Unclassified` and links the copy from the Source Map.
+
 To retry just the filing step, use the saved library.
 
 ```sh

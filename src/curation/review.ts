@@ -165,6 +165,8 @@ export async function translate(
   let { role, kind, stem, block } = a;
   if (role === "notice")
     throw new Error("An announcement cannot classify an issued file.");
+  if (a.resourceHome && kind !== "resource")
+    throw new Error("Only a resource can select a Resources folder.");
   const label = basename(item.name);
   if (
     (protect.test(label) ||
@@ -277,7 +279,11 @@ export async function translate(
     home += "/10 Briefs";
     if (role === "questions") role = "resource";
   }
-  if (kind === "resource") home = "90 Resources/00 Unclassified";
+  if (kind === "resource") {
+    home = a.resourceHome || "90 Resources/00 Unclassified";
+    if (!home.startsWith(`${artifactHomes.resource}/`) || !homes.includes(home))
+      throw new Error("Choose a Resources folder approved for this Module.");
+  }
   if (kind === "lab") home += `/${role === "data" ? "40 Data" : "10 Briefs"}`;
   const exercised =
     kind === "tutorial" ||
@@ -352,11 +358,16 @@ export async function translate(
 function retainedEditions(prior: Map<string, RecordRow>, siteId: string) {
   const attachments = new Map<string, RecordRow[]>();
   const history = new Map<string, string[]>();
+  const precedents = new Map<string, NonNullable<Item["precedents"]>[number]>();
   for (const row of prior.values()) {
     if (row.kind === "attachment" && row.placement) {
       const copies = attachments.get(row.sha256);
       if (copies) copies.push(row);
       else attachments.set(row.sha256, [row]);
+      precedents.set(row.placement.destination, {
+        name: basename(unnumberedSourcePath(row.relativePath)),
+        destination: row.placement.destination,
+      });
     }
     if (row.siteId !== siteId) continue;
     const priorChoices = history.get(row.sourceIdentity) ?? [];
@@ -364,7 +375,11 @@ function retainedEditions(prior: Map<string, RecordRow>, siteId: string) {
     if (priorChoices.length > 3) priorChoices.shift();
     history.set(row.sourceIdentity, priorChoices);
   }
-  return { attachments, history };
+  return {
+    attachments,
+    history,
+    precedents: [...precedents.values()].reverse(),
+  };
 }
 
 export function sameDecision(a: Resolution, b: Resolution): boolean {
@@ -477,6 +492,7 @@ export async function review(
         id,
         entries,
         history,
+        retained.precedents,
       );
       const direct = rule(item, units, code);
       if (direct) await accept(direct, item);
@@ -486,7 +502,15 @@ export async function review(
     }
   }
   await reader.read(
-    { course: code, siteRole: route.destination, units, items: needs },
+    {
+      course: code,
+      siteRole: route.destination,
+      resourceHomes: allowedHomes(definition).filter((home) =>
+        home.startsWith(`${artifactHomes.resource}/`),
+      ),
+      units,
+      items: needs,
+    },
     definition,
     accept,
     defer,

@@ -607,6 +607,7 @@
           "publishes verified weekly media through a nonempty partial daily outline without filing that outline",
           "keeps independent weekly proof through a later daily run and rejects a changed snapshot without blocking ordinary filing",
           "requires a pinned roster, the same daily attempt and a matching access outcome for each site",
+          "accepts a verified empty daily listing only with matching access evidence",
           "marks only a fresh empty site without other gaps as waiting for access",
           "distinguishes empty outlines, holds stale weekly proof and rejects wrong destinations and future clocks",
           "excludes overlapping filing writers and resumes after the first releases its transaction"
@@ -1239,6 +1240,7 @@
           "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress",
           "keeps a filed lesson reachable when the recording disappears and restores its verified links on retry",
           "files a healthy gallery week and reports the linked week through imports file",
+          "files useful administrative attachments with approved precedent and keeps doubtful files for review",
           "files printed topics and grouped activities but holds contradictory headings and duplicate weeks",
           "keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion",
           "reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work",

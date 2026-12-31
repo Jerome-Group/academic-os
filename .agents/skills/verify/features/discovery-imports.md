@@ -37,6 +37,11 @@ follow the [action lookup](../../capability-discovery/SKILL.md), [configuration]
 or
 [import receipt](../../import-receipts/SKILL.md) skill.
 
+Compare a verified empty daily listing with a contradictory open log and
+the older partial receipt. Check the morning outcome and register bytes.
+File a course reference with a comparable prior placement, then confirm the
+Source Map, copy and replay. Check refusal of undeclared destinations.
+
 ## Evidence
 
 Inspect the compiled fixture result. For `module inspect` compare CLI and

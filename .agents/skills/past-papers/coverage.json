@@ -26,7 +26,7 @@
     "src/contract/academic-name.ts": "903c206eb0e905c9040525aa9698c2d780ca99a80705a1c28419250ef561faef",
     "src/contract/artifact-homes.ts": "e33b67716eec2172dd3224b8969f3e83a7409b226933054bc5da22e7d37cc518",
     "src/curation/apply.ts": "358be8d57be99a592c7b27f23a780d92f51aa66ee7bcaa977260fd2484079750",
-    "src/curation/evidence.ts": "d8635d52990c924837b0fe5b3fa07e1ca2abc14a421f70018c21c5ad9fe3df78",
+    "src/curation/evidence.ts": "406302202a7cc2e75e89b432560df2b273ebb8d019b5aa4a3c4a959b601cc1bb",
     "src/curation/publication.ts": "e8080b82663ce20c8c35e8cdcb7125a4db2054af75d07c23a084392fe2d1009f",
     "src/curation/records.ts": "0e1dfed83c3bd7458c9b29dc0de005e91c8e62d0ad9896bc960041a0a12a350d",
     "src/launchd/external-storage-policy.ts": "ca0963a7fbd9699ee8284c5fe8527ac2aa844a6dfeee03c8d995309c256b0fd7",

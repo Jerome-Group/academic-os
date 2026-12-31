@@ -129,7 +129,7 @@ export class FilingReader {
         weeks?.length ||
         related?.length,
     );
-    const identity = sha256(JSON.stringify([1, context, scope]));
+    const identity = sha256(JSON.stringify([2, context, scope]));
     const key = (item: Item) => sha256(identity + JSON.stringify(item));
     let data: Ledger;
     try {
@@ -162,6 +162,8 @@ export class FilingReader {
             nearby: item.nearby?.slice(0, 3) ?? [],
           })),
         };
+        if (Buffer.byteLength(JSON.stringify(request)) > 16000)
+          for (const item of request.items) delete item.precedents;
         const text = JSON.stringify(request);
         if (Buffer.byteLength(text) > 16000)
           throw new Error(

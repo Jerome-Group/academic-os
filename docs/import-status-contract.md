@@ -16,7 +16,12 @@ targets in the private collection.
 
 For ambiguous new material, set `ntulearn.codexPath` to an authorized local
 Codex executable. It sends selected excerpts and related teaching units to
-GPT-6.3 Astra at low effort. A correction with prior editions can use
+GPT-6.3 Astra at low effort. For a new attachment the reader can compare
+similar filenames and approved destinations in that Module. Follow the
+established placement unless the source supports a broader correction.
+Filing preserves prior copies. Review a category-wide move separately.
+Use a declared Resources folder or `90 Resources/00 Unclassified` for
+student-facing course references without a more specific home. A correction with prior editions can use
 high effort. The reader runs without tools. Software checks
 its proposed role, links and destination before writing. If unavailable,
 review the item or retry after restoring access. Exact decisions and clear
@@ -203,7 +208,10 @@ use `schedule-sites off`.
 
 With either new setting the daily log at `logs/<attemptId>.json` must
 contain the same run and the attempted sites' access results. A login
-failure can leave an older mirror. An empty outline stays pending.
+failure can leave an older mirror. An empty outline counts as current only
+when the daily log says `empty`, the completed receipt reports zero entries
+and zero gaps, and the matching verified manifest is empty. A partial
+receipt remains pending. The next daily run checks the site again.
 If a reachable daily site has a verified partial manifest, weekly lessons
 can still file. Open the paths in `filing.weeklyOnly`. Ordinary filing
 and its page refresh wait for complete evidence.

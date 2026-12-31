@@ -23,6 +23,7 @@ import {
   researchFixture,
 } from "../fixtures/imports.js";
 import { morningFixture } from "../fixtures/morning.js";
+import { paper } from "../fixtures/paper.js";
 import { recordBehaviorEvidence } from "../support/rule-evidence.js";
 import { runCli, runCliWithEnvironment } from "../support/run-cli.js";
 
@@ -581,6 +582,181 @@ it("files printed topics and grouped activities but holds contradictory headings
   );
   assert.deepEqual((await f.file(2)).modules[0].placed, []);
   assert.equal(await read(f.register), register);
+});
+
+it("files useful administrative attachments with approved precedent and keeps doubtful files for review", async (t) => {
+  const f = await fixture(t);
+  const category = "10 Course Administration";
+  const home = `90 Resources/${category}`;
+  const fallback = "90 Resources/00 Unclassified";
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  data.structure.resource_categories = [
+    { name: category, evidence: ["course-site"] },
+  ];
+  await writeFile(definition, JSON.stringify(data));
+  for (const folder of [home, fallback]) {
+    await mkdir(join(f.moduleRoot, folder), { recursive: true });
+  }
+  const prior = {
+    id: "prior-timetable",
+    path: "01 Course Information/02 Instructor Timetable and Contacts.txt",
+    body: "Instructor Timetable and Contacts. Teaching sessions and consultation arrangements.",
+  };
+  const priorPath = `${home}/MH2100_Instructor_Timetable_And_Contacts.txt`;
+  await f.publish([{ ...f.site, items: [prior] }]);
+  const approved = join(f.root, "review.json");
+  await writeFile(
+    approved,
+    JSON.stringify([
+      {
+        edition: key(prior.body, prior.id),
+        decision: "curated",
+        evidence: "Issued teaching timetable.",
+        placement: {
+          destination: priorPath,
+          units: ["Course materials"],
+          section: "supplementary_materials",
+          role: "resource",
+          block: "",
+          locator: "Whole file",
+        },
+      },
+    ]),
+  );
+  await f.file(0, "--decisions", approved);
+
+  const schedule = {
+    id: "schedule",
+    path: "01 Course Information/03 MH2100 AY26-27 S02 Instructor Timetable and Contact List.pdf",
+    body: paper(
+      "MH2100 AY26-27 S02 Contact List\nTime and location for each teaching session",
+      "schedule",
+    ),
+  };
+  const guide = {
+    id: "guide",
+    path: "Course Guide.txt",
+    body: "Course guide, classroom arrangements, and directions to the learning materials.",
+  };
+  const ambiguous = {
+    id: "unclear",
+    path: "Information.txt",
+    body: "For reading next week.",
+  };
+  const wrongHome = {
+    id: "wrong-home",
+    path: "Other Course Guide.txt",
+    body: "Alternative course guide and classroom arrangements.",
+  };
+  const worked = {
+    id: "worked-guide",
+    path: "Course Guide Worked Solutions.txt",
+    body: "Worked solutions to the assessed discussion questions.",
+  };
+  const privateList = {
+    id: "student-list",
+    path: "Student List.txt",
+    body: "Matriculation number and contact details.",
+  };
+  await f.publish([
+    {
+      ...f.site,
+      items: [
+        prior,
+        schedule,
+        guide,
+        ambiguous,
+        wrongHome,
+        worked,
+        privateList,
+      ],
+    },
+  ]);
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "synthetic-reader");
+  const request = join(f.root, "request.txt");
+  f.config.ntulearn.codexPath = reader;
+  await f.save();
+  const response = [
+    [schedule, "Instructor_Timetable_And_Contact_List", home],
+    [guide, "Course_Guide", ""],
+    [ambiguous, "Information", ""],
+    [wrongHome, "Other_Course_Guide", "90 Resources/20 Undeclared"],
+    [worked, "Worked_Guide", home],
+  ].map(([item, stem, resourceHome]) => {
+    assert.ok(item && typeof item === "object");
+    return {
+      id: key(item.body, item.id),
+      kind: item === ambiguous ? "hold" : "resource",
+      stem,
+      resourceHome,
+      role: "resource",
+      units: ["Course materials"],
+      block: "",
+      evidence: "Checked the issued document.",
+      missing: item === ambiguous ? "its intended purpose" : "",
+    };
+  });
+  await writeFile(
+    reader,
+    [
+      "#!/bin/sh",
+      `/bin/cat > '${request}'`,
+      "/bin/cat <<'RESULT'",
+      JSON.stringify({
+        type: "item.completed",
+        item: {
+          type: "agent_message",
+          text: JSON.stringify({ items: response }),
+        },
+      }),
+      JSON.stringify({ type: "turn.completed" }),
+      "RESULT",
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+
+  const report = await f.file(2);
+  const timetable = `${home}/MH2100_Instructor_Timetable_And_Contact_List.pdf`;
+  const defaultGuide = `${fallback}/MH2100_Course_Guide.txt`;
+  assert.deepEqual(report.modules[0].placed, [timetable, defaultGuide]);
+  assert.equal(await read(join(f.moduleRoot, timetable)), schedule.body);
+  assert.equal(await read(join(f.moduleRoot, defaultGuide)), guide.body);
+  assert.equal(await read(join(f.moduleRoot, priorPath)), prior.body);
+  const decisions = moduleDecisions(await read(f.register));
+  assert.equal(decisions.size, 3);
+  const map = readSourceMap(await read(f.map));
+  assert.equal(map.kind, "valid");
+  assert.deepEqual(
+    map.units.find(({ unit }) => unit === "Course materials")?.source
+      .supplementary_materials,
+    [priorPath, timetable, defaultGuide],
+  );
+  const html = await read(join(f.moduleRoot, "NTULearn.html"));
+  assert.ok(
+    html.includes(
+      `href="${timetable.split("/").map(encodeURIComponent).join("/")}"`,
+    ),
+  );
+  assert.match(report.gaps.join(" "), /intended purpose/u);
+  assert.match(report.gaps.join(" "), /Resources folder approved/u);
+  assert.match(report.gaps.join(" "), /Possible worked material/u);
+  assert.match(report.gaps.join(" "), /Possible personal records/u);
+
+  const sent = await read(request);
+  assert.match(sent, /File issued student-facing administrative references/u);
+  assert.match(sent, /comparable previously filed material/u);
+  assert.doesNotMatch(sent, /Matriculation number/u);
+  const [packet] = JSON.parse(sent.slice(sent.lastIndexOf("\n") + 1));
+  assert.deepEqual(packet.resourceHomes, [fallback, home]);
+  const material = packet.items.find(
+    ({ id }: { id: string }) => id === key(schedule.body, schedule.id),
+  );
+  assert.deepEqual(material.precedents, [
+    { name: "Instructor Timetable and Contacts.txt", destination: priorPath },
+  ]);
 });
 
 it("keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion", async (t) => {

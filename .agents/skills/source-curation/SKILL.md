@@ -9,7 +9,7 @@ Use [verify](../verify/SKILL.md) for the build and private scratch. With umask
 077, run the filing CLI fixtures from that build:
 
 ```sh
-node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week|files useful administrative attachments|reserves an attempt' \
+node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week|files useful administrative attachments|records failed attempts' \
   dist/test/cli/imports-file-cli.test.js
 ```
 
@@ -100,11 +100,12 @@ Run the archive and filing CLI cases for tool isolation, resumable Definition
 updates, reviewed refiling and reconsideration. These tests cover concrete
 steps outside the single-edition model. ConfirmTarget abstracts the binding
 check and any validated category publication.
-The reader branch models one packet, one attempt per week and an exact
-evidence match. Run `lose-charge.cfg` as a fifth configuration. Losing a
-reservation on retry permits a second call and violates `ReaderWithinAllowance`.
-The CLI tests named `keeps streams separate` and `reserves an attempt`
-check actual reuse, failed attempts, corrupt state and Monday rollover.
+The model tracks one packet and counts calls as zero, one or many. A failed
+call can retry immediately. Exact evidence reuses a saved answer. Run
+`lose-charge.cfg` to verify that losing the attempt record on retry violates
+`ReaderAttemptRecorded`. The CLI cases named `keeps streams separate` and
+`records failed attempts` verify repeated calls, cache reuse, reporting across
+Monday, and corrupt ledger detection.
 The model omits token counts, packet content, other weeks and reader quality.
 
 The Profile branch checks one refresh and one edit after planning.

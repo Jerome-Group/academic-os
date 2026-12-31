@@ -460,7 +460,8 @@ Check the observation times before acting. All displayed times are in Singapore.
 - Usage covers the current Singapore day, Monday week, calendar month or
   all retained reader records. Each weekly ledger counts once, including
   a filing rollover interrupted between archival and replacement. Notes
-  count within media. Token totals exclude reservations. Cached and
+  count within media. Filing, recording and note calls have no usage quota.
+  Token totals exclude historical reservations. Cached and
   reasoning tokens are subsets. A dash indicates missing measurements.
 - Estimates use the [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
   and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
@@ -484,7 +485,7 @@ receipts private. Restore a damaged ledger from a verified backup.
 ### Manual delivery
 
 Run now starts disabled. Anyone who can reach the approved dashboard
-can request imports and use the existing reader allowances. Limit access
+can request imports and trigger uncapped filing calls. Limit access
 to your own devices first. Use a private configuration directory and
 your own executables at `~/.local/bin/ntulearn` and `~/.local/bin/academic-os`.
 NTULearn's manual filing command must point back to this configuration.

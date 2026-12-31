@@ -1208,7 +1208,7 @@
           ".agents/skills/source-curation/ignore-register.cfg": "OneDecisionPerEdition",
           ".agents/skills/source-curation/skip-assets.cfg": "LessonHasAttachments",
           ".agents/skills/source-curation/drop-local.cfg": "SavedLessonReachable",
-          ".agents/skills/source-curation/lose-charge.cfg": "ReaderWithinAllowance",
+          ".agents/skills/source-curation/lose-charge.cfg": "ReaderAttemptRecorded",
           ".agents/skills/source-curation/ignore-profile-edit.cfg": "PreserveProfile",
           ".agents/skills/source-curation/early-release.cfg": "RegisteredBeforeReview"
         }
@@ -1251,8 +1251,8 @@
           "splits large reader packets without losing prior placements or charging twice",
           "files useful administrative attachments with approved precedent and keeps doubtful files for review",
           "files printed topics and grouped activities but holds contradictory headings and duplicate weeks",
-          "keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion",
-          "reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work",
+          "keeps streams separate and reuses only exact reader evidence across previews and more than six high-usage calls",
+          "records failed attempts and retries all batches immediately while preserving weekly history",
           "holds an activity with a printed number shared by two streams"
         ],
         "test/curation/gallery.test.ts": [

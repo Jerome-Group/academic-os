@@ -1,3 +1,4 @@
+import { constants } from "node:buffer";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
@@ -9,13 +10,6 @@ import { optionalLstat } from "../mounted/seed-file.js";
 import { writeFileAtomically } from "../write-file-atomically.js";
 import { type Answer, answer, classify, type Packet } from "./classify.js";
 
-export const defaults = {
-  runCalls: 3,
-  runTokens: 75000,
-  weeklyCalls: 6,
-  weeklyTokens: 150000,
-};
-const reserve = 25000;
 const count = z.int().nonnegative();
 const usage = z.object({
   input_tokens: count,
@@ -50,7 +44,7 @@ const reconsideredChoice = z.strictObject({
   choice: answer,
 });
 export const filingHistory = ledger.omit({ saved: true }).extend({
-  attempts: z.array(attempt.omit({ packet: true, editions: true })).max(1000),
+  attempts: z.array(attempt.omit({ packet: true, editions: true })),
 });
 type Item = Packet["items"][number];
 
@@ -64,17 +58,15 @@ async function load(path: string, week: string): Promise<Ledger> {
   if (!(await optionalLstat(path)))
     return { version: 1, week, attempts: [], saved: [] };
   const record = decode(
-    await readNoFollow(path, 8 * 1024 * 1024),
+    await readNoFollow(path, constants.MAX_STRING_LENGTH),
     z.strictObject({ data: ledger, digest: z.string() }),
-    "filing allowance. Restore the last verified ledger before retrying",
+    "filing usage. Restore the last verified ledger before retrying",
   );
   if (
     sha256(JSON.stringify(record.data)) !== record.digest ||
     record.data.week > week
   )
-    throw new Error(
-      "Check the filing allowance ledger and clock before retrying.",
-    );
+    throw new Error("Check the filing usage ledger and clock before retrying.");
   if (record.data.week !== week && record.data.attempts.length) {
     const data = filingHistory.parse({
       version: 1,
@@ -90,8 +82,8 @@ async function load(path: string, week: string): Promise<Ledger> {
     });
     const prior = await optionalLstat(file);
     if (!prior) await writeFileAtomically(file, bytes, 0o600);
-    if ((await readNoFollow(file, 8 * 1024 * 1024)) !== bytes)
-      throw new Error("Check the archived filing allowance before retrying.");
+    if ((await readNoFollow(file, constants.MAX_STRING_LENGTH)) !== bytes)
+      throw new Error("Check the archived filing usage before retrying.");
   }
   return {
     ...record.data,
@@ -125,7 +117,6 @@ export class FilingReader {
     const path = join(this.directory, "filing-reader.json");
     const week = monday(this.now);
     const executable = this.options?.codexPath;
-    const limits = this.options?.filingBudget ?? defaults;
     const { items, ...scope } = packet;
     scope.units = scope.units.filter(
       ({ unit, topics, weeks, related }) =>
@@ -186,10 +177,16 @@ export class FilingReader {
       const batch = pending.slice(start, start + 6);
       const request = {
         ...scope,
-        items: batch.map((item) => ({
+        items: batch.map(({ nearby, history, duplicates, ...item }) => ({
           ...item,
           body: item.body.slice(0, 760),
-          nearby: item.nearby?.slice(0, 3) ?? [],
+          ...(nearby?.length
+            ? { nearby: [...new Set(nearby)].slice(0, 3) }
+            : {}),
+          ...(history?.length ? { history: history.slice(-3) } : {}),
+          ...(duplicates?.length
+            ? { duplicates: [...new Set(duplicates)].slice(0, 3) }
+            : {}),
         })),
       };
       let text = JSON.stringify(request);
@@ -208,20 +205,6 @@ export class FilingReader {
           throw new Error(
             "Too much context for one filing decision. Review the listed editions and supply --decisions.",
           );
-        const spent = (rows: ReaderAttempt[]) =>
-          rows.reduce((n, r) => n + r.charged, 0);
-        const weekly =
-          data.attempts.length >= limits.weeklyCalls ||
-          spent(data.attempts) + reserve > limits.weeklyTokens;
-        if (
-          weekly ||
-          this.attempts.length >= limits.runCalls ||
-          spent(this.attempts) + reserve > limits.runTokens
-        )
-          throw new Error(
-            "Filing reader allowance exhausted. Retry this edition " +
-              (weekly ? "on Monday Singapore time." : "on the next run."),
-          );
         const id = sha256(text);
         const model = "gpt-6.3-astra";
         const effort = batch.some(
@@ -239,7 +222,7 @@ export class FilingReader {
           status: "reserved",
           usage: null,
           elapsedMs: null,
-          charged: reserve,
+          charged: 0,
           retry: data.attempts.some((r) => r.packet === id),
         };
         data.attempts.push(row);
@@ -261,15 +244,6 @@ export class FilingReader {
             row.usage = observed.data;
             row.charged =
               observed.data.input_tokens + observed.data.output_tokens;
-          }
-          if (
-            spent(this.attempts) > limits.runTokens ||
-            spent(data.attempts) > limits.weeklyTokens
-          ) {
-            row.status = "overrun";
-            throw new Error(
-              "Reported usage exceeded the filing allowance. Inspect the attempt before retrying.",
-            );
           }
           for (const choice of result.items) {
             const item = batch.find((i) => i.id === choice.id);

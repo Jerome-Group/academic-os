@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import type { AcademicConfig } from "../config/index.js";
-import { defaults, filingHistory, ledger, monday } from "../curation/reader.js";
+import { filingHistory, ledger, monday } from "../curation/reader.js";
 import { digest } from "../imports/records.js";
 import { count, hour, receipt, stamp } from "./observation.js";
 import { estimatedUsd, priceDate, type Tokens } from "./pricing.js";
@@ -31,8 +31,8 @@ const mediaLedger = z.object({
   producer: z.literal("ntulearn"),
   kind: z.literal("media"),
   week: z.iso.date(),
-  limits: z.object({ weekCalls: count, weekTokens: count }),
-  attempts: z.array(z.unknown()).max(1000),
+  limits: z.object({ weekCalls: count, weekTokens: count }).nullable(),
+  attempts: z.array(z.unknown()),
   attemptsSha256: digest,
   summary: z.unknown(),
 });
@@ -109,8 +109,6 @@ export type Usage =
       label: string;
       status: "observed";
       summary: ReturnType<typeof sum>;
-      weekCalls: number;
-      weekTokens: number;
       notes: number | null;
     };
 function absent(error: unknown) {
@@ -167,7 +165,7 @@ async function mediaWeek(file: string, week: string, now: Date) {
   validate(attempts, now, week);
   if (!isDeepStrictEqual(data.summary, sum(attempts)))
     throw new Error("Check media totals.");
-  return { attempts, limits: data.limits };
+  return { attempts };
 }
 
 async function history(
@@ -199,18 +197,15 @@ async function history(
         live = await filingWeek(join(folder, "filing-reader.json"), false, now);
         take(live.attempts);
         if (live.week === week) {
-          const limits = config.ntulearn?.filingBudget ?? defaults;
           current = {
             label,
             status: "observed",
             summary: sum(live.attempts),
-            weekCalls: limits.weeklyCalls,
-            weekTokens: limits.weeklyTokens,
             notes: null,
           };
         }
       } else {
-        const { attempts, limits } = await mediaWeek(
+        const { attempts } = await mediaWeek(
           join(folder, `${week}.json`),
           week,
           now,
@@ -220,7 +215,6 @@ async function history(
           label,
           status: "observed",
           summary: sum(attempts),
-          ...limits,
           notes: attempts.filter((t) => t.scope === "notes").length,
         };
       }

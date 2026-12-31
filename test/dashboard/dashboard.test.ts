@@ -437,6 +437,9 @@ it("validates current-week totals without adding note checks twice or charging m
     JSON.stringify(d.spend),
   );
   assert.equal(filing.summary.calls, 1);
+  assert.ok(!("weekCalls" in filing) && !("weekTokens" in media));
+  await save(path, { ...receipt, limits: null });
+  assert.deepEqual((await f.view()).spend, d.spend);
   assert.equal(media.notes, 1);
   assert.deepEqual(media.summary, summary);
   assert.equal(d.periods.all.total.calls, 3);

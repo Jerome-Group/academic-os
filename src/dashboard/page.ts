@@ -139,7 +139,7 @@ function measuredWeek(row: Usage) {
   if (row.status !== "observed")
     return `<div>${label}<small>${row.status === "absent" ? "No usage recorded" : "Unverified ledger"}</small></div>`;
   const s = row.summary;
-  return `<details><summary>${label}<span>${s.calls} / ${row.weekCalls} calls</span>${icon("arrow")}</summary><div class="details"><p>${number(s.input + s.output)} measured · ${number(s.reservedTokens)} reserved · ${number(row.weekTokens)} weekly allowance</p><p>${number(s.input)} input · ${number(s.output)} output · ${s.unknown} unmeasured · ${s.retries} retries · ${s.failures} failures</p>${row.notes === null ? "" : `<small>Includes ${row.notes} note calls</small>`}</div></details>`;
+  return `<details><summary>${label}<span>${s.calls} calls</span>${icon("arrow")}</summary><div class="details"><p>${number(s.input + s.output)} measured${s.reservedTokens ? ` · ${number(s.reservedTokens)} reserved` : ""}</p><p>${number(s.input)} input · ${number(s.output)} output · ${s.unknown} unmeasured · ${s.retries} retries · ${s.failures} failures</p>${row.notes === null ? "" : `<small>Includes ${row.notes} note calls</small>`}</div></details>`;
 }
 type Total = Dashboard["periods"]["all"]["total"];
 type Route = "/" | "/schedule" | "/usage" | "/stats" | "/run";
@@ -254,7 +254,7 @@ function periods(d: Dashboard, stats: boolean) {
     .join("")}</section>`;
 }
 function costs(d: Dashboard) {
-  return `${periods(d, false)}<section class="panel extra"><div class="heading"><h2>Weekly allowance</h2><small>Monday · 00:00 SGT</small></div><div class="spend">${d.spend.map(measuredWeek).join("")}</div></section>
+  return `${periods(d, false)}<section class="panel extra"><div class="heading"><h2>Weekly usage</h2><small>Monday · 00:00 SGT</small></div><div class="spend">${d.spend.map(measuredWeek).join("")}</div></section>
   <small class="rate">Standard API equivalent · USD · ${d.priceDate} · 30 min cache writes · Excludes subscription charges</small>`;
 }
 function statistics(d: Dashboard, host: Resources | undefined) {

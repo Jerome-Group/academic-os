@@ -17,8 +17,8 @@ export function state({ phase, swap, edited, navigation }) {
     PersonalEdit: "Profile edited during interruption",
     ProfileHeld: "Keep the prior Profile",
     ProfileWritten: "Read back the updated Profile",
-    Reader: "Check saved answer and remaining allowance",
-    Reserved: "Reserve one reader attempt",
+    Reader: "Check saved evidence",
+    Reserved: "Record the attempt before calling",
     Read: "Inspect bounded context and classify",
     Deferred: "Show the pending edition",
     Admitted: "Validate the proposed destination",
@@ -68,12 +68,12 @@ export function step(action, from, to) {
         : "recheck evidence and controls",
     Admit: {
       Admitted: "evidence matches",
-      Deferred: "allowance spent",
       Reserved: "new evidence",
     }[to.phase],
-    CallReader: "use one attempt",
+    CallReader: "request classification",
+    ReaderFailed: "reader failed",
     SaveAnswer: "persist answer with evidence",
-    RetryReader: "resume without refund",
+    RetryReader: "retry with prior attempts recorded",
     CheckLesson:
       to.phase === "LessonHeld"
         ? "source or local edit conflicts"

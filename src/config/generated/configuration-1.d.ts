@@ -112,12 +112,6 @@ export interface NtulearnConfig {
       role: string;
     };
   };
-  filingBudget?: {
-    runCalls: number;
-    runTokens: number;
-    weeklyCalls: number;
-    weeklyTokens: number;
-  };
   codexPath?: string;
 }
 export interface ServiceConfig {

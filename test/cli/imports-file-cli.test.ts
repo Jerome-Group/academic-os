@@ -808,6 +808,7 @@ it("files useful administrative attachments with approved precedent and keeps do
   const material = packet.items.find(
     ({ id }: { id: string }) => id === key(schedule.body, schedule.id),
   );
+  assert.equal(material.duplicates, undefined);
   assert.deepEqual(material.precedents, [
     { name: "Instructor Timetable and Contacts.txt", destination: priorPath },
   ]);
@@ -952,7 +953,7 @@ it("adds one evidence-backed Resources category and resumes its interrupted Defi
   assert.equal((await f.file()).modules[0].changed, false);
 });
 
-it("keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion", async (t) => {
+it("keeps streams separate and reuses only exact reader evidence across previews and more than six high-usage calls", async (t) => {
   const f = await fixture(t);
   const work = {
     id: "health",
@@ -969,12 +970,6 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
   const reader = join(f.root, "reader");
   const log = join(f.root, "calls");
   f.config.ntulearn.codexPath = reader;
-  f.config.ntulearn.filingBudget = {
-    runCalls: 1,
-    runTokens: 25000,
-    weeklyCalls: 1,
-    weeklyTokens: 25000,
-  };
   await f.save();
   const answer = {
     id: key(work.body, work.id),
@@ -1003,7 +998,7 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
       JSON.stringify({
         type: "turn.completed",
         usage: {
-          input_tokens: 100,
+          input_tokens: 200000,
           cached_input_tokens: 50,
           output_tokens: 22,
           reasoning_output_tokens: 10,
@@ -1015,7 +1010,7 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
     { mode: 0o700 },
   );
   const preview = await f.file(0, "--preview");
-  assert.equal(preview.readerAttempts[0].charged, 122);
+  assert.equal(preview.readerAttempts[0].charged, 200022);
   assert.equal(preview.readerAttempts[0].effort, "low");
   assert.equal(await read(f.register), "");
   mapped.units.push({
@@ -1030,10 +1025,13 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
   await writeFile(f.map, JSON.stringify(mapped));
   assert.deepEqual((await f.file(0, "--preview")).readerAttempts, []);
   const diff = JSON.parse(JSON.stringify(mapped));
-  diff.units[0].source.topics = ["Revised course"];
-  await writeFile(f.map, JSON.stringify(diff));
-  const held = await f.file(2);
-  assert.match(held.gaps.join(" "), /allowance exhausted.*Monday/u);
+  for (let i = 0; i < 7; ++i) {
+    diff.units[0].source.topics = [`Revised course ${i}`];
+    await writeFile(f.map, JSON.stringify(diff));
+    const revised = await f.file(0, "--preview");
+    assert.equal(revised.readerAttempts[0].charged, 200022);
+    assert.equal(revised.readerAttempts[0].status, "complete");
+  }
   assert.equal(await read(f.register), "");
   await writeFile(f.map, JSON.stringify(mapped));
   assert.deepEqual((await f.file()).readerAttempts, []);
@@ -1045,7 +1043,7 @@ it("keeps streams separate and reuses only exact reader evidence across preview,
     "20 Tutorials/MH2100_HL_Tutorial_01_Questions.txt",
   );
   assert.deepEqual((await f.file()).readerAttempts, []);
-  assert.equal(await read(log), "call\n");
+  assert.equal(await read(log), "call\n".repeat(8));
 });
 
 it("holds an activity with a printed number shared by two streams", async (t) => {
@@ -1092,14 +1090,14 @@ it("holds an activity with a printed number shared by two streams", async (t) =>
   assert.match(right.modules[0].placed[0], /Pre_Tutorial_Activity/u);
 });
 
-it("reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work", async (t) => {
+it("records failed attempts and retries all batches immediately while preserving weekly history", async (t) => {
   const f = await fixture(t);
   await f.publish([
     {
       ...f.site,
       items: [
         issued,
-        ...Array.from({ length: 7 }, (_, i) => ({
+        ...Array.from({ length: 43 }, (_, i) => ({
           id: `item-${i}`,
           path: `Unknown${i}.txt`,
           body: `Other reading ${i}`,
@@ -1109,24 +1107,26 @@ it("reserves an attempt before a reader failure and resumes on Monday without bl
   ]);
   assert.ok(f.config.ntulearn);
   f.config.ntulearn.codexPath = join(f.root, "no-reader");
-  f.config.ntulearn.filingBudget = {
-    runCalls: 1,
-    runTokens: 25000,
-    weeklyCalls: 3,
-    weeklyTokens: 25000,
-  };
   const run = (stamp: string) => fileImports(f.config, new Date(stamp));
   const first = await run("2027-01-03T15:59:00Z");
-  assert.equal(first.readerAttempts.length, 1);
+  assert.equal(first.readerAttempts.length, 8);
   assert.equal(first.readerAttempts[0]?.status, "failed");
   assert.equal(first.readerAttempts[0]?.usage, null);
-  assert.equal(first.readerAttempts[0]?.charged, 25000);
+  assert.equal(first.readerAttempts[0]?.charged, 0);
   assert.equal(await read(f.copy), issued.body);
-  const denied = await run("2027-01-03T15:59:59Z");
-  assert.deepEqual(denied.readerAttempts, []);
-  assert.match(denied.gaps.join(" "), /Monday Singapore/u);
+  const retry = await run("2027-01-03T15:59:59Z");
+  assert.equal(retry.readerAttempts.length, 8);
+  assert.ok(retry.readerAttempts.every((row) => row.retry));
+  assert.doesNotMatch(retry.gaps.join(" "), /Monday|allowance/u);
+  const live = join(f.config.stateRoot, "filing", "filing-reader.json");
+  const { data } = JSON.parse(await read(live));
+  while (data.attempts.length < 1001) data.attempts.push(data.attempts[0]);
+  await writeFile(
+    live,
+    JSON.stringify({ data, digest: sha256(JSON.stringify(data)) }),
+  );
   const resumed = await run("2027-01-03T16:00:00Z");
-  assert.equal(resumed.readerAttempts.length, 1);
+  assert.equal(resumed.readerAttempts.length, 8);
   assert.deepEqual(resumed.modules[0]?.placed, []);
   const history = join(
     f.config.stateRoot,
@@ -1134,7 +1134,7 @@ it("reserves an attempt before a reader failure and resumes on Monday without bl
     "filing-week-2026-12-28.json",
   );
   const archived = JSON.parse(await read(history));
-  assert.equal(archived.data.attempts.length, 1);
+  assert.equal(archived.data.attempts.length, 1001);
   assert.equal(archived.data.attempts[0].status, "failed");
   assert.equal(archived.data.attempts[0].usage, null);
   assert.doesNotMatch(JSON.stringify(archived), /packet|editions|saved/u);

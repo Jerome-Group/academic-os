@@ -313,7 +313,8 @@ disappears, filing reports the gap and keeps the link to a safe local copy.
 Retry filing from saved material to restore verified links.
 Filing checks printed headings against the course, week and tutorial stream.
 Conflicting labels stay in the report. A project brief goes to the enabled
-Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-allowance).
+Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-usage).
+Filing has no per-run or weekly call or token quota. The dashboard reports usage.
 An unchanged apply reuses the decision.
 
 For later lecture PDFs, [enable local registration](docs/import-status-contract.md#local-lecture-registration).

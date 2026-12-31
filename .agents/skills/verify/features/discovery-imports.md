@@ -86,10 +86,10 @@ Check that archived scripts stay unexecuted and inspection accepts only batch
 IDs. Resume a category addition after interruption. Refile a verified attachment
 and compare both copies, current links and append-only history. Reject stale paths.
 
-Run the printed-topic, separate-stream and reader allowance cases. Compare
+Run the printed-topic, separate-stream and uncapped filing cases. Compare
 the actual copy, protected role, map, register and local HTML link. Require a
-held contradiction, one reader attempt across preview and apply, no new
-attempt after exhaustion, and recovery on Monday.
+held contradiction, one reader attempt across preview and apply, immediate
+retries across eight batches, and weekly history without a filing gate.
 Remove the copy, links and local index. Verify recovery without duplicate
 decisions. After a verified name correction, remove the copy and links again.
 Require replay to restore only the corrected path and preserve both receipts.

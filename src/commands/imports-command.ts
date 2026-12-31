@@ -123,6 +123,8 @@ function filingSummary(result: Awaited<ReturnType<typeof fileImports>>) {
     );
     if (m.overview?.changed) rows.push(`  ${m.overview.name}`);
     for (const path of m.placed) rows.push(`  ${path}`);
+    for (const { from, to } of m.refiled)
+      rows.push(`  Refiled ${from} → ${to}`);
     for (const n of m.notices)
       if (n.active) rows.push(`  ${n.summary} (${n.path})`);
     const archived = m.notices.filter((n) => !n.active).length;

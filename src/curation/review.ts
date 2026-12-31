@@ -25,6 +25,7 @@ import {
   resolution,
 } from "./records.js";
 import type { StudyMap } from "./relationships.js";
+import { resourceCategory } from "./resource-categories.js";
 import { unnumberedSourcePath } from "./unnumbered-source-path.js";
 
 type Item = Packet["items"][number];
@@ -139,6 +140,7 @@ export async function translate(
   root: string,
   definition: string,
   map: StudyMap,
+  plannedResourceHome?: string,
 ): Promise<Resolution> {
   const { id: edition, evidence } = a;
   if (a.kind === "hold" || a.missing)
@@ -165,6 +167,8 @@ export async function translate(
   let { role, kind, stem, block } = a;
   if (role === "notice")
     throw new Error("An announcement cannot classify an issued file.");
+  if (a.resourceHome && kind !== "resource")
+    throw new Error("Only a resource can select a Resources folder.");
   const label = basename(item.name);
   if (
     (protect.test(label) ||
@@ -277,7 +281,15 @@ export async function translate(
     home += "/10 Briefs";
     if (role === "questions") role = "resource";
   }
-  if (kind === "resource") home = "90 Resources/00 Unclassified";
+  if (kind === "resource") {
+    home =
+      plannedResourceHome || a.resourceHome || "90 Resources/00 Unclassified";
+    if (
+      !home.startsWith(`${artifactHomes.resource}/`) ||
+      (!plannedResourceHome && !homes.includes(home))
+    )
+      throw new Error("Choose a Resources folder approved for this Module.");
+  }
   if (kind === "lab") home += `/${role === "data" ? "40 Data" : "10 Briefs"}`;
   const exercised =
     kind === "tutorial" ||
@@ -352,11 +364,16 @@ export async function translate(
 function retainedEditions(prior: Map<string, RecordRow>, siteId: string) {
   const attachments = new Map<string, RecordRow[]>();
   const history = new Map<string, string[]>();
+  const precedents = new Map<string, NonNullable<Item["precedents"]>[number]>();
   for (const row of prior.values()) {
     if (row.kind === "attachment" && row.placement) {
       const copies = attachments.get(row.sha256);
       if (copies) copies.push(row);
       else attachments.set(row.sha256, [row]);
+      precedents.set(row.placement.destination, {
+        name: basename(unnumberedSourcePath(row.relativePath)),
+        destination: row.placement.destination,
+      });
     }
     if (row.siteId !== siteId) continue;
     const priorChoices = history.get(row.sourceIdentity) ?? [];
@@ -364,16 +381,47 @@ function retainedEditions(prior: Map<string, RecordRow>, siteId: string) {
     if (priorChoices.length > 3) priorChoices.shift();
     history.set(row.sourceIdentity, priorChoices);
   }
-  return { attachments, history };
+  return {
+    attachments,
+    history,
+    precedents: [...precedents.values()].reverse(),
+  };
 }
 
 export function sameDecision(a: Resolution, b: Resolution): boolean {
   return (
     a.decision === b.decision &&
     isDeepStrictEqual(a.placement, b.placement) &&
-    isDeepStrictEqual(a.archive, b.archive)
+    (!b.archive || isDeepStrictEqual(a.archive, b.archive))
   );
 }
+
+export function selectedDecision(
+  existing: RecordRow | undefined,
+  override: Resolution | undefined,
+) {
+  if (!override) return existing;
+  if (!existing) return override.replaces ? undefined : override;
+  if (
+    override.archive &&
+    !isDeepStrictEqual(existing.archive, override.archive)
+  )
+    return existing;
+  if (!existing.placement && override.placement && !override.replaces)
+    return override;
+  if (
+    existing.kind === "attachment" &&
+    !existing.local &&
+    existing.placement &&
+    override.placement &&
+    override.replaces === existing.placement.destination
+  )
+    return override;
+  return existing;
+}
+
+const unclassified = `${artifactHomes.resource}/00 Unclassified/`;
+const categorized = (path: string) => !path.startsWith(unclassified);
 
 export async function review(
   site: VerifiedSite,
@@ -389,12 +437,18 @@ export async function review(
   const code = basename(root);
   const units = relatedUnits(map);
   const choices = new Map<string, Resolution>();
+  const proposedCategories = new Map<string, string>();
   const pending: { edition: string; path: string; reason: string }[] = [];
   const needs: Item[] = [];
+  const reconsider: Item[] = [];
+  const resourceHomes = allowedHomes(definition).filter((home) =>
+    home.startsWith(`${artifactHomes.resource}/`),
+  );
   const offset = reader.attempts.length;
   const material = new Map<string, Edition>();
   let retained: ReturnType<typeof retainedEditions> | undefined;
   function defer(id: string, error: unknown) {
+    if (reconsider.some((item) => item.id === id)) return;
     pending.push({
       edition: id,
       path: material.get(id)?.relativePath ?? id,
@@ -405,10 +459,42 @@ export async function review(
     const entry = material.get(item.id);
     if (entry)
       try {
-        choices.set(
-          item.id,
-          await translate(answer, item, entry, code, root, definition, map),
+        if (
+          answer.newResourceCategory &&
+          (answer.resourceHome ||
+            answer.kind !== "resource" ||
+            answer.role !== "resource" ||
+            item.kind !== "attachment")
+        )
+          throw new Error(
+            "Propose one new Resources category for a resource attachment.",
+          );
+        const category = answer.newResourceCategory
+          ? resourceCategory(
+              answer.newResourceCategory,
+              definition,
+              proposedCategories.values(),
+            )
+          : undefined;
+        const choice = await translate(
+          answer,
+          item,
+          entry,
+          code,
+          root,
+          definition,
+          map,
+          category?.home,
         );
+        const from = prior.get(item.id)?.placement?.destination;
+        if (from) {
+          const to = choice.placement?.destination;
+          if (!to || to.startsWith(unclassified)) return;
+          choice.replaces = from;
+        }
+        choices.set(item.id, choice);
+        if (category?.addition)
+          proposedCategories.set(item.id, category.addition);
       } catch (error) {
         defer(item.id, error);
       }
@@ -418,7 +504,10 @@ export async function review(
     material.set(id, entry);
     const existing = prior.get(id);
     const override = overrides.get(id);
-    if (override?.archive && (!existing || !sameDecision(existing, override))) {
+    if (
+      override?.archive &&
+      (!existing || !isDeepStrictEqual(existing.archive, override.archive))
+    ) {
       defer(
         id,
         new Error(
@@ -428,20 +517,23 @@ export async function review(
       if (existing) choices.set(id, existing);
       continue;
     }
-    if (
-      override &&
-      (!existing || (!existing.placement && override.placement))
-    ) {
-      choices.set(id, override);
-      continue;
-    }
-    if (existing) {
-      choices.set(id, existing);
+    const selected = selectedDecision(existing, override);
+    if (selected) choices.set(id, selected);
+    const revisit =
+      !override &&
+      existing?.kind === "attachment" &&
+      !existing.local &&
+      existing.placement?.destination.startsWith(unclassified) &&
+      !/\.(?:png|jpe?g)$/iu.test(entry.relativePath);
+    if ((existing || override) && !revisit) {
+      if (!selected)
+        defer(id, new Error("Check the previous placement before refiling."));
       continue;
     }
     retained ??= retainedEditions(prior, course.siteId);
     const exact = retained.attachments.get(entry.sha256) ?? [];
     if (
+      !revisit &&
       entry.kind === "attachment" &&
       exact.length === 1 &&
       exact[0]?.placement &&
@@ -469,7 +561,7 @@ export async function review(
       continue;
     }
     try {
-      const history = retained.history.get(entry.sourceIdentity) ?? [];
+      const history = [...(retained.history.get(entry.sourceIdentity) ?? [])];
       const item = await evidence(
         course.destination,
         directory,
@@ -477,19 +569,50 @@ export async function review(
         id,
         entries,
         history,
+        revisit
+          ? retained.precedents.filter(({ destination }) =>
+              categorized(destination),
+            )
+          : retained.precedents,
       );
-      const direct = rule(item, units, code);
-      if (direct) await accept(direct, item);
+      const direct = revisit ? undefined : rule(item, units, code);
+      if (revisit) {
+        reconsider.push(item);
+      } else if (direct) await accept(direct, item);
       else needs.push(item);
     } catch (error) {
-      defer(id, error);
+      if (!revisit) defer(id, error);
     }
   }
   await reader.read(
-    { course: code, siteRole: route.destination, units, items: needs },
+    {
+      course: code,
+      siteRole: route.destination,
+      resourceHomes,
+      units,
+      items: needs,
+    },
     definition,
     accept,
     defer,
   );
-  return { choices, pending, runs: reader.attempts.slice(offset) };
+  await reader.read(
+    {
+      course: code,
+      siteRole: route.destination,
+      resourceHomes,
+      units,
+      items: reconsider,
+    },
+    JSON.stringify(allowedHomes(definition)),
+    accept,
+    defer,
+    { reconsider: true },
+  );
+  return {
+    choices,
+    proposedCategories,
+    pending,
+    runs: reader.attempts.slice(offset),
+  };
 }

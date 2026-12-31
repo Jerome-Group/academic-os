@@ -2,8 +2,9 @@ import { sha256 } from "../checksum.js";
 import {
   components,
   curationEvent,
-  renamedPlacement,
   type RecordRow,
+  refiledPlacement,
+  renamedPlacement,
 } from "../curation/records.js";
 import { decode } from "../imports/records.js";
 import { controlFinding, failedControl } from "./control-finding.js";
@@ -39,6 +40,10 @@ export function moduleDecisions(text: string) {
     const prior = events.get(row.edition);
     if ("rename" in row) {
       events.set(row.edition, renamedPlacement(prior, row.rename));
+      continue;
+    }
+    if ("refile" in row) {
+      events.set(row.edition, refiledPlacement(prior, row.refile));
       continue;
     }
     if (row.placement) components(row.placement.destination);

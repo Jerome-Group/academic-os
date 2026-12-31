@@ -1,10 +1,18 @@
 import { constants } from "node:fs";
-import { lstat, open, realpath, unlink } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  realpath,
+  unlink,
+} from "node:fs/promises";
 import { basename, dirname, extname, join, relative } from "node:path";
 import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import { writtenControlPaths as paths } from "../conformance/control-paths.js";
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
+import { artifactHomes } from "../contract/artifact-homes.js";
 import { type VerifiedSite, verifyBytes } from "../imports/observe.js";
 import {
   decode,
@@ -28,11 +36,18 @@ import type { FilingReader } from "./reader.js";
 import {
   checkDestination,
   components,
+  type Placement,
   type Resolution,
   record,
+  refiledPlacement,
 } from "./records.js";
-import { relate, studyMap } from "./relationships.js";
-import { review, sameDecision } from "./review.js";
+import { relate, studyMap, unrelate } from "./relationships.js";
+import {
+  addResourceCategories,
+  type ResourceAddition,
+  resourceAddition,
+} from "./resource-categories.js";
+import { review, sameDecision, selectedDecision } from "./review.js";
 
 export async function ensureCopy(
   publisher: Publisher,
@@ -125,14 +140,22 @@ export async function checkCopy(
 const controls = (root: string, path: string) =>
   readSafeFile(root, path.split("/"), path);
 const change = z.strictObject({ before: z.string(), after: z.string() });
+const categoryLimit = 18;
 const pending = z.strictObject({
   site: z.string(),
   root: z.string(),
   definition: z.string(),
+  resources: z
+    .strictObject({
+      before: z.string(),
+      additions: z.array(resourceAddition).min(1).max(categoryLimit),
+    })
+    .optional(),
   reviewed: z.array(record.shape.edition).optional(),
   copies: z.array(
     z.strictObject({
       source: z.string(),
+      fromPlacement: z.string().optional(),
       destination: z.string(),
       page: z.string().optional(),
       sha256: z.string().regex(/^[0-9a-f]{64}$/u),
@@ -144,6 +167,40 @@ const pending = z.strictObject({
 });
 type Publication = z.infer<typeof pending>;
 
+async function ordinaryDirectory(path: string) {
+  if ((await realpath(path)) !== path || !(await lstat(path)).isDirectory())
+    throw new Error("Verify the ordinary academic destination directory.");
+}
+
+async function ensureResourceDirectory(
+  route: Route,
+  name: string,
+  expected: Set<string>,
+) {
+  const parent = join(route.root, artifactHomes.resource);
+  const path = join(parent, name);
+  await route.confirm();
+  await ordinaryDirectory(parent);
+  if (!(await optionalLstat(path)))
+    await mkdir(path, { mode: 0o700 }).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "EEXIST") throw error;
+    });
+  await ordinaryDirectory(path);
+  if ((await readdir(path)).some((entry) => !expected.has(entry)))
+    throw new Error(
+      "Preserve existing contents in the proposed Resources category and review the filing.",
+    );
+  const directory = await open(
+    parent,
+    constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+  );
+  try {
+    await directory.sync();
+  } finally {
+    await directory.close();
+  }
+}
+
 async function publish(
   publisher: Publisher,
   path: string,
@@ -151,16 +208,25 @@ async function publish(
   plan: Publication,
 ) {
   const { root, course } = route;
-  const definition = await controls(root, paths.definition);
+  const currentDefinition = await controls(root, paths.definition);
+  const beforeDefinition = plan.resources?.before ?? currentDefinition;
+  const definition = addResourceCategories(
+    beforeDefinition,
+    plan.resources?.additions ?? [],
+  );
   if (
     plan.site !== course.siteId ||
     plan.root !== root ||
-    sha256(definition) !== plan.definition
+    sha256(beforeDefinition) !== plan.definition ||
+    (currentDefinition !== beforeDefinition && currentDefinition !== definition)
   )
     throw new Error(
       "Filing target changed. Reconcile the pending decision before continuing.",
     );
   const rows = moduleDecisions(plan.register.after);
+  const prior = plan.copies.some((copy) => copy.fromPlacement)
+    ? moduleDecisions(plan.register.before)
+    : undefined;
   studyMap(plan.map.after);
   for (const [file, { before, after }] of [
     [paths.sourceMap, plan.map],
@@ -173,12 +239,40 @@ async function publish(
       );
   }
   await route.confirm();
+  for (const { name, edition } of plan.resources?.additions ?? []) {
+    const row = rows.get(edition);
+    const home = `${artifactHomes.resource}/${name}`;
+    const files = plan.copies.filter(
+      (copy) => dirname(copy.destination) === home,
+    );
+    if (
+      row?.siteId !== course.siteId ||
+      row.kind !== "attachment" ||
+      row.placement?.role !== "resource" ||
+      !files.some(
+        (copy) =>
+          copy.destination === row.placement?.destination &&
+          copy.sha256 === row.sha256,
+      )
+    )
+      throw new Error(
+        "Pending Resources category lacks its verified filing edition.",
+      );
+    await ensureResourceDirectory(
+      route,
+      name,
+      new Set(files.map((copy) => basename(copy.destination))),
+    );
+  }
   for (const copy of plan.copies) {
     components(copy.source);
     const row = [...rows.values()].find(
       (row) =>
         row.siteId === course.siteId &&
         row.placement?.destination === copy.destination &&
+        (!copy.fromPlacement ||
+          prior?.get(row.edition)?.placement?.destination ===
+            copy.fromPlacement) &&
         (row.pageSha256 ?? row.sha256) === copy.sha256,
     );
     if (
@@ -195,9 +289,28 @@ async function publish(
     );
     if (copy.page !== undefined && sha256(copy.page) !== row.pageSha256)
       throw new Error("Check the pending page digest before resuming.");
+    let copyRoute = { root, course };
+    if (copy.fromPlacement) {
+      const old = prior?.get(row.edition);
+      if (
+        old?.placement?.destination !== copy.fromPlacement ||
+        copy.fromPlacement !== copy.source ||
+        old.sha256 !== copy.sha256 ||
+        old.local
+      )
+        throw new Error(
+          "Pending refile does not match its previous attachment.",
+        );
+      await verifyBytes(
+        root,
+        { ...copy, relativePath: copy.source },
+        "academic-copy",
+      );
+      copyRoute = { root, course: { ...course, destination: root } };
+    }
     await ensureCopy(
       publisher,
-      route,
+      copyRoute,
       {
         ...row,
         sha256: copy.sha256,
@@ -209,6 +322,18 @@ async function publish(
     );
   }
   await route.confirm();
+  if (plan.resources) {
+    await replaceText(
+      publisher,
+      join(root, paths.definition),
+      beforeDefinition,
+      definition,
+    );
+    if ((await controls(root, paths.definition)) !== definition)
+      throw new Error(
+        "Check the Resources categories in the Module Definition before retrying.",
+      );
+  }
   for (const [file, { before, after }] of [
     [paths.sourceMap, plan.map],
     [paths.curationRegister, plan.register],
@@ -282,6 +407,7 @@ export async function reconcile(
 ) {
   const { route, attemptId } = site;
   const { root, course } = route;
+  const refiled: { edition: string; from: string; to: string }[] = [];
   const pendingPath = join(directory, `${course.siteId}.pending.json`);
   const resumed = !!(await optionalLstat(pendingPath));
   if (resumed) {
@@ -290,12 +416,12 @@ export async function reconcile(
       pending,
       "pending filing",
     );
+    const decisions = moduleDecisions(plan.register.after);
     if (
       plan.site === course.siteId &&
       plan.root === root &&
       plan.reviewed?.length
     ) {
-      const decisions = moduleDecisions(plan.register.after);
       for (const edition of plan.reviewed) {
         const row = decisions.get(edition);
         const requested = overrides.get(edition);
@@ -309,6 +435,11 @@ export async function reconcile(
     if (preview)
       throw new Error("Interrupted filing. Run without --preview to resume.");
     await publish(publisher, pendingPath, route, plan);
+    for (const [edition, row] of moduleDecisions(plan.register.before)) {
+      const from = row.placement?.destination;
+      const to = decisions.get(edition)?.placement?.destination;
+      if (from && to && from !== to) refiled.push({ edition, from, to });
+    }
     for (const [edition, status] of reviewed)
       if (status === "interrupted") reviewed.set(edition, "applied");
   }
@@ -316,7 +447,7 @@ export async function reconcile(
   const before = await controls(root, paths.curationRegister);
   const prior = moduleDecisions(before);
   const original = await controls(root, paths.sourceMap);
-  const map = studyMap(original);
+  let map = studyMap(original);
   const normalized = JSON.stringify(map);
   const entries = [...site.entries];
   const listed = new Set(entries.map((e) => editionKey(course.siteId, e)));
@@ -329,6 +460,7 @@ export async function reconcile(
   }
   const {
     choices,
+    proposedCategories,
     pending: issues,
     runs,
   } = await review(site, map, definition, prior, overrides, directory, reader);
@@ -336,11 +468,15 @@ export async function reconcile(
     if (overrides.has(edition)) reviewed.set(edition, "disputed");
   for (const row of archives.values()) {
     try {
-      const entry = await archivedAttachment(route, row);
-      if (!prior.has(row.edition)) await verifyBytes(course.destination, entry);
-      entries.push(entry);
       const previous = prior.get(row.edition);
-      choices.set(row.edition, previous?.placement ? previous : row);
+      if (row.replaces && !previous)
+        throw new Error("Check the previous placement before refiling.");
+      const entry = await archivedAttachment(route, row);
+      if (!previous) await verifyBytes(course.destination, entry);
+      entries.push(entry);
+      const choice =
+        selectedDecision(previous, overrides.get(row.edition)) ?? row;
+      choices.set(row.edition, choice);
     } catch (error) {
       if (overrides.has(row.edition)) reviewed.set(row.edition, "disputed");
       issues.push({
@@ -375,7 +511,10 @@ export async function reconcile(
         await verifyBytes(course.destination, entry);
         entries.push(entry);
       }
-      choices.set(row.edition, row);
+      choices.set(
+        row.edition,
+        selectedDecision(row, overrides.get(row.edition)) ?? row,
+      );
     } catch {
       if (overrides.has(row.edition)) reviewed.set(row.edition, "disputed");
       issues.push({
@@ -396,7 +535,12 @@ export async function reconcile(
   const files: string[] = [];
   const claimed = new Map<string, string>();
   const proposals: Resolution[] = [];
+  const categories = new Map<string, ResourceAddition>();
+  let nextDefinition = definition;
   const images = new Map<string, string>();
+  const owners = new Map<string, Placement>();
+  for (const { edition, placement } of prior.values())
+    if (placement) owners.set(edition, placement);
   for (const entry of entries.toSorted(
     (a, b) => Number(a.kind !== "attachment") - Number(b.kind !== "attachment"),
   )) {
@@ -404,10 +548,34 @@ export async function reconcile(
     const choice = choices.get(edition);
     if (!choice) continue;
     const requested = overrides.get(edition);
+    let fromPlacement: string | undefined;
     try {
       const { decision, placement, evidence } = choice;
       const previous = prior.get(edition);
       const kept = surviving.has(edition);
+      const refile = choice.replaces &&
+        placement && {
+          from: choice.replaces,
+          sha256: entry.sha256,
+          placement,
+          evidence,
+        };
+      if (refile) {
+        if (await optionalLstat(join(root, refile.from))) {
+          await checkCopy(root, refile.from, entry, index).catch(() => {
+            throw new Error(
+              `${refile.from} differs from the recorded bytes. Preserve the local edit before refiling.`,
+            );
+          });
+          fromPlacement = refile.from;
+        } else if (kept) {
+          throw new Error(
+            "Earlier copy moved during verification. Retry filing.",
+          );
+        } else {
+          await verifyBytes(course.destination, entry);
+        }
+      }
       const page =
         !kept && entry.kind !== "attachment" && placement
           ? await linkedPage(
@@ -426,42 +594,71 @@ export async function reconcile(
         throw new Error(
           "The page's local figure paths changed. Check the current page before relinking it.",
         );
-      const row = previous?.placement
-        ? previous
-        : record.parse({
-            schema_version: 4,
-            pageSha256: page?.digest,
-            siteId: course.siteId,
-            attempt: listed.has(edition) ? attemptId : null,
-            archive: listed.has(edition) ? undefined : choice.archive,
-            sourceIdentity: entry.sourceIdentity,
-            version: entry.version,
-            kind: entry.kind,
-            relativePath: entry.relativePath,
-            sha256: entry.sha256,
-            timestamp: now.toISOString(),
-            edition,
-            decision,
-            placement,
-            evidence,
-          });
+      const row = refile
+        ? refiledPlacement(previous, refile)
+        : previous?.placement
+          ? previous
+          : record.parse({
+              schema_version: 4,
+              pageSha256: page?.digest,
+              siteId: course.siteId,
+              attempt: listed.has(edition) ? attemptId : null,
+              archive: listed.has(edition) ? undefined : choice.archive,
+              sourceIdentity: entry.sourceIdentity,
+              version: entry.version,
+              kind: entry.kind,
+              relativePath: entry.relativePath,
+              sha256: entry.sha256,
+              timestamp: now.toISOString(),
+              edition,
+              decision,
+              placement,
+              evidence,
+            });
       let repair = false;
+      let addition: ResourceAddition | undefined;
+      let candidateDefinition = nextDefinition;
       if (placement) {
         const { destination } = placement;
+        const category = proposedCategories.get(edition);
+        if (
+          category &&
+          dirname(destination) !== `${artifactHomes.resource}/${category}`
+        )
+          throw new Error(
+            "The proposed Resources category must own the destination.",
+          );
+        if (category && !categories.has(category)) {
+          if (categories.size >= categoryLimit)
+            throw new Error(
+              "Retry this Resources category on the next filing run.",
+            );
+          addition = resourceAddition.parse({
+            name: category,
+            edition,
+            checkedAt: now.toISOString().slice(0, 10),
+          });
+          candidateDefinition = addResourceCategories(nextDefinition, [
+            addition,
+          ]);
+        }
         checkDestination(
           destination,
           basename(root),
-          definition,
+          candidateDefinition,
           previous?.placement,
         );
         const parent = dirname(join(root, destination));
         if (
-          (await realpath(parent)) !== parent ||
-          !(await lstat(parent)).isDirectory()
-        )
-          throw new Error(
-            "Verify the ordinary academic destination directory.",
-          );
+          category &&
+          dirname(destination) === `${artifactHomes.resource}/${category}`
+        ) {
+          await ordinaryDirectory(dirname(parent));
+          if (await optionalLstat(parent))
+            throw new Error(
+              "Verify the occupied, undeclared Resources category before filing.",
+            );
+        } else await ordinaryDirectory(parent);
         if (extname(entry.relativePath).toLowerCase() !== extname(destination))
           throw new Error("Attachment extension mismatch.");
         const key = destination.normalize("NFKC").toLowerCase();
@@ -475,7 +672,7 @@ export async function reconcile(
           throw new Error(
             `${destination} is a symbolic link. Preserve it and check the edition.`,
           );
-        if (kept && !exists)
+        if (kept && !exists && !refile)
           throw new Error("Copy moved during verification. Retry filing.");
         if (exists)
           await checkCopy(root, destination, output, index).catch(() => {
@@ -483,23 +680,53 @@ export async function reconcile(
               `${destination} has different bytes or a local edit. Keep it and check the edition.`,
             );
           });
-        repair = relate(map, placement) || !exists;
+        if (refile && previous?.placement) {
+          const nextMap = structuredClone(map);
+          relate(nextMap, placement);
+          unrelate(nextMap, previous.placement, owners, edition);
+          map = nextMap;
+        } else {
+          repair = relate(map, placement) || !exists;
+        }
         if (!exists && !occupied)
           copies.push({
             destination,
-            source: entry.relativePath,
+            source: fromPlacement ?? entry.relativePath,
+            fromPlacement,
             sha256: output.sha256,
             bytes: output.bytes,
             page: page?.text,
           });
+        owners.set(edition, placement);
         claimed.set(key, output.sha256);
         if (entry.kind === "attachment")
           images.set(entry.relativePath, destination);
         files.push(destination);
       }
-      const append = !previous || (!previous.placement && placement);
+      if (addition) {
+        categories.set(addition.name, addition);
+        nextDefinition = candidateDefinition;
+      }
+      const append = refile || !previous || (!previous.placement && placement);
       if (append) {
-        appended.push(JSON.stringify(row));
+        appended.push(
+          JSON.stringify(
+            refile
+              ? {
+                  schema_version: 4,
+                  edition,
+                  timestamp: now.toISOString(),
+                  refile,
+                }
+              : row,
+          ),
+        );
+        if (refile)
+          refiled.push({
+            edition,
+            from: refile.from,
+            to: refile.placement.destination,
+          });
         proposals.push(choice);
         if (decision === "notice")
           notices.push({
@@ -521,6 +748,14 @@ export async function reconcile(
         );
       }
     } catch (error) {
+      if (choice.replaces) {
+        const priorChoice = prior.get(edition);
+        if (priorChoice) choices.set(edition, priorChoice);
+        if (fromPlacement) {
+          images.set(entry.relativePath, fromPlacement);
+          files.push(fromPlacement);
+        }
+      }
       if (requested) reviewed.set(edition, "disputed");
       issues.push({ edition, path: entry.relativePath, reason: reason(error) });
     }
@@ -532,6 +767,14 @@ export async function reconcile(
       site: course.siteId,
       root,
       definition: sha256(definition),
+      ...(categories.size
+        ? {
+            resources: {
+              before: definition,
+              additions: [...categories.values()],
+            },
+          }
+        : {}),
       reviewed: [...reviewed].flatMap(([edition, status]) =>
         status === "interrupted" ? [edition] : [],
       ),
@@ -602,6 +845,7 @@ export async function reconcile(
     changed: changed || overview?.changed === true,
     changedMap,
     recorded: appended.length,
+    refiled,
     placed: copies.map((c) => c.destination),
     files,
     notices,

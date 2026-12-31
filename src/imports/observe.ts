@@ -94,6 +94,7 @@ async function inspectSite(
   due: string | null,
   now: Date,
   work: Work,
+  access: SiteReport["access"],
   index?: MorningIndex,
 ): Promise<
   Omit<SiteReport, "target" | "destination"> & {
@@ -148,6 +149,11 @@ async function inspectSite(
           r.finishedAt <= (run.finishedAt ?? now.toISOString())),
       "Receipt and scheduled attempt disagree.",
     );
+  if (r.status === "complete") {
+    const empty =
+      r.counts.downloaded + r.counts.skipped + r.counts.markdown === 0;
+    requireEvidence(empty === (access === "empty"), "Invalid site receipt.");
+  }
   const info = {
     finishedAt: r.finishedAt,
     lastSuccessfulAt: r.lastSuccessfulAt,
@@ -421,10 +427,18 @@ export async function observeImports(
           verified: observation,
           weeklyGuard,
           ...result
-        } = await inspectSite(route, run, due, now, report, options.index);
+        } = await inspectSite(
+          route,
+          run,
+          due,
+          now,
+          report,
+          site.access,
+          options.index,
+        );
         if (site.access === "empty")
           requireEvidence(
-            result.entries === 0 && result.status === "partial",
+            result.entries === 0,
             "Empty outline and receipt disagree.",
           );
         if (site.access === "login" && observation)

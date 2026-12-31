@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceHashes": {
-    "docs/module-folder-contract.md": "c3a244729aebca8075e37bf4e8448e1e63a805b8182b19c7682b36ba292e125e",
+    "docs/module-folder-contract.md": "a159be4c5d0f5d356e77212e9e637f1dfe1ab73d5ee6141fd547052386a5f502",
     "docs/research-project-folder-contract.md": "957ce9dcd8416bf801d928af659d721115c4de654a9455d43e7ac9ff2ab75375",
     "src/commands/module-inspect-command.ts": "86543852f0e98f83b4a0737dc040931d06789a8bce188d3f2172162a8faa6d99",
     "src/conformance/audit-contextual-structure.ts": "31eb81908116d7b13c67b8ce2485778cf40d1ddc9431d1dfaa107454025bfa27",
@@ -47,7 +47,7 @@
     "src/conformance/source-map.ts": "13c3c1fc54581aae550c474d405df0a11be173eeb817b6a8286f7af4ea559b87",
     "src/conformance/types.ts": "2d1d72411852e6c1399618ccad55f25f57c68144138b603834c29473cbd26322",
     "src/conformance/validate-agents.ts": "741ca3173af383751a84353050dbb2e9ebf12bf626ed3d26785949521f0e42d6",
-    "src/conformance/validate-curation-register.ts": "372d816d7359dbb659ab081fd62e12609257a6f58e20aca647c3623894a067b9",
+    "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
     "src/conformance/validate-definition.ts": "a6d4c3ace4b8c8fea9c7abdb9a481d6b4787905b849c08edf0e12eb7c4ba5a28",
     "src/conformance/validate-pinned-documents.ts": "e7ce56ffb6d7cbaef896224895fa75c005a8149edaa1504ba606fcb2dc0e5a8d",
     "src/conformance/validate-profile.ts": "a5e3b30594a56f5e692ee4bd00540c5766271e9bd2f1d9ba2a0cfe42c5f1c66a",

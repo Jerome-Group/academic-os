@@ -737,6 +737,10 @@ is unclear, use a neutral edition label and keep both distinct files.
 **MF-CURATION-006 (judgment).** Recheck the placement and links on retry.
 Restore missing items only from matching original bytes. Preserve edits,
 keep unresolved evidence available and identify what would resolve it.
+Follow established categories unless stronger evidence supports a correction.
+Declare useful new Resources categories with evidence before falling back to
+Unclassified. Record changed names and placements against the prior destination,
+preserve the former copy and update managed links.
 
 ## Naming
 

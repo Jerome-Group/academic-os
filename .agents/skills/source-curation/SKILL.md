@@ -9,7 +9,7 @@ Use [verify](../verify/SKILL.md) for the build and private scratch. With umask
 077, run the filing CLI fixtures from that build:
 
 ```sh
-node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week|reserves an attempt' \
+node --test --test-name-pattern='leaves staged and interrupted|resumes an interrupted register exchange|reports reviewed decisions|keeps disputed placements|fences a scheduled publication|Research receipts|keeps a filed lesson|healthy gallery week|files useful administrative attachments|reserves an attempt' \
   dist/test/cli/imports-file-cli.test.js
 ```
 
@@ -94,6 +94,12 @@ stopped before register publication. It excludes failed I/O within an exchange,
 edits racing with a running exchange, power loss, multiple writers and
 editions, existing decision upgrades, reviewed-decision outcomes, unscoped
 assessments, preview and Research.
+The administrative attachment replay checks the reader packet, a declared
+Resources category, the default folder and refusal of unsafe choices.
+Run the archive and filing CLI cases for tool isolation, resumable Definition
+updates, reviewed refiling and reconsideration. These tests cover concrete
+steps outside the single-edition model. ConfirmTarget abstracts the binding
+check and any validated category publication.
 The reader branch models one packet, one attempt per week and an exact
 evidence match. Run `lose-charge.cfg` as a fifth configuration. Losing a
 reservation on retry permits a second call and violates `ReaderWithinAllowance`.

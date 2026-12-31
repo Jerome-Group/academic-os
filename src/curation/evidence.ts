@@ -26,6 +26,40 @@ export async function excerpt(
 ) {
   const examCover = layout === "exam-cover";
   const ext = extname(path).toLowerCase();
+  if (ext === ".zip") {
+    const listing = await tool("/usr/bin/unzip", ["-Z1", path]);
+    const members = listing
+      .split(/\r?\n/u)
+      .filter(
+        (name) =>
+          name &&
+          !name.endsWith("/") &&
+          !name.startsWith("__MACOSX/") &&
+          basename(name) !== ".DS_Store",
+      );
+    if (
+      members.some((name) =>
+        /\b(?:students? list|attendance|class list|seating plan|roster|grades?|marks list|results? list|individual feedback|student id|matriculation number)\b/iu.test(
+          name.replace(/[_-]/gu, " "),
+        ),
+      )
+    )
+      throw new Error(
+        "Possible personal records in archive. Check the member list privately.",
+      );
+    if (
+      members.some((name) =>
+        /(?:solution|answer|worked|hint|(?:^|[^a-z])sol(?:[^a-z]|$))/iu.test(
+          name,
+        ),
+      )
+    )
+      throw new Error(
+        "Check the archive's worked material before filing it with learner-facing files.",
+      );
+    if (!members.length) return "";
+    return `ZIP directory (${members.length} files, names only): ${members.join(", ")}`;
+  }
   if ([".docx", ".pptx", ".xlsx"].includes(ext)) {
     const pattern = {
       ".pptx": "ppt/slides/slide*.xml",
@@ -126,6 +160,19 @@ function clean(text: string, limit = 1800) {
     .slice(0, limit);
 }
 
+type Precedent = NonNullable<Packet["items"][number]["precedents"]>[number];
+
+function titleWords(name: string) {
+  return basename(name, extname(name))
+    .toLowerCase()
+    .split(/[^a-z0-9]+/u)
+    .filter(
+      (word) =>
+        /^[a-z]{4,}$/u.test(word) &&
+        !/^(?:with|from|pack|file|copy)$/u.test(word),
+    );
+}
+
 export async function evidence(
   root: string,
   directory: string,
@@ -133,6 +180,7 @@ export async function evidence(
   id: string,
   entries: Edition[],
   history: string[],
+  precedents: Precedent[],
 ): Promise<Packet["items"][number]> {
   const path = await resolveSafeFile(
     root,
@@ -212,6 +260,20 @@ export async function evidence(
     )
     .slice(0, 6)
     .map((other) => clean(basename(unnumberedSourcePath(other.relativePath))));
+  const words = new Set(titleWords(name));
+  const relevant = precedents
+    .map((item) => ({
+      item,
+      overlap: new Set(titleWords(item.name).filter((word) => words.has(word)))
+        .size,
+    }))
+    .filter(({ overlap }) => overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap)
+    .slice(0, 3)
+    .map(({ item }) => ({
+      name: clean(item.name, 160),
+      destination: clean(item.destination, 240),
+    }));
   return {
     id,
     name,
@@ -225,5 +287,6 @@ export async function evidence(
       .map((other) => clean(unnumberedSourcePath(other.relativePath), 240)),
     nearby,
     history,
+    ...(relevant.length ? { precedents: relevant } : {}),
   };
 }

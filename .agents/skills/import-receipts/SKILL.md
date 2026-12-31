@@ -25,7 +25,10 @@ receipts only for selected Module targets. With a nonempty selection,
 schedule comparison still uses the whole course inventory.
 
 Compare [the chart](chart.mmd) with `ImportReceiptFreshness.tla` using Pstack
-statechart, `normal.cfg` and `view.mjs`. The model covers admission of one bound
+statechart, `normal.cfg` and `view.mjs`. A scheduled complete receipt includes a verified zero-entry listing only
+when the same attempt reports empty access. The paired test maps a conflicting
+log to invalid evidence and an older partial receipt to held evidence.
+The model covers admission of one bound
 site's receipt editions. Timely groups committed on-time and catch-up schedules
 that cover a completed site. Held groups the other unavailable coverage
 states outside pending and missed. The view omits terminal stutters.

@@ -607,6 +607,7 @@
           "publishes verified weekly media through a nonempty partial daily outline without filing that outline",
           "keeps independent weekly proof through a later daily run and rejects a changed snapshot without blocking ordinary filing",
           "requires a pinned roster, the same daily attempt and a matching access outcome for each site",
+          "accepts a verified empty daily listing only with matching access evidence",
           "marks only a fresh empty site without other gaps as waiting for access",
           "distinguishes empty outlines, holds stale weekly proof and rejects wrong destinations and future clocks",
           "excludes overlapping filing writers and resumes after the first releases its transaction"
@@ -1221,7 +1222,15 @@
           "resumes the recorded map and register exchange while refusing conflicting edits",
           "publishes only after a full filing and rejects a stale return without blocking new registration"
         ],
+        "test/curation/archive.test.ts": [
+          "retains only surviving unit links when editions share a destination",
+          "reads teaching ZIP member names without extracting scripts or exposing private lists",
+          "limits filing tools to short previews and comparisons for the current batch"
+        ],
         "test/cli/imports-file-cli.test.ts": [
+          "adds one evidence-backed Resources category and resumes its interrupted Definition exchange",
+          "refiles a reviewed retained attachment with a recoverable copy and append-only decision",
+          "reconsiders earlier Unclassified only with evidence and reuses an unchanged model decision",
           "leaves staged and interrupted work untouched until manual filing, then recovers missing links and copies",
           "opens a static module index without contacting the provider and preserves local edits",
           "delivers the same bytes and links through an isolated connected morning and a deliberate manual pull",
@@ -1239,6 +1248,8 @@
           "checks original and explicitly equivalent Research receipts without rewriting the register or inferring progress",
           "keeps a filed lesson reachable when the recording disappears and restores its verified links on retry",
           "files a healthy gallery week and reports the linked week through imports file",
+          "splits large reader packets without losing prior placements or charging twice",
+          "files useful administrative attachments with approved precedent and keeps doubtful files for review",
           "files printed topics and grouped activities but holds contradictory headings and duplicate weeks",
           "keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion",
           "reserves an attempt before a reader failure and resumes on Monday without blocking deterministic work",

@@ -162,6 +162,8 @@ export const configurationSchema = {
           },
         },
         filingBudget: {
+          description:
+            "Deprecated. Retained for compatibility and ignored. Omit codexPath to disable the reader.",
           type: "object",
           properties: {
             runCalls: { type: "integer", minimum: 0, maximum: 100 },

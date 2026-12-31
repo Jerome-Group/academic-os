@@ -5,7 +5,7 @@ VARIABLES phase, plan, copy, map, lines, swap, edited, navigation, meter
 vars == <<phase, plan, copy, map, lines, swap, edited, navigation, meter>>
 
 Init == /\ phase \in {"Check", "CheckLesson", "Reader", "Profile"}
-        /\ meter = [charged |-> FALSE, calls |-> 0, cached |-> FALSE] /\ plan = 0
+        /\ meter = [recorded |-> FALSE, calls |-> 0, cached |-> FALSE] /\ plan = 0
         /\ copy = "empty"
         /\ map = FALSE /\ lines = 0 /\ swap = "none" /\ edited = FALSE /\ navigation = "none"
 
@@ -90,16 +90,17 @@ RecheckLesson == /\ phase \in LessonPhases \ {"CheckLesson"}
 ReaderPhases == {"Reader", "Reserved", "Read", "Admitted", "Deferred"}
 
 Admit == /\ phase = "Reader"
-         /\ phase' = CASE meter.cached -> "Admitted"
-                       [] meter.charged -> "Deferred"
-                       [] OTHER -> "Reserved"
-         /\ meter' = [meter EXCEPT !.charged = TRUE]
+         /\ phase' = IF meter.cached THEN "Admitted" ELSE "Reserved"
+         /\ meter' = [meter EXCEPT !.recorded = TRUE]
          /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
 
-CallReader == /\ phase = "Reserved" /\ meter.calls < 2
-              /\ meter' = [meter EXCEPT !.calls = @ + 1]
+CallReader == /\ phase = "Reserved"
+              /\ meter' = [meter EXCEPT !.calls = IF @ = 0 THEN 1 ELSE 2]
               /\ phase' = "Read"
               /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
+
+ReaderFailed == /\ phase = "Read" /\ phase' = "Deferred"
+                /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation, meter>>
 
 SaveAnswer == /\ phase = "Read"
               /\ meter' = [meter EXCEPT !.cached = TRUE] /\ phase' = "Admitted"
@@ -107,10 +108,12 @@ SaveAnswer == /\ phase = "Read"
 
 RetryReader == /\ phase \in ReaderPhases \ {"Reader"}
                /\ phase' = "Reader"
-               /\ meter' = [meter EXCEPT !.charged = ~ChargeLost]
+               /\ meter' = [meter EXCEPT !.recorded = ~ChargeLost]
                /\ UNCHANGED <<plan, copy, map, lines, swap, edited, navigation>>
 
-ReaderWithinAllowance == meter.calls <= 1 /\ (phase = "Admitted" => meter.cached)
+ReaderAttemptRecorded == /\ (meter.calls > 0 => meter.recorded)
+                         /\ (phase = "Admitted" => meter.cached)
+                         /\ (phase = "Reserved" => ~meter.cached)
 
 ProfilePhases == {"Profile","ProfilePlan","PersonalEdit","ProfileWritten","ProfileHeld"}
 
@@ -166,7 +169,7 @@ Done == /\ phase = "Done" /\ UNCHANGED vars
 
 Next == ReleaseFeed \/ ReadReturn \/ VerifyReturn
         \/ InspectFacts \/ InterruptProfile \/ ApplyProfile \/ ResumeProfile
-        \/ Admit \/ CallReader \/ SaveAnswer \/ RetryReader \/ ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
+        \/ Admit \/ CallReader \/ ReaderFailed \/ SaveAnswer \/ RetryReader \/ ReadPlan \/ Checkpoint \/ Validate \/ VerifyCopy \/ ConfirmTarget
         \/ StageMap \/ ExchangeMap \/ VerifyMap
         \/ StageRegister \/ ExchangeRegister \/ VerifyRegister \/ ClearCheckpoint
         \/ Restart \/ EditMap \/ RestoreMap \/ Done

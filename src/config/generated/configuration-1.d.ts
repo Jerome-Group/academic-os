@@ -112,6 +112,9 @@ export interface NtulearnConfig {
       role: string;
     };
   };
+  /**
+   * Deprecated. Retained for compatibility and ignored. Omit codexPath to disable the reader.
+   */
   filingBudget?: {
     runCalls: number;
     runTokens: number;

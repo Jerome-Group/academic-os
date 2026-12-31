@@ -36,27 +36,24 @@ review the item or retry after restoring access. Exact decisions and clear
 companions need no model. Use Poppler and Tesseract for PDF text and OCR
 on the Mac. Filing requires a C compiler and atomic exchange on the volume.
 
-## Reader allowance
+## Reader usage
 
 Check `readerAttempts` on the filing report. Each row includes the model,
 effort, elapsed milliseconds, edition IDs, retry flag, outcome and reported
 usage. Cached input and reasoning are already part of the totals. Missing
 usage stays null. The per-site `runs` entries repeat the same attempts.
 
-Set `ntulearn.filingBudget` to override all four defaults. Use zero calls
-to keep only deterministic and previously reviewed work.
+A call is one model invocation for up to six items with shared course context.
+Long excerpts split into smaller batches. Tool inspections within the same
+invocation count separately under `inspections`. Filing processes every
+pending batch without a per-run or weekly quota.
+Older configurations may retain `ntulearn.filingBudget`. The reader ignores it.
+Omit `codexPath` for deterministic and reviewed work only.
 
-```json
-{ "runCalls": 3, "runTokens": 75000, "weeklyCalls": 6, "weeklyTokens": 150000 }
-```
-
-Filing reserves 25,000 tokens before each call in the private
-`filing/filing-reader.json` ledger. Keep that file across restarts.
-The week starts Monday at midnight in Singapore. A missing receipt keeps
-the reservation. A completed call charges its input plus output. The CLI
-reports usage after generation. An overrun stops admission and leaves the
-affected editions pending. Review the reason and retry point in `gaps`.
-The last 512 replies can be reused when the edition and its context match.
+Filing records attempts before calling the reader. Preserve the private
+`filing/filing-reader.json` ledger across restarts. Failed calls can retry
+immediately on the next invocation. Weeks start Monday at midnight in
+Singapore for usage reporting. The ledger keeps the latest 512 replies. Older replies remain available by evidence digest in the private filing directory. Reuse requires the same edition and context.
 Filing rechecks destinations, links and copies even on a cache hit.
 
 Read the printed heading when a course, week, tutorial number or stream

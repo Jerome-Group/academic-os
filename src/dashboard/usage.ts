@@ -1,3 +1,4 @@
+import { constants } from "node:buffer";
 import { opendir, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -65,7 +66,7 @@ type Attempt = {
 };
 const day = (date: Date) =>
   new Date(date.getTime() + 8 * hour).toISOString().slice(0, 10);
-const limit = 8 * 1024 * 1024;
+const limit = constants.MAX_STRING_LENGTH;
 function validate(items: Attempt[], now: Date, week?: string) {
   for (const { startedAt, usage } of items) {
     const date = new Date(startedAt);
@@ -258,7 +259,7 @@ async function history(
       const prior = await receipt(
         join(config.stateRoot, "filing", "prior-media.json"),
         priorMedia,
-        limit,
+        8 * 1024 * 1024,
       );
       if (
         prior.digest !== sha256(JSON.stringify(prior.rows)) ||

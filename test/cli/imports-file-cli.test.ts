@@ -636,6 +636,18 @@ console.log(JSON.stringify({type:"turn.completed"}));
   };
   assert.equal(await run(), 2);
   assert.equal(await run(), 0);
+  const path = join(f.root, "filing-reader.json");
+  const { data } = JSON.parse(await read(path));
+  while (data.saved.length < 512) data.saved.push(data.saved.at(-1));
+  await writeFile(
+    path,
+    JSON.stringify({ data, digest: sha256(JSON.stringify(data)) }),
+  );
+  const first = items[0];
+  assert.ok(first);
+  items.push({ ...first, id: sha256("new edition") });
+  assert.equal(await run(), 1);
+  assert.equal(await run(), 0);
 });
 
 it("files useful administrative attachments with approved precedent and keeps doubtful files for review", async (t) => {
@@ -970,6 +982,12 @@ it("keeps streams separate and reuses only exact reader evidence across previews
   const reader = join(f.root, "reader");
   const log = join(f.root, "calls");
   f.config.ntulearn.codexPath = reader;
+  f.config.ntulearn.filingBudget = {
+    runCalls: 1,
+    runTokens: 25000,
+    weeklyCalls: 1,
+    weeklyTokens: 25000,
+  };
   await f.save();
   const answer = {
     id: key(work.body, work.id),

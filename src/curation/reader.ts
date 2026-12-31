@@ -39,7 +39,7 @@ export const ledger = z.strictObject({
   saved: z.array(z.strictObject({ key: z.string(), choice: answer })),
 });
 type Ledger = z.infer<typeof ledger>;
-const reconsideredChoice = z.strictObject({
+const savedChoice = z.strictObject({
   key: z.string(),
   choice: answer,
 });
@@ -128,12 +128,39 @@ export class FilingReader {
     );
     const studyIdentity = sha256(JSON.stringify([2, context, scope]));
     const resourceIdentity = sha256(JSON.stringify([3, context, scope]));
+    const evidenceKey = (item: Item, identity: string) =>
+      sha256(identity + JSON.stringify(item));
     const key = (item: Item, choice: Answer) =>
-      sha256(
-        (["resource", "source-only", "notice", "hold"].includes(choice.kind)
+      evidenceKey(
+        item,
+        ["resource", "source-only", "notice", "hold"].includes(choice.kind)
           ? resourceIdentity
-          : studyIdentity) + JSON.stringify(item),
+          : studyIdentity,
       );
+    const archivePath = (key: string) =>
+      join(this.directory, `filing-choice-${sha256(key)}.json`);
+    async function archivedChoice(item: Item) {
+      for (const identity of [studyIdentity, resourceIdentity]) {
+        const expected = evidenceKey(item, identity);
+        const file = archivePath(expected);
+        if (!(await optionalLstat(file))) continue;
+        const { data, digest } = decode(
+          await readNoFollow(file, 1024 * 1024),
+          z.strictObject({ data: savedChoice, digest: z.string() }),
+          "archived filing choice",
+        );
+        if (
+          data.key !== expected ||
+          data.choice.id !== item.id ||
+          key(item, data.choice) !== expected ||
+          sha256(JSON.stringify(data)) !== digest
+        )
+          throw new Error(
+            "Check the archived filing decision before retrying.",
+          );
+        return data;
+      }
+    }
     const reconsiderationIdentity = sha256(JSON.stringify([4, context, scope]));
     const reconsiderationKey = (item: Item) =>
       sha256(reconsiderationIdentity + JSON.stringify(item));
@@ -144,7 +171,7 @@ export class FilingReader {
       if (!(await optionalLstat(file))) return undefined;
       return decode(
         await readNoFollow(file, 16 * 1024),
-        reconsideredChoice,
+        savedChoice,
         "prior filing reconsideration",
       );
     }
@@ -160,9 +187,9 @@ export class FilingReader {
       try {
         const cached = options?.reconsider
           ? await readReconsidered(item)
-          : data.saved.find(
+          : (data.saved.find(
               (s) => s.choice.id === item.id && s.key === key(item, s.choice),
-            );
+            ) ?? (await archivedChoice(item)));
         if (
           cached?.choice.id === item.id &&
           (!options?.reconsider || cached.key === reconsiderationKey(item))
@@ -262,6 +289,14 @@ export class FilingReader {
                 );
               else data.saved.push(saved);
             }
+          }
+          for (const saved of data.saved.slice(0, -512)) {
+            const digest = sha256(JSON.stringify(saved));
+            await writeFileAtomically(
+              archivePath(saved.key),
+              JSON.stringify({ data: saved, digest }),
+              0o600,
+            );
           }
           data.saved = data.saved.slice(-512);
           row.status = "complete";

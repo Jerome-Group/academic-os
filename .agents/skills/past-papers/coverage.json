@@ -20,7 +20,7 @@
     "src/cohort/plan-cohort-audit.ts": "005b34d61894b7d4f954110c9d243574af9292aea9cf3aedc66da11e2490af53",
     "src/commands/papers-command.ts": "d0f0a1e1df059468314449b4724752617f12327c7634241bf27a55ed1d7f3096",
     "src/commands/seed-command.ts": "8614b19738ff826435e34b065a68eb065689a1cf6be5ccd821ee9979b43d573d",
-    "src/config/generated/schema.ts": "4383cd63b920667785e3e691c4835ed47eeb7341b7d3e368fabc1797aac91351",
+    "src/config/generated/schema.ts": "42dd15fd31ee3a994ba98de6d8bde0ff9e864e61b7bf33b89ece6d2b728e7e70",
     "src/conformance/source-map.ts": "13c3c1fc54581aae550c474d405df0a11be173eeb817b6a8286f7af4ea559b87",
     "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
     "src/contract/academic-name.ts": "903c206eb0e905c9040525aa9698c2d780ca99a80705a1c28419250ef561faef",

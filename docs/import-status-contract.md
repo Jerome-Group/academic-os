@@ -47,13 +47,13 @@ A call is one model invocation for up to six items with shared course context.
 Long excerpts split into smaller batches. Tool inspections within the same
 invocation count separately under `inspections`. Filing processes every
 pending batch without a per-run or weekly quota.
-Remove the retired `ntulearn.filingBudget` setting from older configurations.
+Older configurations may retain `ntulearn.filingBudget`. The reader ignores it.
 Omit `codexPath` for deterministic and reviewed work only.
 
 Filing records attempts before calling the reader. Preserve the private
 `filing/filing-reader.json` ledger across restarts. Failed calls can retry
 immediately on the next invocation. Weeks start Monday at midnight in
-Singapore for usage reporting. The last 512 replies can be reused when the edition and its context match.
+Singapore for usage reporting. The ledger keeps the latest 512 replies. Older replies remain available by evidence digest in the private filing directory. Reuse requires the same edition and context.
 Filing rechecks destinations, links and copies even on a cache hit.
 
 Read the printed heading when a course, week, tutorial number or stream

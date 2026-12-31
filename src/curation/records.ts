@@ -120,17 +120,22 @@ export function isUnmappedAssessment({
   );
 }
 
+const resolutionFields = {
+  edition: hex,
+  archive: z
+    .strictObject({ siteId: hex, sourceIdentity: hex, receipt: hex })
+    .optional(),
+  evidence: text,
+  decision: z.enum(["source-only", "notice", "curated"]),
+  placement: placement.optional(),
+};
 export const resolution = z
-  .strictObject({
-    edition: hex,
-    archive: z
-      .strictObject({ siteId: hex, sourceIdentity: hex, receipt: hex })
-      .optional(),
-    evidence: text,
-    decision: z.enum(["source-only", "notice", "curated"]),
-    placement: placement.optional(),
-  })
-  .refine((r) => (r.decision === "curated") === !!r.placement);
+  .strictObject({ ...resolutionFields, replaces: text.optional() })
+  .refine((r) => (r.decision === "curated") === !!r.placement)
+  .refine(
+    (r) =>
+      !r.replaces || (!!r.placement && r.replaces !== r.placement.destination),
+  );
 export type Resolution = z.infer<typeof resolution>;
 export function localSite(target: string) {
   return digest(JSON.stringify(["academic-os", "module", target]));
@@ -157,7 +162,7 @@ export const record = z
     timestamp: z.iso.datetime(),
     local: localOrigin.optional(),
     pageSha256: hex.optional(),
-    ...resolution.shape,
+    ...resolutionFields,
   })
   .refine((r) =>
     r.local
@@ -196,14 +201,57 @@ const renamePlacement = z.strictObject({
   sha256: hex,
   block: z.strictObject({ from: text, to: text }).optional(),
 });
-export const curationEvent = record.or(
+const refilePlacement = z.strictObject({
+  from: text,
+  sha256: hex,
+  placement,
+  evidence: text,
+});
+export const curationEvent = z.union([
+  record,
   z.strictObject({
     schema_version: z.literal(4),
     edition: hex,
     timestamp: z.iso.datetime(),
     rename: renamePlacement,
   }),
-);
+  z.strictObject({
+    schema_version: z.literal(4),
+    edition: hex,
+    timestamp: z.iso.datetime(),
+    refile: refilePlacement,
+  }),
+]);
+
+export function refiledPlacement(
+  prior: RecordRow | undefined,
+  refile: z.infer<typeof refilePlacement>,
+): RecordRow {
+  const { from, sha256, placement: target, evidence } = refile;
+  const to = target.destination;
+  const code = basename(from).split("_")[0];
+  const protectedRoles = ["hints", "solutions"];
+  components(from);
+  components(to);
+  if (
+    prior?.kind !== "attachment" ||
+    prior.local ||
+    /\.(?:png|jpe?g)$/iu.test(from) ||
+    prior.placement?.destination !== from ||
+    prior.sha256 !== sha256 ||
+    (protectedRoles.includes(prior.placement.role) &&
+      !protectedRoles.includes(target.role)) ||
+    from.normalize("NFKC").toLowerCase() ===
+      to.normalize("NFKC").toLowerCase() ||
+    extname(from) !== extname(to) ||
+    !code ||
+    !isCuratedFileName(basename(to), code, "new")
+  )
+    throw new Error(
+      "Curation refile requires unchanged managed attachment bytes, a distinct Module path, and a preserved protected role. Issued figures retain their saved page links.",
+    );
+  return { ...prior, placement: target, evidence };
+}
 
 export function renamedPlacement(
   prior: RecordRow | undefined,

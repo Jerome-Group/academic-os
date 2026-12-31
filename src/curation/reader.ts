@@ -32,6 +32,7 @@ const attempt = z.strictObject({
   editions: z.array(z.string()),
   status: z.enum(["reserved", "failed", "complete", "overrun"]),
   elapsedMs: count.nullable(),
+  inspections: count.optional(),
   usage: usage.nullable(),
   charged: count,
   retry: z.boolean(),
@@ -44,6 +45,10 @@ export const ledger = z.strictObject({
   saved: z.array(z.strictObject({ key: z.string(), choice: answer })),
 });
 type Ledger = z.infer<typeof ledger>;
+const reconsideredChoice = z.strictObject({
+  key: z.string(),
+  choice: answer,
+});
 export const filingHistory = ledger.omit({ saved: true }).extend({
   attempts: z.array(attempt.omit({ packet: true, editions: true })).max(1000),
 });
@@ -114,6 +119,7 @@ export class FilingReader {
     context: string,
     accept: (a: Answer, item: Item) => Promise<void>,
     defer: (id: string, error: unknown) => void,
+    options?: { reconsider: boolean },
   ) {
     if (!packet.items.length) return;
     const path = join(this.directory, "filing-reader.json");
@@ -129,8 +135,28 @@ export class FilingReader {
         weeks?.length ||
         related?.length,
     );
-    const identity = sha256(JSON.stringify([2, context, scope]));
-    const key = (item: Item) => sha256(identity + JSON.stringify(item));
+    const studyIdentity = sha256(JSON.stringify([2, context, scope]));
+    const resourceIdentity = sha256(JSON.stringify([3, context, scope]));
+    const key = (item: Item, choice: Answer) =>
+      sha256(
+        (["resource", "source-only", "notice", "hold"].includes(choice.kind)
+          ? resourceIdentity
+          : studyIdentity) + JSON.stringify(item),
+      );
+    const reconsiderationIdentity = sha256(JSON.stringify([4, context, scope]));
+    const reconsiderationKey = (item: Item) =>
+      sha256(reconsiderationIdentity + JSON.stringify(item));
+    const reconsideredPath = (item: Item) =>
+      join(this.directory, `filing-reconsidered-${sha256(item.id)}.json`);
+    async function readReconsidered(item: Item) {
+      const file = reconsideredPath(item);
+      if (!(await optionalLstat(file))) return undefined;
+      return decode(
+        await readNoFollow(file, 16 * 1024),
+        reconsideredChoice,
+        "prior filing reconsideration",
+      );
+    }
     let data: Ledger;
     try {
       data = await load(path, week);
@@ -140,12 +166,21 @@ export class FilingReader {
     }
     const pending: Item[] = [];
     for (const item of items) {
-      const digest = key(item);
-      const cached = data.saved.find(
-        (s) => s.key === digest && s.choice.id === item.id,
-      );
-      if (cached) await accept(cached.choice, item);
-      else pending.push(item);
+      try {
+        const cached = options?.reconsider
+          ? await readReconsidered(item)
+          : data.saved.find(
+              (s) => s.choice.id === item.id && s.key === key(item, s.choice),
+            );
+        if (
+          cached?.choice.id === item.id &&
+          (!options?.reconsider || cached.key === reconsiderationKey(item))
+        )
+          await accept(cached.choice, item);
+        else pending.push(item);
+      } catch (error) {
+        defer(item.id, error);
+      }
     }
     for (let start = 0; start < pending.length; ) {
       const batch = pending.slice(start, start + 6);
@@ -218,7 +253,9 @@ export class FilingReader {
             [request],
             model,
             effort,
+            batch,
           );
+          row.inspections = result.inspections;
           const observed = usage.safeParse(result.usage);
           if (observed.success) {
             row.usage = observed.data;
@@ -236,7 +273,21 @@ export class FilingReader {
           }
           for (const choice of result.items) {
             const item = batch.find((i) => i.id === choice.id);
-            if (item) data.saved.push({ key: key(item), choice });
+            if (item) {
+              const saved = {
+                key: options?.reconsider
+                  ? reconsiderationKey(item)
+                  : key(item, choice),
+                choice,
+              };
+              if (options?.reconsider)
+                await writeFileAtomically(
+                  reconsideredPath(item),
+                  JSON.stringify(saved),
+                  0o600,
+                );
+              else data.saved.push(saved);
+            }
           }
           data.saved = data.saved.slice(-512);
           row.status = "complete";
@@ -246,7 +297,11 @@ export class FilingReader {
           await save(path, data);
         }
         for (const item of batch) {
-          const saved = data.saved.find((s) => s.key === key(item));
+          const saved = options?.reconsider
+            ? await readReconsidered(item)
+            : data.saved.find(
+                (s) => s.choice.id === item.id && s.key === key(item, s.choice),
+              );
           if (saved) await accept(saved.choice, item);
         }
       } catch (error) {

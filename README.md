@@ -291,8 +291,12 @@ An unchanged status sends no further alert.
 The filing reader uses prior placements in the same Module to classify new
 attachments. Course-wide references such as timetables and instructor
 directories belong in Resources when no more specific home fits.
-The reader can select a declared Resources folder. Otherwise filing uses
-`90 Resources/00 Unclassified` and links the copy from the Source Map.
+The reader can select or propose a Resources category. Reserve
+`90 Resources/00 Unclassified` for material without a defensible category.
+The reader can compare earlier placements and preview short excerpts or ZIP
+member names. It only proposes a decision. The publisher verifies names,
+copies and Source Map links. [Reviewed corrections](docs/import-status-contract.md)
+can revise an earlier name or placement while preserving the former copy.
 
 To retry just the filing step, use the saved library.
 

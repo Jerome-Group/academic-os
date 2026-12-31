@@ -813,6 +813,145 @@ it("files useful administrative attachments with approved precedent and keeps do
   ]);
 });
 
+it("adds one evidence-backed Resources category and resumes its interrupted Definition exchange", async (t) => {
+  const f = await fixture(t);
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  data.structure.resource_categories = [
+    { name: "10 Lab References", evidence: ["course-site"] },
+  ];
+  const before = JSON.stringify(data);
+  await writeFile(definition, before);
+  for (const folder of ["00 Unclassified", "10 Lab References"])
+    await mkdir(join(f.moduleRoot, "90 Resources", folder), {
+      recursive: true,
+    });
+  const materials = [
+    {
+      id: "schedule",
+      path: "Course Schedule.txt",
+      body: "Teaching dates, class locations and consultation hours.",
+      stem: "Course_Schedule",
+    },
+    {
+      id: "instructor",
+      path: "Instructor Contact Guide.txt",
+      body: "Instructor roles and consultation contact information.",
+      stem: "Instructor_Contact_Guide",
+    },
+  ];
+  await f.publish([{ ...f.site, items: materials }]);
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "reader");
+  f.config.ntulearn.codexPath = reader;
+  await f.save();
+  const response = materials.map(({ id, body, stem }) => ({
+    id: key(body, id),
+    kind: "resource",
+    role: "resource",
+    stem,
+    newResourceCategory: "Course Logistics",
+    resourceHome: "",
+    units: ["Course materials"],
+    block: "",
+    evidence: "Issued logistical information used throughout the offering.",
+    missing: "",
+  }));
+  await writeFile(
+    reader,
+    [
+      "#!/bin/sh",
+      "/bin/cat >/dev/null",
+      "/bin/cat <<'RESULT'",
+      JSON.stringify({
+        type: "item.completed",
+        item: {
+          type: "agent_message",
+          text: JSON.stringify({ items: response }),
+        },
+      }),
+      JSON.stringify({ type: "turn.completed" }),
+      "RESULT",
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+  const category = "20 Course Logistics";
+  const home = `90 Resources/${category}`;
+  const destinations = materials.map(
+    ({ stem }) => `${home}/MH2100_${stem}.txt`,
+  );
+  const preview = await f.file(0, "--preview");
+  assert.deepEqual(preview.modules[0].placed, destinations);
+  assert.equal(await read(definition), before);
+  assert.equal(await read(f.register), "");
+  await assert.rejects(lstat(join(f.moduleRoot, home)), { code: "ENOENT" });
+
+  const capture = join(
+    f.moduleRoot,
+    "00 Module Admin",
+    `.swap-${sha256("10 Module Definition.json")}`,
+  );
+  await writeFile(capture, "intervening exchange");
+  const interrupted = await f.file(2);
+  assert.match(interrupted.gaps.join(" "), /exchange/u);
+  assert.equal(await read(definition), before);
+  assert.equal(await read(f.map), empty);
+  assert.equal(await read(f.register), "");
+  for (const [i, destination] of destinations.entries())
+    assert.equal(
+      await read(join(f.moduleRoot, destination)),
+      materials[i]?.body,
+    );
+  await writeFile(definition, `${before}\n`);
+  const disputed = await f.file(2);
+  assert.match(disputed.gaps.join(" "), /Filing target changed/u);
+  assert.equal(await read(definition), `${before}\n`);
+  assert.equal(await read(capture), "intervening exchange");
+  await writeFile(definition, before);
+  await rm(capture);
+
+  const resumed = await f.file();
+  assert.deepEqual(resumed.readerAttempts, []);
+  const saved = JSON.parse(await read(definition));
+  const evidence = `ntulearn-resource-${response[0]?.id}`;
+  assert.deepEqual(saved, {
+    ...data,
+    structure: {
+      ...data.structure,
+      resource_categories: [
+        ...data.structure.resource_categories,
+        { name: category, evidence: [evidence] },
+      ],
+    },
+    evidence: {
+      ...data.evidence,
+      [evidence]: {
+        source: `NTULearn attachment edition ${response[0]?.id}`,
+        checked_at: saved.evidence[evidence].checked_at,
+      },
+    },
+  });
+  assert.match(saved.evidence[evidence].checked_at, /^\d{4}-\d{2}-\d{2}$/u);
+  const decisions = moduleDecisions(await read(f.register));
+  assert.deepEqual(
+    [...decisions.values()].map((row) => row.placement?.destination),
+    destinations,
+  );
+  const map = readSourceMap(await read(f.map));
+  assert.equal(map.kind, "valid");
+  assert.deepEqual(
+    map.units.find(({ unit }) => unit === "Course materials")?.source
+      .supplementary_materials,
+    destinations,
+  );
+  assert.deepEqual(
+    await readdir(join(f.moduleRoot, "90 Resources", "00 Unclassified")),
+    [],
+  );
+  assert.equal((await f.file()).modules[0].changed, false);
+});
+
 it("keeps streams separate and reuses only exact reader evidence across preview, restarts and budget exhaustion", async (t) => {
   const f = await fixture(t);
   const work = {
@@ -1735,4 +1874,211 @@ const open=fs.open;fs.open=async (path,flags,...args)=>{
   await assert.rejects(read(f.copy), { code: "ENOENT" });
   assert.equal((await f.file()).modules[0].changed, true);
   assert.equal(await read(f.copy), issued.body);
+});
+
+it("refiles a reviewed retained attachment with a recoverable copy and append-only decision", async (t) => {
+  const f = await fixture(t);
+  await f.file();
+  const before = await read(f.register);
+  const priorMap = await read(f.map);
+  const edition = key(issued.body);
+  const row = moduleDecisions(before).get(edition);
+  assert.ok(row?.placement);
+  const destination = row.placement.destination;
+  const corrected = destination.replace("_Hints.txt", "_Hints_2026.txt");
+  const newCopy = join(f.moduleRoot, corrected);
+  const decisionFile = join(f.root, "rename-review.json");
+  const save = async (replacement: string, role = "hints") =>
+    writeFile(
+      decisionFile,
+      JSON.stringify([
+        {
+          edition,
+          decision: "curated",
+          replaces: destination,
+          evidence: "The issued hints are dated 2026.",
+          placement: { ...row.placement, destination: replacement, role },
+        },
+      ]),
+    );
+  const file = (code: number, ...flags: string[]) =>
+    f.file(code, "--decisions", decisionFile, ...flags);
+  await f.publish([{ ...f.site, items: [item] }]);
+  await rm(join(f.dir, issued.path));
+  await save(corrected, "questions");
+  assert.match((await file(2)).gaps.join(" "), /protected role/u);
+  await save(corrected);
+  await writeFile(f.copy, "My annotated copy");
+  assert.match((await file(2)).gaps.join(" "), /Preserve the local edit/u);
+  assert.equal(await read(f.copy), "My annotated copy");
+  await writeFile(f.copy, issued.body);
+  await writeFile(newCopy, "Occupied destination");
+  assert.match((await file(2)).gaps.join(" "), /different bytes/u);
+  assert.equal(await read(newCopy), "Occupied destination");
+  assert.equal(await read(f.map), priorMap);
+  assert.equal(await read(f.register), before);
+  await rm(newCopy);
+  const preview = await file(0, "--preview");
+  assert.deepEqual(preview.reviewed, [{ edition, status: "planned" }]);
+  assert.deepEqual(preview.modules[0].refiled, [
+    { edition, from: destination, to: corrected },
+  ]);
+  await assert.rejects(lstat(newCopy), { code: "ENOENT" });
+
+  const capture = join(
+    f.moduleRoot,
+    "00 Module Admin",
+    `.swap-${sha256("20 Curation Register.jsonl")}`,
+  );
+  await writeFile(capture, "intervening exchange");
+  assert.deepEqual((await file(2)).reviewed, [
+    { edition, status: "interrupted" },
+  ]);
+  assert.equal(await read(f.copy), issued.body);
+  assert.equal(await read(newCopy), issued.body);
+  assert.equal(await read(f.register), before);
+  assert.match(await read(f.map), /Hints_2026/u);
+  await rm(capture);
+  const resumed = await file(0);
+  assert.deepEqual(resumed.reviewed, [{ edition, status: "matched" }]);
+  assert.deepEqual(resumed.modules[0].refiled, [
+    { edition, from: destination, to: corrected },
+  ]);
+  const after = await read(f.register);
+  assert.ok(after.startsWith(before));
+  assert.equal(
+    after.trim().split("\n").length,
+    before.trim().split("\n").length + 1,
+  );
+  assert.equal(
+    moduleDecisions(after).get(edition)?.placement?.destination,
+    corrected,
+  );
+  assert.equal(moduleDecisions(after).get(edition)?.attempt, row.attempt);
+  assert.doesNotMatch(await read(f.map), /_Hints\.txt/u);
+  assert.doesNotMatch(
+    await read(join(f.moduleRoot, "NTULearn.html")),
+    /_Hints\.txt/u,
+  );
+  assert.equal((await file(0)).modules[0].changed, false);
+  assert.equal(await read(f.register), after);
+  assert.equal(await read(f.copy), issued.body);
+  const stale = corrected.replace("2026.txt", "2027.txt");
+  await save(stale);
+  assert.deepEqual((await file(2)).reviewed, [{ edition, status: "disputed" }]);
+  assert.equal(await read(f.register), after);
+  await assert.rejects(lstat(join(f.moduleRoot, stale)), { code: "ENOENT" });
+});
+
+it("reconsiders earlier Unclassified only with evidence and reuses an unchanged model decision", async (t) => {
+  const f = await fixture(t);
+  const materials = [
+    {
+      id: "instructions",
+      path: "Computing Instructions.txt",
+      body: "Issued MATLAB lab installation and environment settings.",
+    },
+    {
+      id: "misc",
+      path: "Handout.txt",
+      body: "General notes of uncertain purpose that fit no known category.",
+    },
+  ];
+  await f.publish([{ ...f.site, items: materials }]);
+  const edition = (row: (typeof materials)[number]) => key(row.body, row.id);
+  const fallback = "90 Resources/00 Unclassified";
+  const home = "90 Resources/10 Computing Guides";
+  await mkdir(join(f.moduleRoot, fallback), { recursive: true });
+  const destination = (id: string) =>
+    `${fallback}/MH2100_${id === "misc" ? "General_Notes" : "Computing_Instructions"}.txt`;
+  const decisionFile = join(f.root, "manual-review.json");
+  await writeFile(
+    decisionFile,
+    JSON.stringify(
+      materials.map((row) => ({
+        edition: edition(row),
+        decision: "curated",
+        evidence: "No category available on first filing.",
+        placement: {
+          destination: destination(row.id),
+          units: ["Course materials"],
+          section: "supplementary_materials",
+          role: "resource",
+          locator: "Whole file",
+          block: "",
+        },
+      })),
+    ),
+  );
+  await f.file(0, "--decisions", decisionFile);
+  const register = await read(f.register);
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "reader-unclassified");
+  f.config.ntulearn.codexPath = reader;
+  await f.save();
+  const response = materials.map((row) => ({
+    id: edition(row),
+    kind: "resource",
+    role: "resource",
+    stem: row.id === "misc" ? "General_Notes" : "Computing_Instructions",
+    units: ["Course materials"],
+    block: "",
+    evidence: "Checked the issued material and current categories.",
+    missing: "",
+    resourceHome: row.id === "misc" ? "" : home,
+  }));
+  await writeFile(
+    reader,
+    [
+      "#!/bin/sh",
+      "/bin/cat >/dev/null",
+      "/bin/cat <<'RESULT'",
+      JSON.stringify({
+        type: "item.completed",
+        item: {
+          type: "agent_message",
+          text: JSON.stringify({ items: response }),
+        },
+      }),
+      JSON.stringify({ type: "turn.completed" }),
+      "RESULT",
+      "",
+    ].join("\n"),
+    { mode: 0o700 },
+  );
+  assert.equal((await f.file(0, "--preview")).readerAttempts.length, 1);
+  assert.equal(await read(f.register), register);
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  data.structure.resource_categories = [
+    { name: "10 Computing Guides", evidence: ["course-site"] },
+  ];
+  await mkdir(join(f.moduleRoot, home));
+  await writeFile(definition, JSON.stringify(data));
+  const preview = await f.file(0, "--preview");
+  assert.equal(preview.readerAttempts.length, 1);
+  assert.equal(preview.modules[0].refiled.length, 1);
+  assert.equal(await read(f.register), register);
+  assert.deepEqual((await f.file()).readerAttempts, []);
+  const after = await read(f.register);
+  const categorized = `${home}/MH2100_Computing_Instructions.txt`;
+  assert.equal(await read(join(f.moduleRoot, categorized)), materials[0]?.body);
+  assert.equal(
+    await read(join(f.moduleRoot, destination("instructions"))),
+    materials[0]?.body,
+  );
+  assert.equal(
+    await read(join(f.moduleRoot, destination("misc"))),
+    materials[1]?.body,
+  );
+  assert.ok(after.startsWith(register));
+  assert.match(await read(f.map), /10 Computing Guides/u);
+  assert.doesNotMatch(
+    await read(f.map),
+    /00 Unclassified\/MH2100_Computing_Instructions/u,
+  );
+  const replay = await f.file();
+  assert.deepEqual(replay.readerAttempts, []);
+  assert.equal(replay.modules[0].changed, false);
+  assert.equal(await read(f.register), after);
 });

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBlobs": {
     "src/contract/academic-name.ts": "ff113e5e2645c6ec1ea9cedd66f8cba2e433ff92",
-    "src/contract/stock-teaching.ts": "f555f22be85ea5440c4721dd959a7972a1a8fb9b",
+    "src/contract/stock-teaching.ts": "c38ef57a100419c543ab90dcf17eb148f59652b1",
     "scripts/build-learn-skill-runtime.mjs": "9a8f47dcf04b9e0370e8c071358d2ef4c0fa6e96",
     "seed-templates/70 Learning/templates/preferences.template.md": "745dd37306035c4873bfeca25dcc402b319c7f3f",
     "seed-templates/AGENTS.template.md": "e07c380a909016b614b8b7a7d6aa7474e1dedc7f",

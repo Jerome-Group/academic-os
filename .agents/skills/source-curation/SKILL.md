@@ -96,6 +96,10 @@ editions, existing decision upgrades, reviewed-decision outcomes, unscoped
 assessments, preview and Research.
 The administrative attachment replay checks the reader packet, a declared
 Resources category, the default folder and refusal of unsafe choices.
+Run the archive and filing CLI cases for tool isolation, resumable Definition
+updates, reviewed refiling and reconsideration. These tests cover concrete
+steps outside the single-edition model. ConfirmTarget abstracts the binding
+check and any validated category publication.
 The reader branch models one packet, one attempt per week and an exact
 evidence match. Run `lose-charge.cfg` as a fifth configuration. Losing a
 reservation on retry permits a second call and violates `ReaderWithinAllowance`.

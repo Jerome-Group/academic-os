@@ -26,6 +26,40 @@ export async function excerpt(
 ) {
   const examCover = layout === "exam-cover";
   const ext = extname(path).toLowerCase();
+  if (ext === ".zip") {
+    const listing = await tool("/usr/bin/unzip", ["-Z1", path]);
+    const members = listing
+      .split(/\r?\n/u)
+      .filter(
+        (name) =>
+          name &&
+          !name.endsWith("/") &&
+          !name.startsWith("__MACOSX/") &&
+          basename(name) !== ".DS_Store",
+      );
+    if (
+      members.some((name) =>
+        /\b(?:students? list|attendance|class list|seating plan|roster|grades?|marks list|results? list|individual feedback|student id|matriculation number)\b/iu.test(
+          name.replace(/[_-]/gu, " "),
+        ),
+      )
+    )
+      throw new Error(
+        "Possible personal records in archive. Check the member list privately.",
+      );
+    if (
+      members.some((name) =>
+        /(?:solution|answer|worked|hint|(?:^|[^a-z])sol(?:[^a-z]|$))/iu.test(
+          name,
+        ),
+      )
+    )
+      throw new Error(
+        "Check the archive's worked material before filing it with learner-facing files.",
+      );
+    if (!members.length) return "";
+    return `ZIP directory (${members.length} files, names only): ${members.join(", ")}`;
+  }
   if ([".docx", ".pptx", ".xlsx"].includes(ext)) {
     const pattern = {
       ".pptx": "ppt/slides/slide*.xml",

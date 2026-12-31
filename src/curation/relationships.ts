@@ -11,6 +11,40 @@ export function studyMap(text: string): StudyMap {
   return checked.document;
 }
 
+export function unrelate(map: StudyMap, p: Placement) {
+  const { destination: file, units, section, role, block, locator } = p;
+  const managed = (s: {
+    file: string;
+    role: string;
+    locator: string;
+    missing?: string[];
+  }) =>
+    s.file === file && s.role === role && s.locator === locator && !s.missing;
+  if (section !== "tutorials") {
+    for (const { unit, source } of map.units) {
+      const files = source[section];
+      if (units.includes(unit) && files?.includes(file))
+        source[section] = files.filter((entry) => entry !== file);
+    }
+    return;
+  }
+  const shared = map.exercise_sets?.find((s) => s.block === block);
+  if (shared?.units.every((u) => units.includes(u))) {
+    const remaining = shared.sources.filter((s) => !managed(s));
+    if (remaining.length) shared.sources = remaining;
+    else if (map.exercise_sets)
+      map.exercise_sets = map.exercise_sets.filter((s) => s !== shared);
+  }
+  for (const { unit, source } of map.units) {
+    if (!units.includes(unit)) continue;
+    source.tutorials = source.tutorials.filter((entry) => {
+      if (typeof entry === "string" || entry.block !== block) return true;
+      entry.sources = entry.sources.filter((s) => !managed(s));
+      return entry.sources.length > 0;
+    });
+  }
+}
+
 export function relate(map: StudyMap, p: Placement) {
   const { destination: file, role, locator, units, section, block } = p;
   if (units.length === 0 && isUnmappedAssessment(p)) return false;

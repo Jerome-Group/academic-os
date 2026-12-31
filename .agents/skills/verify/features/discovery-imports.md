@@ -82,6 +82,10 @@ to continue. Check the paired login outage, locked site, catch-up, re-lock
 and zero-transfer lesson against the saved pages and register.
 
 For [filing](../../source-curation/SKILL.md), interrupt and retry through the CLI.
+Check that archived scripts stay unexecuted and inspection accepts only batch
+IDs. Resume a category addition after interruption. Refile a verified attachment
+and compare both copies, current links and append-only history. Reject stale paths.
+
 Run the printed-topic, separate-stream and reader allowance cases. Compare
 the actual copy, protected role, map, register and local HTML link. Require a
 held contradiction, one reader attempt across preview and apply, no new

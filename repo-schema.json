@@ -1222,7 +1222,14 @@
           "resumes the recorded map and register exchange while refusing conflicting edits",
           "publishes only after a full filing and rejects a stale return without blocking new registration"
         ],
+        "test/curation/archive.test.ts": [
+          "reads teaching ZIP member names without extracting scripts or exposing private lists",
+          "limits filing tools to short previews and comparisons for the current batch"
+        ],
         "test/cli/imports-file-cli.test.ts": [
+          "adds one evidence-backed Resources category and resumes its interrupted Definition exchange",
+          "refiles a reviewed retained attachment with a recoverable copy and append-only decision",
+          "reconsiders earlier Unclassified only with evidence and reuses an unchanged model decision",
           "leaves staged and interrupted work untouched until manual filing, then recovers missing links and copies",
           "opens a static module index without contacting the provider and preserves local edits",
           "delivers the same bytes and links through an isolated connected morning and a deliberate manual pull",

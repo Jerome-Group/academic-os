@@ -17,7 +17,7 @@ Keep `AGENTS.md` at the root of `MODULE_CODE/`. Preserve unrelated JSON fields a
 | `30 Assessments/` | Flat categories below. |
 | `40 Projects and Labs/` | Enabled workspaces below. |
 | `70 Learning/` | `10 Lectures/`, `20 Tutorials/`, `30 Revision/`, `40 Past Papers/` each keep `records/` beside activity folders. Also keep `templates/`, `GLOSSARY.md`, `RESOURCES.md`, `REVISIT.md`. See Activity targets in the Teaching Procedure. |
-| `90 Resources/` | References. Default to `00 Unclassified/`. |
+| `90 Resources/` | References. Use `00 Unclassified/` only when the evidence supports no specific category. |
 | `.scratch/` | Existing disposable workspaces and runtime dependencies. |
 | `.support/` | Optional recoverable support and handoffs. |
 | `Media Gallery/` | UTF-8 transcripts in `Week N/`, 1 through 13. Videos stay in the Mac’s private collection. |
@@ -39,8 +39,9 @@ classifying material.
 - **Resource categories** — `90 Resources/` takes the additional categories the Definition names,
   each by its exact name.
 
-A category the Definition has not enabled does not exist in this module. Enabling one is an Owner
-decision, recorded in the Definition with its evidence.
+Filing can add a Resources category when an issued attachment establishes a
+useful recurring purpose. Record it in the Definition with the source edition.
+Other category changes require the Owner’s decision and supporting evidence.
 
 ## Files from any chat
 
@@ -86,8 +87,8 @@ Use the first matching rule.
 3. Use the matching home above. Separate issued sheets from attempts and personal
    notes from lectures. Keep finals review questions and hints under
    `30 Assessments/40 Finals/` with their review identity.
-4. Follow an unambiguous register precedent and cite it in the new entry.
-5. Park anything else for the Owner.
+4. Follow comparable filings unless stronger evidence changes how the group belongs together.
+5. Use a specific Resources category for course references. Hold genuine conflicts.
 
 ## Moving and renaming
 
@@ -97,13 +98,13 @@ Use the first matching rule.
 - Cite recurring decisions in the Profile’s Scope and individual placements in
   the Curation Register.
 - Preserve edited, annotated and graded copies. Park conflicting updates.
-- Show the Owner the proposed correction and affected register line before
-  moving or renaming a misplaced or misnamed curated file.
+- Use the Curation Procedure to correct issued attachment names and placement.
+  Check the old path and digest. Update links and preserve prior evidence.
 
 ## What always parks
 
 Leave the item unchanged. Tell the Owner what is ambiguous in chat or in the run report.
 
-- Missing routes, missing or conflicting precedents, unknown root directories.
+- Missing routes, unresolved conflicts or unknown root directories.
 - Disabled categories and names without enough evidence, including missing numbering or code.
 - Diverging copies and any proposed change to a private original.

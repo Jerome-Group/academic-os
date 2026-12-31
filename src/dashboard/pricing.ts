@@ -4,6 +4,9 @@ const rates = {
   "gpt-6.3-astra": { input: 8, cached: 0.4, write: 10, output: 40 },
   "gpt-6.2-sol": { input: 2, cached: 0.1, write: 2.5, output: 10 },
 };
+export function modelLabel(model: string | undefined) {
+  return model && Object.hasOwn(rates, model) ? model : "Other / unknown";
+}
 export type Tokens = {
   input_tokens: number;
   output_tokens: number;

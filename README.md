@@ -257,9 +257,10 @@ when the exact original state still holds. See [Calendar promotion](docs/operato
 Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
 machine that holds the receipts. Expand a site to compare daily materials,
 morning filing and weekly videos. The dashboard reads local reports on
-refresh. Schedule lists the last result and next Singapore slot. Usage
-and Stats show recorded calls, token counts, API estimates, failures and
-on-demand host readings. It can run with NTULearn offline.
+refresh. Schedule lists the last result and next Singapore slot. In Usage,
+select a model to isolate its trend. Compare tokens, estimated API cost
+or calls by model, reader and day over 24 hours or 7, 30 and 90 days.
+Stats shows reader averages, failures and on-demand host readings. It can run with NTULearn offline.
 [Run now](docs/operator-guide.md#manual-delivery) can pull and file one
 active Module, a Research project or every approved site. It requires a
 local opt-in. On other devices, use the

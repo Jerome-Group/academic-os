@@ -2,7 +2,7 @@ import type { Observation, State } from "./observation.js";
 import type { Resources } from "./resources.js";
 import type { RunView } from "./runs.js";
 import type { Dashboard } from "./snapshot.js";
-import type { Usage } from "./usage.js";
+import { initial, usageHref, usagePanel } from "./usage-panel.js";
 
 const labels: Record<State, string> = {
   complete: "Checked",
@@ -134,13 +134,6 @@ function services(d: Dashboard) {
     .join("");
   return `<section class="panel services" aria-labelledby="services"><div class="heading"><h2 id="services">Services</h2></div>${names}</section>`;
 }
-function measuredWeek(row: Usage) {
-  const label = `<b>${row.label}</b>`;
-  if (row.status !== "observed")
-    return `<div>${label}<small>${row.status === "absent" ? "No usage recorded" : "Unverified ledger"}</small></div>`;
-  const s = row.summary;
-  return `<details><summary>${label}<span>${s.calls} calls</span>${icon("arrow")}</summary><div class="details"><p>${number(s.input + s.output)} measured${s.reservedTokens ? ` · ${number(s.reservedTokens)} reserved` : ""}</p><p>${number(s.input)} input · ${number(s.output)} output · ${s.unknown} unmeasured · ${s.retries} retries · ${s.failures} failures</p>${row.notes === null ? "" : `<small>Includes ${row.notes} note calls</small>`}</div></details>`;
-}
 type Total = Dashboard["periods"]["all"]["total"];
 type Route = "/" | "/schedule" | "/usage" | "/stats" | "/run";
 function schedulePanel(d: Dashboard) {
@@ -253,10 +246,6 @@ function periods(d: Dashboard, stats: boolean) {
     })
     .join("")}</section>`;
 }
-function costs(d: Dashboard) {
-  return `${periods(d, false)}<section class="panel extra"><div class="heading"><h2>Weekly usage</h2><small>Monday · 00:00 SGT</small></div><div class="spend">${d.spend.map(measuredWeek).join("")}</div></section>
-  <small class="rate">Standard API equivalent · USD · ${d.priceDate} · 30 min cache writes · Excludes subscription charges</small>`;
-}
 function statistics(d: Dashboard, host: Resources | undefined) {
   const percent = (n: number | null) => (n === null ? "—" : `${n}%`);
   const gb = (n: number | null) =>
@@ -325,6 +314,7 @@ export function page(
   route: Route = "/",
   host?: Resources,
   run?: RunView,
+  filters = initial,
 ) {
   const tabs = [
     ["/", "Overview"],
@@ -339,12 +329,15 @@ export function page(
       : route === "/schedule"
         ? schedulePanel(d)
         : route === "/usage"
-          ? costs(d)
+          ? usagePanel(d, filters) +
+            '<details class="panel extra"><summary>Calendar periods and all-time totals</summary>' +
+            periods(d, false) +
+            "</details>"
           : route === "/stats"
             ? statistics(d, host)
             : `${alerts(d)}<div class="layout"><div>${courses(d)}<a class="shortcut" href="/usage"><b>Weekly usage</b><span>${d.periods.week.total.measured ? `${number(d.periods.week.total.input + d.periods.week.total.output)} tokens` : "No usage recorded"} →</span></a></div>${services(d)}</div>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">${run?.last?.active ? '<meta http-equiv="refresh" content="4">' : ""}<meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
- <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route}">${icon("refresh")}Refresh</a></div></header>
+ <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route === "/usage" ? usageHref(filters) : route}">${icon("refresh")}Refresh</a></div></header>
  <main class="wrap"><nav>${tabs.map(([url, title]) => `<a href="${url}"${route === url ? ' aria-current="page"' : ""}>${title}</a>`).join("")}</nav>${body}
  <footer>Academic OS + NTULearn · Singapore time</footer></main></body></html>`;
 }

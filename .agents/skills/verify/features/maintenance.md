@@ -37,7 +37,10 @@ For private HTTPS, open the pinned MagicDNS name and port on another
 tailnet device. Require a trusted certificate and compare to loopback.
 Verify the listener stays local, Funnel is off for this address and
 unrelated routes are unchanged. Test a revoked pin and recovery.
-Open Schedule, Usage and Stats. Verify Singapore boundaries, a price tier,
+Open Schedule, Usage and Stats. Compare Usage to the hourly and daily
+groups in status JSON. Select a model and reader, then switch metric and
+group by day. Refresh and clear the model. Check the 24-hour boundary,
+partial cache splits, empty results and redaction of unknown labels. Verify Singapore boundaries, a price tier,
 one interrupted week rollover and a damaged history alongside a healthy
 current ledger. Confirm that a missing reading shows no invented value.
 

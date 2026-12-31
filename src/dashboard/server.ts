@@ -10,6 +10,7 @@ import { resources } from "./resources.js";
 import { manualRuns } from "./runs.js";
 import { configuration, snapshot } from "./snapshot.js";
 import { theme } from "./theme.js";
+import { usageOptions } from "./usage-panel.js";
 
 export const dashboardPort = 4767;
 const serveHost =
@@ -123,7 +124,11 @@ export async function serve(
       }
       if (req.method !== "GET") return reply(405, "text/plain", "Read only.");
       if (req.url === "/dashboard.css") return reply(200, "text/css", theme);
+      const filters = req.url?.startsWith("/usage?")
+        ? usageOptions(req.url.slice(7))
+        : null;
       if (
+        !filters &&
         req.url !== "/" &&
         req.url !== "/status.json" &&
         req.url !== "/schedule" &&
@@ -133,10 +138,16 @@ export async function serve(
       )
         return reply(404, "text/plain", "Not found.");
       try {
-        reading ??= snapshot(path).finally(() => {
+        reading ??= snapshot(path, now()).finally(() => {
           reading = undefined;
         });
         const current = await reading;
+        if (filters)
+          return reply(
+            200,
+            "text/html",
+            page(current, "/usage", undefined, undefined, filters),
+          );
         if (req.url === "/status.json")
           return reply(200, "application/json", JSON.stringify(current));
         if (req.url === "/run")
@@ -155,7 +166,18 @@ export async function serve(
             page(current, req.url, await sampling),
           );
         }
-        reply(200, "text/html", page(current, req.url));
+        reply(
+          200,
+          "text/html",
+          page(
+            current,
+            req.url === "/schedule"
+              ? "/schedule"
+              : req.url === "/usage"
+                ? "/usage"
+                : "/",
+          ),
+        );
       } catch {
         reply(
           503,

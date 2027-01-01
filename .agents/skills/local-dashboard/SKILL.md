@@ -30,7 +30,7 @@ compiled tests. Replay forwarded requests against a changing interface
 list. Direct access requires the current tailnet IPv4 or loopback on
 the bound port. For HTTPS, match the owner-only origin, Host and Serve
 headers. Change the port and remove the pin. Both must refuse access
-while loopback still works. Check that planned task dates never appear as assessment dates. The model begins after HTTP admission.
+while loopback still works. Check open and cancelled Task rows against saved registers and verify that refresh preserves edits. Check that planned task dates never appear as assessment dates. The model begins after HTTP admission.
 It covers status reads. For explicit posts and academic copies use the
 [manual delivery suite](../manual-delivery/SKILL.md).
 

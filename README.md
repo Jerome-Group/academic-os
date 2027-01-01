@@ -258,6 +258,8 @@ Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
 machine that holds the receipts. Overview links to the six latest placed files and shows
 recorded videos by lesson date, transcript counts by Module, upcoming jobs,
 30 days of reader calls and the latest sign-in evidence.
+Tasks orders open module work by planned day and keeps unscheduled items separate.
+Archive compares past semesters by workload and mapped materials. The private HTTPS dashboard refreshes idle tabs at different intervals.
 Modules compares mapped lectures, tutorials and past finals, open tasks and recent files.
 Assessments lists dated profile components and flags missing plans.
 Overview and Stats show reader success among resolved calls, measured tokens,

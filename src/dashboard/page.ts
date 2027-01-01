@@ -1,9 +1,10 @@
+import { monday } from "../curation/reader.js";
 import type { recordings } from "./activity.js";
 import type { ReviewRow } from "./corrections.js";
 import type { Observation, State } from "./observation.js";
 import type { Resources } from "./resources.js";
 import type { RunView } from "./runs.js";
-import type { Semester } from "./semester.js";
+import type { Archive, Semester } from "./semester.js";
 import type { Dashboard } from "./snapshot.js";
 import { initial, money, usageHref, usagePanel } from "./usage-panel.js";
 
@@ -421,6 +422,8 @@ function reviewQueue(rows: ReviewRow[]) {
   ${filters}${modules || "<p>No current decisions available.</p>"}</section>`;
 }
 type Route =
+  | "/tasks"
+  | "/semesters"
   | "/modules"
   | "/assessments"
   | "/corrections"
@@ -599,7 +602,7 @@ function runPanel(view: RunView | undefined) {
  ${choices.map((c) => `<div class="run-row"><div><b>${text(c.name)}</b><small>${c.roles.map(text).join(" + ")}</small></div>${button(c.ticket, `Run ${c.name}`)}</div>`).join("")}<details><summary>All approved sites (${count})</summary><div class="run-row"><p>Pull and file every enabled module and project.</p>${button(all, "Run all")}</div></details></section>`;
 }
 export function page(
-  d: Dashboard,
+  d: Dashboard & { auto?: boolean },
   route: Route = "/",
   host?: Resources,
   run?: RunView,
@@ -608,38 +611,49 @@ export function page(
   reviews: ReviewRow[] = [],
   gallery: Gallery = null,
   modules: Semester | null = null,
+  history: Archive | null = null,
 ) {
   const tabs = [
     ["/", "Overview"],
+    ["/tasks", "Tasks"],
     ["/modules", "Modules"],
     ["/assessments", "Assessments"],
     ["/filing", "Filing"],
+    ["/semesters", "Archive"],
     ["/schedule", "Schedule"],
     ["/usage", "Usage"],
     ["/stats", "Stats"],
     ["/run", "Run now"],
   ] as const;
   const body =
-    route === "/modules" || route === "/assessments"
-      ? study(d, modules, reviews, route)
-      : route === "/filing" || route === "/corrections"
-        ? reviewQueue(reviews.filter(visible))
-        : route === "/run"
-          ? accessPanel(d, run) + runPanel(run)
-          : route === "/schedule"
-            ? schedulePanel(d)
-            : route === "/usage"
-              ? usagePanel(d, filters) +
-                '<details class="panel extra"><summary>Calendar periods and all-time totals</summary>' +
-                periods(d, false) +
-                "</details>"
-              : route === "/stats"
-                ? performance(d, true) +
-                  filingReport(d, reviews.filter(visible)) +
-                  statistics(d, host)
-                : `${operations(d, reviews)}${alerts(d)}${study(d, modules, reviews, "/")}${overview(d, reviews, gallery)}${performance(d)}${filingReport(d, reviews.filter(visible))}${accessPanel(d, undefined, access)}<div class="layout"><div>${courses(d)}</div>${services(d)}</div>`;
+    route === "/tasks"
+      ? todos(d, modules, false)
+      : route === "/semesters"
+        ? archivePanel(history)
+        : route === "/modules" || route === "/assessments"
+          ? study(d, modules, reviews, route)
+          : route === "/filing" || route === "/corrections"
+            ? reviewQueue(reviews.filter(visible))
+            : route === "/run"
+              ? accessPanel(d, run) + runPanel(run)
+              : route === "/schedule"
+                ? schedulePanel(d)
+                : route === "/usage"
+                  ? usagePanel(d, filters) +
+                    '<details class="panel extra"><summary>Calendar periods and all-time totals</summary>' +
+                    periods(d, false) +
+                    "</details>"
+                  : route === "/stats"
+                    ? performance(d, true) +
+                      filingReport(d, reviews.filter(visible)) +
+                      statistics(d, host)
+                    : `${operations(d, reviews)}${alerts(d)}${study(d, modules, reviews, "/")}${overview(d, reviews, gallery)}${performance(d)}${filingReport(d, reviews.filter(visible))}${accessPanel(d, undefined, access)}<div class="layout"><div>${courses(d)}</div>${services(d)}</div>`;
+  const seconds = d.auto ? cadence(route, reviews) : 0;
+  const refresh = seconds
+    ? `<button type="button" id="cadence" data-seconds="${seconds}" aria-pressed="false" title="Pause automatic refresh">Auto · ${seconds >= 60 ? seconds / 60 + "m" : seconds + "s"}</button><script src="/refresh.js" defer></script>`
+    : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">${run?.last?.active ? '<meta http-equiv="refresh" content="4">' : ""}<meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
- <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route === "/usage" ? usageHref(filters) : route}">${icon("refresh")}Refresh</a></div></header>
+ <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small>${refresh}<a href="${route === "/usage" ? usageHref(filters) : route}">${icon("refresh")}Refresh</a></div></header>
  <main class="wrap"><nav>${tabs.map(([url, title]) => `<a href="${url}"${route === url ? ' aria-current="page"' : ""}>${title}</a>`).join("")}</nav>${body}
  <footer>Academic OS + NTULearn · Singapore time</footer></main></body></html>`;
 }
@@ -703,7 +717,7 @@ function study(
     modules.reduce((n, m) => n + (m.materials?.[key] ?? 0), 0);
   const totals = `<span>${count("lectures")} lectures</span><span>${count("tutorials")} tutorials</span><span>${count("papers")} past finals</span>${modules.some((m) => !m.materials) ? "<span>Partial</span>" : ""}`;
   if (route === "/")
-    return `<div class="term"><section class="panel"><div class="heading"><h2>Active modules · ${modules.length}</h2><a href="/modules">Modules →</a></div><div class="shortcuts">${modules
+    return `<div class="term academic"><section class="panel"><div class="heading"><h2>Active modules · ${modules.length}</h2><a href="/modules">Modules →</a></div><div class="shortcuts">${modules
       .slice(0, 8)
       .map(
         (m) =>
@@ -711,7 +725,7 @@ function study(
       )
       .join(
         "",
-      )}</div><div class="counts">${totals}</div></section><section class="panel"><div class="heading"><h2>Upcoming assessments</h2><a href="/assessments">All →</a></div>${agenda(2)}<small class="coverage">${coverage}</small></section></div>`;
+      )}</div><div class="counts">${totals}</div></section>${todos(d, modules, true)}<section class="panel"><div class="heading"><h2>Upcoming assessments</h2><a href="/assessments">All →</a></div>${agenda(2)}<small class="coverage">${coverage}</small></section></div>`;
   if (route === "/assessments") {
     const groups = modules
       .map((m) => {
@@ -764,7 +778,7 @@ function study(
  <svg class="segments" viewBox="0 0 ${peak} 1" preserveAspectRatio="none" aria-hidden="true">${chart}</svg>
  <div class="legend">${map ? bars.map((n, i) => `<span><i class="seg${i}"></i>${["Lectures", "Tutorials", "Past finals"][i]} <b>${n}</b></span>`).join("") : "Source map unavailable"}</div>
  ${map?.topics.length ? `<small>${map.topics.map(text).join(" · ")}</small>` : ""}
- <div class="module-line"><span>Tasks</span><b>${work ? work.open + " open · " + work.done + " completed" : "Unavailable"}</b></div>
+ <a class="module-line" href="/tasks#work-${encodeURIComponent(m.code)}"><span>Tasks</span><b>${work ? work.open + " open · " + work.done + " completed" : "Unavailable"}</b></a>
  ${work?.dates[0] ? `<small>Earliest planned work · ${work.dates[0]}</small>` : ""}
  <a class="module-line" href="/assessments#plan-${encodeURIComponent(m.code)}"><span>Next assessment</span><b>${next ? text(next.component) + " · " + next.date + (next.flag === "tentative" ? " · Tentative" : "") : m.assessments ? "No upcoming date" : "Unavailable"}</b></a>
  ${sites.map((site) => `<div class="module-line"><span>${text(site.role)} · Materials</span>${badge(site.material)}</div><div class="module-line"><span>Videos</span>${badge(site.videos)}</div>`).join("")}
@@ -782,4 +796,123 @@ function study(
     })
     .join("");
   return `<div class="report-head"><h2>${text(d.semester)} · ${modules.length} modules</h2><small>Mapped materials · bars share one scale</small><a href="/assessments">Assessments →</a></div><div class="module-grid">${cards}</div>`;
+}
+
+export function cadence(route: Route, rows: ReviewRow[]) {
+  if (route === "/run") return 0;
+  if (route === "/filing" || route === "/corrections")
+    return rows.some((r) => r.status === "Queued") ? 30 : 120;
+  if (route === "/semesters") return 1800;
+  if (route === "/modules" || route === "/assessments") return 600;
+  if (route === "/usage" || route === "/schedule") return 300;
+  if (route === "/tasks") return 120;
+  return 60;
+}
+
+function todos(d: Dashboard, modules: Semester | null, compact: boolean) {
+  if (!modules?.length)
+    return '<section class="panel heading"><h2>Tasks</h2><small>Registers unavailable</small></section>';
+  const today = new Date(Date.parse(d.asOf) + 28800000)
+    .toISOString()
+    .slice(0, 10);
+  const groups = ["Earlier", "Today", "Next 7 days", "Later", "Unscheduled"];
+  const items = modules
+    .flatMap(
+      (m) =>
+        m.work?.items.map((t) => {
+          const delta = t.day
+            ? (Date.parse(t.day) - Date.parse(today)) / 86400000
+            : null;
+          const group =
+            delta === null
+              ? 4
+              : delta < 0
+                ? 0
+                : delta === 0
+                  ? 1
+                  : delta <= 7
+                    ? 2
+                    : 3;
+          return { ...t, group, code: m.code };
+        }) ?? [],
+    )
+    .sort(
+      (a, b) =>
+        a.group - b.group ||
+        (a.day ?? "").localeCompare(b.day ?? "") ||
+        a.code.localeCompare(b.code) ||
+        a.title.localeCompare(b.title),
+    );
+  const row = (t: (typeof items)[number]) =>
+    `<a class="todo" href="/modules#study-${encodeURIComponent(t.code)}"><span class="code">${text(t.code)}</span><b>${text(t.title)}</b><span class="badge ${t.group === 0 ? "action" : t.group === 1 ? "waiting" : "off"}">${groups[t.group]}</span></a>`;
+  const ready = modules.filter((m) => m.work).length;
+  const completed = modules.reduce((n, m) => n + (m.work?.done ?? 0), 0);
+  const synced = modules.filter((m) => m.work?.synced).length;
+  const status = `${ready}/${modules.length} registers${synced < ready ? " · " + (ready - synced) + " sync unverified" : ""} · ${completed} completed${ready < modules.length ? " · Partial" : ""}`;
+  const empty = items.length
+    ? ""
+    : `<div class="no-date"><span class="badge ${synced === modules.length ? "good" : "waiting"}">${ready === modules.length ? "No open tasks" : "No open tasks visible"}</span></div>`;
+  if (compact)
+    return `<section class="panel"><div class="heading"><h2>To do · ${items.length}</h2><a href="/tasks">Tasks →</a></div>${empty}${items.slice(0, 3).map(row).join("")}<small class="coverage">${status}</small></section>`;
+  const sections = groups
+    .map((name, i) => {
+      const bucket = items.filter((t) => t.group === i);
+      if (!bucket.length) return "";
+      return `<section class="panel queue"><div class="heading"><h2>${name}</h2><small>${bucket.length} open</small></div>${bucket.slice(0, 6).map(row).join("")}${bucket.length > 6 ? `<details><summary>Show ${bucket.length - 6} more ${icon("arrow")}</summary>${bucket.slice(6).map(row).join("")}</details>` : ""}</section>`;
+    })
+    .join("");
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(Date.parse(today) + 86400000 * i);
+    return {
+      label: date.toLocaleDateString("en-GB", {
+        weekday: "short",
+        timeZone: "UTC",
+      }),
+      n: items.filter((t) => t.day === date.toISOString().slice(0, 10)).length,
+    };
+  });
+  const peak = Math.max(1, ...days.map((v) => v.n));
+  return `<div class="report-head"><h2>To do · ${items.length} open</h2><small>${status}</small><a href="/semesters">Archive →</a></div>
+ <div class="layout"><div>${sections || `<section class="panel queue"><div class="heading"><h2>Module tasks</h2></div>${empty}<small class="coverage">Active semester · saved task registers</small></section>`}
+ <section class="panel queue"><div class="heading"><h2>Planned work</h2><small>Today + 6 days · SGT</small></div><div class="workweek">${days.map((v) => `<div><b>${v.n}</b><svg viewBox="0 0 30 60" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="60" rx="4"/><rect width="30" y="${60 - (60 * v.n) / peak}" height="${(60 * v.n) / peak}" rx="3"/></svg>${v.label}</div>`).join("")}</div></section></div>
+ <section class="panel queue"><div class="heading"><h2>By module</h2><small>Last matching sync · SGT</small></div>${modules
+   .map(
+     (m) =>
+       `<details id="work-${text(m.code)}"><summary><b>${text(m.code)}</b><span class="target">${m.work ? m.work.open + " open · " + m.work.done + " done" : "Unavailable"}<small>${m.work?.synced ? show(m.work.synced) : "Sync unverified"}</small></span>${icon("arrow")}</summary>${
+         items
+           .filter((t) => t.code === m.code)
+           .map(row)
+           .join("") ||
+         `<small class="coverage">${m.work ? "No open tasks" : "Register unavailable"}</small>`
+       }</details>`,
+   )
+   .join("")}</section></div>`;
+}
+
+function archivePanel(history: Archive | null) {
+  if (!history?.length)
+    return '<div class="panel heading"><h2>Archive</h2><small>Past semesters unavailable</small></div>';
+  return (
+    `<div class="report-head"><h2>Semester archive</h2><small>Saved module records · planned work excludes cancelled tasks</small></div>` +
+    history
+      .map(({ term, rows }, i) => {
+        const dates = rows.flatMap((r) => r.work?.dates ?? []).sort();
+        const weeks = Array.from(
+          Map.groupBy(dates, (day) => monday(new Date(day))),
+          ([week, days]) => ({ week, n: days.length }),
+        );
+        const peak = Math.max(0, ...weeks.map((w) => w.n));
+        const done = rows.reduce((n, r) => n + (r.work?.done ?? 0), 0);
+        const open = rows.reduce((n, r) => n + (r.work?.open ?? 0), 0);
+        const cancelled = rows.reduce(
+          (n, r) => n + (r.work?.cancelled ?? 0),
+          0,
+        );
+        return `<details class="panel queue archive" ${i === 0 ? "open" : ""}><summary><h2>${text(term)}</h2><span class="target">${rows.length} modules · ${done} completed · ${open} open · ${cancelled} cancelled${rows.some((r) => !r.work || !r.materials) ? " · Partial" : ""}</span>${icon("arrow")}</summary>
+ <div class="heading"><h2>Weekly workload</h2><small>${dates.length} dated tasks · ${weeks.length} active weeks · Peak ${peak}</small></div>
+ <div class="workweek">${weeks.map((w) => `<div title="Week of ${w.week} · ${w.n} planned"><b>${w.n}</b><svg viewBox="0 0 20 60" preserveAspectRatio="none" aria-hidden="true"><rect width="20" height="60" rx="3"/><rect width="20" y="${60 - (60 * w.n) / peak}" height="${(60 * w.n) / peak}" rx="3"/></svg>${w.week.slice(5)}</div>`).join("")}</div>
+ <div class="table-scroll"><table><thead><tr><th>Module</th><th>Completed</th><th>Open</th><th>Lectures</th><th>Tutorials</th><th>Past finals</th></tr></thead><tbody>${rows.map((r) => `<tr><th>${text(r.code)}</th><td>${r.work?.done ?? "—"}</td><td>${r.work?.open ?? "—"}</td><td>${r.materials?.lectures ?? "—"}</td><td>${r.materials?.tutorials ?? "—"}</td><td>${r.materials?.papers ?? "—"}</td></tr>`).join("")}</tbody></table></div></details>`;
+      })
+      .join("")
+  );
 }

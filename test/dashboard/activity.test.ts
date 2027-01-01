@@ -13,9 +13,12 @@ import { it, type TestContext } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import type { AcademicConfig } from "../../src/config/index.js";
 import { writtenControlPaths } from "../../src/conformance/control-paths.js";
+import { moduleTaskProvenanceKeys } from "../../src/contract/task-register.js";
 import type { RecordRow } from "../../src/curation/records.js";
 import { activity, recordings } from "../../src/dashboard/activity.js";
+import { semester } from "../../src/dashboard/semester.js";
 import { editionKey } from "../../src/imports/records.js";
+import { taskRegisterValue } from "../../src/tasks/task-register-value.js";
 
 const now = new Date("2026-12-31T12:00:00.000Z");
 const filedAt = "2026-12-30T01:00:00.000Z";
@@ -276,4 +279,40 @@ it("bounds video lessons by teaching date and hides private recording fields", a
     latest: [],
     partial: true,
   });
+});
+
+it("projects only open tasks from the current task writer without inferring titles or publishing notes", async (t) => {
+  const { config, active } = await fixture(t);
+  const file = join(dirname(dirname(active)), writtenControlPaths.taskRegister);
+  const register = taskRegisterValue(
+    {
+      listId: "private-list",
+      tasks: [
+        {
+          status: "open",
+          title: "Work with a different naming scheme",
+          doDate: "2027-01-05",
+          notes: "private notes",
+          taskId: "private-id",
+        },
+        { status: "open", title: "Next Monday" },
+        { status: "completed", title: "Finished" },
+        { status: "cancelled", title: "Cancelled" },
+      ],
+    },
+    moduleTaskProvenanceKeys,
+  );
+  await writeFile(file, JSON.stringify(register));
+  const rows = await semester(config);
+  assert.deepEqual(rows[0]?.work, {
+    open: 2,
+    done: 1,
+    synced: null,
+    dates: ["2027-01-05"],
+    items: [
+      { title: "Work with a different naming scheme", day: "2027-01-05" },
+      { title: "Next Monday", day: null },
+    ],
+  });
+  assert.equal(rows[1]?.work, null);
 });

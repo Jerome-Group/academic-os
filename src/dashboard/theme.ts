@@ -235,4 +235,20 @@ header .wrap{min-height:56px}h1{font-size:18px}h2{font-size:16px}nav{margin:0 0 
 .module-line{border-top:1px solid var(--line)}.module-line b{text-align:right}.module-line span:first-child{color:var(--tone)}
 @media(max-width:1080px){.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){.term,.module-grid{grid-template-columns:minmax(0,1fr)}.term summary{padding:10px 14px;gap:8px;font-size:12px}.term .heading{flex-wrap:wrap}nav{gap:6px 16px}}
+
+#cadence{border:1px solid var(--line);background:var(--faint);color:var(--tone);padding:6px 9px;border-radius:7px;font:inherit;font-size:11px;cursor:pointer}
+#cadence[aria-pressed=true]{color:var(--green)}
+.academic.term{grid-template-columns:1.5fr 1fr 1fr;align-items:stretch}
+.todo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;color:var(--fg);font-size:13px;padding:11px 16px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.todo:hover,.archive tr:hover,.queue details:target{background:var(--faint)}
+.academic .todo{font-size:12px;padding:7px 14px}.academic .coverage{padding-top:8px}
+.queue{margin-bottom:14px}.queue summary{min-height:48px;padding:11px 16px;font-size:13px}
+.queue .heading{flex-wrap:wrap}.queue .coverage{padding:12px 16px}
+.workweek{display:flex;overflow-x:auto;gap:10px;padding:12px 16px 20px;color:var(--tone);font-size:11px}
+.workweek>div{flex:1 0 35px;text-align:center}.workweek b{color:var(--fg)}
+.workweek svg{display:block;width:100%;height:70px;fill:var(--faint);margin:5px 0}.workweek rect+rect{fill:#38bf9f}.archive .workweek rect+rect{fill:#9980e9}
+.table-scroll{overflow-x:auto}.archive table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}
+.archive :is(th,td){padding:10px 16px;border-top:1px solid var(--line);white-space:nowrap}.archive th:first-child{text-align:left}.archive thead{color:var(--tone);font-size:12px}
+@media(max-width:1080px){.academic.term{grid-template-columns:1fr 1fr}.academic.term section:first-child{grid-column:1/-1}}
+@media(max-width:780px){.academic.term{grid-template-columns:minmax(0,1fr)}.layout>*{min-width:0}.workweek{gap:5px;padding-inline:9px}.workweek>div{min-width:0;flex-basis:30px}.todo{padding:10px;gap:6px}header small{order:4}#cadence{margin-left:auto}header .wrap{flex-wrap:wrap}}
 `;

@@ -439,6 +439,15 @@ provider, file content or change a Task. The same fields are available
 at `/status.json` and through `academic-os dashboard status --config "$config" --json`.
 Check the observation times before acting. All displayed times are in Singapore.
 
+- Tasks reads the active Module registers. Earlier means a past planned workday.
+  Open tasks without a do-date stay unscheduled. The last matching sync requires
+  the current binding, list and register generation. Archive counts non-cancelled
+  work by planned week, independent of completion time.
+- Private HTTPS refreshes Overview and Stats every minute, Tasks and Filing every
+  two minutes (30 seconds for queued changes), Usage and Schedule every five,
+  Modules and Assessments every ten and Archive every thirty. Use Auto to pause.
+  Hidden pages, changed filters, open editors and recent interactions defer refresh.
+  Run now checks an active run every four seconds. Refresh reads local data only.
 - Modules follows the active semester roster. Bars compare mapped lecture
   files, tutorial sources and past finals. Expand up to three recent placements.
   Task dates indicate planned work. Assessments takes explicit ISO dates from

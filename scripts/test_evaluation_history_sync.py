@@ -96,6 +96,20 @@ class HistorySync(unittest.TestCase):
             self.assertIn(("test.t3", "Synthetic revised answer"), self.conversations(db))
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE edition=?", (original,)).fetchone()[0], 3)
             self.assertEqual(db.execute("SELECT count(*) FROM heads WHERE profile='test.offline'").fetchone()[0], 0)
+            with sqlite3.connect(t3 / "statev2.sqlite") as upstream:
+                for table, columns in [
+                    ("threads", "project_id,archived_at,deleted_at,created_at,title,payload_json"),
+                    ("provider_threads", "payload_json"),
+                    ("turn_items", "ordinal,'copy',type,status,updated_at,provider_turn_id,payload_json"),
+                ]:
+                    name = "orchestration_v2_projection_" + table
+                    upstream.execute(f"INSERT INTO {name} SELECT 'copy',{columns} FROM {name} WHERE thread_id=?"
+                                     + (" AND turn_item_id='q'" if table == "turn_items" else ""), (T3_ID,))
+            run(2)
+            joined = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "evaluation-history.py"),
+                "--store", str(corpus), "family", "copy"]))
+            self.assertEqual(len(joined["items"]), 3)
+            self.assertEqual(joined["sideChats"], 1)
             t3.rename(root / "offline-t3")
             result = run(2)
             self.assertEqual(result["sources"][1]["outcome"], "failed")
@@ -116,8 +130,9 @@ class HistorySync(unittest.TestCase):
         cwd = "/synthetic/Modules/Y9S1/ZZ0000"
         records = [
             ("session_meta", {"id": ARCHIVED_ID, "source": "vscode", "cwd": cwd}),
+            ("turn_context", {"model": "fixture", "effort": "medium"}),
             ("event_msg", {"type": "task_started", "turn_id": ARCHIVED_ID}),
-            ("turn_context", {"model": "fixture", "effort": "medium", "turn_id": ARCHIVED_ID}),
+            ("event_msg", {"type": "user_message", "message": "[T3 Code: the agent in T3 thread synthetic]"}),
             ("response_item", {"type": "message", "role": "user",
                                "content": [{"type": "input_text", "text": "Synthetic archived question"}]}),
         ]
@@ -151,7 +166,7 @@ class HistorySync(unittest.TestCase):
             db.execute("INSERT INTO orchestration_v2_projection_threads VALUES(?,?,?,?,?,?,?)",
                        (T3_ID, "fixture", STAMP, None, STAMP, "Synthetic T3", '{"createdBy":"user"}'))
             db.execute("UPDATE orchestration_v2_projection_threads SET payload_json=?", (json.dumps({
-                "createdBy": "user", "lineage": {"parentThreadId": ARCHIVED_ID, "relationshipToParent": "fork"}}),))
+                "createdBy": "system", "lineage": {"parentThreadId": ARCHIVED_ID, "relationshipToParent": "fork"}}),))
             db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES(?,?)",
                        (T3_ID, json.dumps({"driver": "codex", "nativeThreadRef": {
                            "nativeId": "00000000-0000-0000-0000-000000000003"}})))

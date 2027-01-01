@@ -554,7 +554,9 @@ def family(db, args):
                json_extract(e.header,'$.meta.codexThreads') AS providers,
                json_extract(e.footer,'$.messages') AS messages
           FROM heads h JOIN editions e USING(edition)
-         WHERE h.present=1 AND e.kind IN ('user','companion')
+         WHERE h.present=1 AND (e.kind IN ('user','companion') OR
+               (e.kind='agent-created' AND json_extract(e.header,'$.source')='t3'
+                AND json_extract(e.header,'$.meta.relationship') IS NULL))
          ORDER BY e.kind,e.profile,e.thread
     """):
         item = dict(row)
@@ -574,11 +576,20 @@ def family(db, args):
             found.add(current)
             pending.extend(edges.get(current, ()))
     items = [item for item in rows if item["thread"] in found]
-    require(items, "No current human conversation found")
-    providers = {ref: item["thread"] for item in items for ref in item["providers"]}
+    require(items, "No current conversation found")
+    canonical = {}
+    def identity(key):
+        while key in canonical:
+            key = canonical[key]
+        return key
+    for item in items:
+        for ref in item["providers"]:
+            left, right = sorted((identity(item["thread"]), identity(ref)))
+            if left != right:
+                canonical[right] = left
     sides = set()
     for item in items:
-        item["conversation"] = providers.get(item["thread"], item["thread"])
+        item["conversation"] = identity(item["thread"])
         if item["kind"] == "companion":
             sides.add(item["conversation"])
         item["coverage"] = dict(db.execute("""

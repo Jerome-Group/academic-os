@@ -34,6 +34,7 @@ SAFE_LABEL = re.compile(r"[A-Za-z0-9_.:-]{1,96}")
 MEMORY_CITATION = "<oai-mem-citation>"
 READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 INJECTED_PREFIXES = (
+    "[T3 Code: the agent in T3 thread ",
     "Side conversation boundary.\n\nEverything before",
     "# AGENTS.md instructions for", "<environment_context>", "<permissions instructions>",
     "<skills_instructions>", "<system_instruction>", "<subagent_notification>",
@@ -573,6 +574,7 @@ class Rollout:
                 self.context = (context_id, settings)
                 if self.turn and (context_id is None or context_id == self.turn["turn"]):
                     self.turn["meta"].update(settings)
+                    self.context = (None, {})
                 continue
             if row.get("type") == "event_msg":
                 if kind in ("task_started", "turn_started"):
@@ -582,7 +584,8 @@ class Rollout:
                     if self.turn:
                         yield self.finish_turn(None, None, "incomplete")
                     self.turn = {"kind": "turn", "turn": active_key, "started": timestamp,
-                                 "ended": None, "meta": dict(self.context[1]) if self.context[0] == active_key else {}}
+                                 "ended": None, "meta": dict(self.context[1]) if self.context[0] in (None, active_key) else {}}
+                    self.context = (None, {})
                     self.status = "running"
                     continue
                 if kind in ("task_complete", "turn_completed", "turn_aborted", "task_failed"):

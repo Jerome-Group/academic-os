@@ -8,12 +8,12 @@
     ".agents/skills/evaluation-history/normal.cfg": "6a05fbd31697aef9e483c2df519880a7767b4575",
     ".agents/skills/evaluation-history/publish-interrupted.cfg": "6f353b4ad7202b99c493045b485b5b839b6ad114",
     ".agents/skills/evaluation-history/view.mjs": "3de9e0de671b8e9ececa333b78fae05a30caef69",
-    "scripts/evaluation-history.py": "abe9d33b7828c5d04456f6f215bd035ba6e06540",
-    "scripts/evaluation-source.py": "ecb0bc41220f22101e17c91b3aff51dc613a48b3",
+    "scripts/evaluation-history.py": "54b63b991746fb62025baec90dd8df54f7acc020",
+    "scripts/evaluation-source.py": "a1f4cacc3b902dde4506efdef6cf8c66c294f8a4",
     "test/verification/evaluation-history.test.ts": "bafd9898027b74c6f1c2a1cd97ba263859a57bed",
-    "scripts/test_evaluation_history_sync.py": "dfef19f27f9d4f174ed5103c46d2365d39eb8a6c",
+    "scripts/test_evaluation_history_sync.py": "96ab3b471a3af9bf9827a8952b574bdb6017dce1",
     "scripts/install-evaluation-history-launchd.py": "892345284602f6e6a88105954605c06c9b61b0e9",
     "scripts/sync-evaluation-history.py": "3dbc8bf49c21d1d77d9df29d2ed393ea2b9515d3",
-    "scripts/evaluation-t3-source.py": "c9681ce6fe1c6ad29d17f58cde623353a595de38"
+    "scripts/evaluation-t3-source.py": "23b3b77e234bd620a070cc30f64dd5e20a0e1ac5"
   }
 }

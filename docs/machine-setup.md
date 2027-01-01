@@ -142,6 +142,13 @@ Use a private `history` directory under Academic OS `stateRoot`. Set the fleet
 store there. The collector reuses unchanged revisions and stores identical
 message fragments once. It retains earlier revisions for pinned evaluations.
 T3 reads completed visible messages from each server's `statev2.sqlite`.
+The reader joins threads to project IDs and workspace roots. A project under
+`Modules/<semester>/<module>` needs no separate chat subscription. Use
+`repo-history list --all --scope "$semester/$module"` after the next import.
+The private store records linked Codex IDs, fork parents, provider turns,
+model, effort and usage when available. Match T3 native turn IDs to Codex
+turns for missing settings. Missing counters stay unknown. Thread settings
+describe the index snapshot and can differ from individual turns.
 It skips unfinished messages, forwarded user inputs and messages over 256 KiB.
 The receipt reports omissions. No chat text goes to the dashboard.
 

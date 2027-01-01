@@ -337,6 +337,9 @@ available sites after a one-hour cooldown. Videos keep their Saturday
 schedule. Local Calendar, Tasks and source registration refresh every 10 minutes.
 The [weekly history collector](docs/machine-setup.md#weekly-chat-import)
 imports private Codex and T3 history on Thursdays at 09:00 Singapore time.
+Use `academic-os repo-history list --side-chats` to find follow-ups and
+`academic-os repo-history family "$thread"` to connect them to the main chat,
+including T3 and Codex views of the same conversation.
 
 For later lecture PDFs, [enable local registration](docs/import-status-contract.md#local-lecture-registration).
 Run `bin/academic-os imports register --config "$config" --preview --json`

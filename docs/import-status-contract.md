@@ -16,7 +16,10 @@ targets in the private collection.
 
 For ambiguous new material, set `ntulearn.codexPath` to an authorized local
 Codex executable. It sends selected excerpts and related teaching units to
-GPT-6.3 Astra at low effort. For a new attachment the reader can compare
+GPT-6 Luna at maximum effort. The daily job uses GPT-6.2 Sol Low
+from the next Singapore morning for unresolved model decisions, reusing
+completed reviews while evidence stays unchanged. From the following week
+Astra Low checks previously unclassified placements with verified bytes. For a new attachment the reader can compare
 similar filenames and approved destinations in that Module. Follow the
 established placement unless the source supports a broader correction.
 Prefer an existing category or propose a descriptive Resources category
@@ -27,7 +30,12 @@ Set `replaces` to each current destination and supply its revised placement.
 Preview first. The publisher retains former copies, updates managed links
 and appends history. Leave referenced images and local edits in place.
 
-A correction with prior editions can use high effort. Each model call has
+A revised attachment with prior editions uses GPT-6.3 Astra at low effort.
+Scheduled filing queues a verified retained correction until the next Monday
+in Singapore. It can recover the edition after a later pull replaces the listing.
+An automatic attempt reserves the edition before the call. After a failed
+attempt use manual filing or reviewed decisions. A missing receipt
+holds the correction for review without a model call. After two failed attempts on the same packet, scheduled runs wait for the next Singapore week. Manual retry remains available. Each model call has
 two read-only tools for preliminary inspection of prepared excerpts, ZIP
 member names and prior placements. Stop once the evidence suffices. Never
 execute, extract, edit or solve issued material. Software checks

@@ -299,7 +299,7 @@ def read_profile(db, command, seconds, run, profile, prior, hints):
                 proc.wait(timeout=2)
 
 
-def refresh(db, args):
+def refresh(db, args, *, source_command=None, source_reader=READER, source_identity=None):
     require(LABEL.fullmatch(args.profile) and args.home.is_absolute(), "Specify a stable profile and absolute home")
     seconds = timeout_seconds(args.timeout_seconds)
     if args.via:
@@ -307,8 +307,17 @@ def refresh(db, args):
         command = [str(args.via), args.profile, str(args.home), str(READER)]
     else:
         command = [sys.executable, "-I", "-B", str(READER), str(args.home)]
-    binding = sha(encoded([str(args.home), str(args.via or "local")]).encode())
-    reader = sha(READER.read_bytes())
+    binding = sha(encoded([str(args.home), source_identity or str(args.via or "local")]).encode())
+
+    def reader_digest():
+        source = READER.read_bytes()
+        if source_reader != READER:
+            source += b"\0" + source_reader.read_bytes()
+        return sha(source)
+
+    reader = reader_digest()
+    if source_command is not None:
+        command = source_command()
     db.execute("BEGIN IMMEDIATE")
     prior_run = db.execute("SELECT binding,result FROM refreshes WHERE profile=? ORDER BY run DESC LIMIT 1",
                            (args.profile,)).fetchone()
@@ -320,7 +329,7 @@ def refresh(db, args):
     run = db.execute("INSERT INTO refreshes(profile,binding,observed) VALUES(?,?,?)",
                      (args.profile, binding, now())).lastrowid
     result = read_profile(db, command, seconds, run, args.profile, prior, hints)
-    require(sha(READER.read_bytes()) == reader, "History reader changed during the refresh")
+    require(reader_digest() == reader, "History reader changed during the refresh")
     result["reader"] = reader
     db.execute("UPDATE refreshes SET result=? WHERE run=?", (encoded(result), run))
     return result

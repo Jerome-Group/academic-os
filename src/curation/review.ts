@@ -16,7 +16,7 @@ import {
 } from "./companion.js";
 import { evidence } from "./evidence.js";
 import { issuedRule } from "./issued.js";
-import type { FilingReader } from "./reader.js";
+import { correctionCandidate, type FilingReader } from "./reader.js";
 import {
   allowedHomes,
   isUnmappedAssessment,
@@ -422,6 +422,11 @@ export function selectedDecision(
 
 const unclassified = `${artifactHomes.resource}/00 Unclassified/`;
 const categorized = (path: string) => !path.startsWith(unclassified);
+export const reorganizationCandidate = (row: RecordRow) =>
+  row.kind === "attachment" &&
+  !row.local &&
+  row.placement?.destination.startsWith(unclassified) &&
+  !/\.(?:png|jpe?g)$/iu.test(row.relativePath);
 
 export async function review(
   site: VerifiedSite,
@@ -431,6 +436,10 @@ export async function review(
   overrides: Map<string, Resolution>,
   directory: string,
   reader: FilingReader,
+  scheduled?: {
+    correctionDue: (id: string) => Promise<string | undefined>;
+    verifyReorganization: (entry: Edition, row: RecordRow) => Promise<boolean>;
+  },
 ) {
   const { route, entries } = site;
   const { course, root } = route;
@@ -496,7 +505,7 @@ export async function review(
         if (category?.addition)
           proposedCategories.set(item.id, category.addition);
       } catch (error) {
-        defer(item.id, error);
+        return reason(error);
       }
   }
   for (const entry of entries) {
@@ -519,12 +528,15 @@ export async function review(
     }
     const selected = selectedDecision(existing, override);
     if (selected) choices.set(id, selected);
-    const revisit =
-      !override &&
-      existing?.kind === "attachment" &&
-      !existing.local &&
-      existing.placement?.destination.startsWith(unclassified) &&
-      !/\.(?:png|jpe?g)$/iu.test(entry.relativePath);
+    let revisit = !override && !!existing && reorganizationCandidate(existing);
+    if (revisit && existing && scheduled) {
+      try {
+        revisit = await scheduled.verifyReorganization(entry, existing);
+      } catch (error) {
+        defer(id, error);
+        revisit = false;
+      }
+    }
     if ((existing || override) && !revisit) {
       if (!selected)
         defer(id, new Error("Check the previous placement before refiling."));
@@ -578,8 +590,13 @@ export async function review(
       const direct = revisit ? undefined : rule(item, units, code);
       if (revisit) {
         reconsider.push(item);
-      } else if (direct) await accept(direct, item);
-      else needs.push(item);
+      } else if (
+        direct &&
+        (direct.kind === "hold" || !scheduled || !correctionCandidate(item))
+      ) {
+        const issue = await accept(direct, item);
+        if (issue) defer(id, new Error(issue));
+      } else needs.push(item);
     } catch (error) {
       if (!revisit) defer(id, error);
     }
@@ -595,6 +612,7 @@ export async function review(
     definition,
     accept,
     defer,
+    scheduled,
   );
   await reader.read(
     {

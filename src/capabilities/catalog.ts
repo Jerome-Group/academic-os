@@ -105,16 +105,20 @@ export const cliCapabilities: Capability[] = [
     ...cli(
       "dashboard",
       [
-        "Selected manual import and academic content on approved Run now requests",
+        "Selected imports, filing and local NTULearn login on approved Run now requests",
       ],
       ["academic configuration with active targets"],
       null,
-      ["test/dashboard/dashboard.test.ts", "test/dashboard/manual.test.ts"],
+      [
+        "test/dashboard/dashboard.test.ts",
+        "test/dashboard/manual.test.ts",
+        "test/dashboard/activity.test.ts",
+      ],
     ),
     invocation:
       "bin/academic-os dashboard status --config <private-config> --json",
     reads: [
-      "Local status receipts, approved course identities and weekly usage",
+      "Local status receipts, approved course identities, filing decisions and weekly usage",
     ],
     usage: dashboardUsage,
     result:

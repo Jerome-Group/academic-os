@@ -1,6 +1,8 @@
 import { parseConfig } from "../config/index.js";
 import { monday } from "../curation/reader.js";
+import { activity as fileActivity } from "./activity.js";
 import { campus, inventory, roster } from "./campus.js";
+import { historyStatus } from "./history.js";
 import { morning, morningJob } from "./morning.js";
 import {
   level,
@@ -25,7 +27,7 @@ export async function snapshot(path: string, now = new Date()) {
   const options = config.ntulearn;
   const active = roster(config);
   const root = config.stateRoot;
-  const [courses, refresh, archive, registration, totals, jobs] =
+  const [courses, refresh, archive, registration, totals, jobs, files] =
     await Promise.all([
       optional(() => inventory(config, active)),
       refreshServices(root, now),
@@ -33,6 +35,7 @@ export async function snapshot(path: string, now = new Date()) {
       optional(() => lectures(config, active, now)),
       usage(config, now),
       installedJobs(path),
+      optional(() => fileActivity(config, now)),
     ]);
   const [job, daily, weekly] = await Promise.all([
     optional(() => morningJob(root, path, now)),
@@ -95,6 +98,18 @@ export async function snapshot(path: string, now = new Date()) {
     add("PYP mirror", archive.refresh);
     add("Finals filing", archive.filing);
   }
+  const history = await historyStatus(
+    root,
+    now,
+    !!jobs["academic-os.evaluation-history"],
+  );
+  if (history) add("Chat history", history);
+  const frequent = jobs["academic-os.materials-refresh"];
+  if (frequent && /last exit code = [1-9]/u.test(frequent))
+    add(
+      "Material checks",
+      unknown("Check the last scheduled pull and launcher approval."),
+    );
   const timings = schedule(config, path, now, jobs, routes, services);
   for (const label of totals.incomplete)
     add(`${label} usage`, unknown("Check saved usage records."));
@@ -106,6 +121,7 @@ export async function snapshot(path: string, now = new Date()) {
     dailyAt: daily?.at ?? null,
     weeklyAt: weekly?.at ?? null,
     filingAt: filed?.service.observedAt ?? null,
+    files,
     routes,
     services,
     morning: filed?.totals ?? null,

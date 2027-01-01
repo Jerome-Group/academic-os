@@ -16,6 +16,10 @@ bin/academic-os repo-models --subsystem manual-delivery --output "$aos_proof/man
 
 Compare the [chart](chart.mmd) with [Delivery](Delivery.tla). Select two
 roles, the one project or all three sites. A fourth site is excluded.
+An empty selection models HTTPS-only sign-in and filename edits. It can request
+the fixed local login window or save a filename without dispatching a pull.
+Replay the owner override through filing, preserve the prior copy, reject changed
+extensions and replayed submissions, and keep untouched holds eligible for daily review.
 The model compares the issuing and submitting origins. Test direct and
 HTTPS requests, mismatches and an invalid origin. Expiry, opt-in and
 current approval form one permission. Receipt freshness, identity and registered

@@ -94,6 +94,9 @@ release identity, timing or the content of the independent judgment.
 
 ## Synthetic verification
 
+On the Mini, use the verified launcher to run
+`python3 -I -B scripts/test_evaluation_history_sync.py`. Confirm that one
+failed device leaves its previous snapshot intact and other sources advance.
 Build once, then run the [evaluation history skill](../../evaluation-history/SKILL.md).
 Exercise an interrupted profile, a clean exit, an archived source, linked
 native evidence, a subsequent edit and the original pin. Check a failed

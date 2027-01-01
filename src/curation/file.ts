@@ -6,6 +6,7 @@ import { observeImports } from "../imports/observe.js";
 import { decode } from "../imports/records.js";
 import { reason } from "../imports/targets.js";
 import { readNoFollow } from "../mounted/read-safe-file.js";
+import { recordFiling } from "../routine/material-trigger.js";
 import { withMorningIndex } from "../routine/morning-index.js";
 import { type ReviewStatus, reconcile } from "./apply.js";
 import {
@@ -56,11 +57,17 @@ export async function fileImports(
         compare: !preview,
       });
       const gaps = [...report.gaps];
-      const reader = new FilingReader(directory, config.ntulearn, now);
+      const reader = new FilingReader(
+        directory,
+        config.ntulearn,
+        now,
+        options.scheduled,
+      );
       const modules: Awaited<ReturnType<typeof reconcile>>[] = [];
       const profiles: Awaited<ReturnType<typeof refreshProfile>>[] = [];
       const research: Awaited<ReturnType<typeof fileResearch>>[] = [];
       const galleries: ({ target: string; key: string } & GalleryResult)[] = [];
+      const checked: typeof verified = [];
       const reviewed = new Map<string, ReviewStatus>();
       await withPublisher(directory, async (getBinary) => {
         for (const route of routes) {
@@ -111,6 +118,7 @@ export async function fileImports(
                 preview,
                 directory,
               );
+              checked.push(site);
               research.push(result);
               if (result.pending.length)
                 gaps.push(
@@ -129,7 +137,9 @@ export async function fileImports(
               outcomes,
               reader,
               lessons,
+              options.scheduled,
             );
+            checked.push(site);
             modules.push(result);
             for (const item of result.issues)
               gaps.push(`${course.key} · ${item.path} · ${item.reason}`);
@@ -164,6 +174,8 @@ export async function fileImports(
           }
         }
       });
+      if (options.scheduled && !preview)
+        await recordFiling(directory, now, report.attemptId ?? null, checked);
       const decisions = resolutions.map(({ edition }) => ({
         edition,
         status: reviewed.get(edition) ?? ("not-admitted" as const),

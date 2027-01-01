@@ -311,7 +311,7 @@ function stats(rows: Attempt[]) {
     ...summary,
     priced,
     assumed,
-    estimatedUsd: priced ? Number(amount.toFixed(7)) : null,
+    estimatedUsd: priced ? Number(amount.toFixed(9)) : null,
     timed: times.length,
     meanMs: times.length
       ? Math.round(times.reduce((a, b) => a + b, 0) / times.length)

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sha256 } from "../checksum.js";
 import { access } from "../imports/attempts.js";
 import { digest, envelope } from "../imports/records.js";
+import { materialCheck } from "../routine/material-trigger.js";
 import type { Campus, Roster } from "./campus.js";
 import {
   count,
@@ -10,6 +11,7 @@ import {
   hour,
   type Observation,
   observation,
+  optional,
   receipt,
   showWhen,
   stamp,
@@ -141,6 +143,12 @@ export async function morning(
     return run.at && run.at > at ? "newer" : "mismatch";
   };
   const pull = compare(daily, imports.attemptId);
+  const check =
+    pull === "newer"
+      ? await optional(() =>
+          receipt(join(root, "filing", "material-check.json"), materialCheck),
+        )
+      : null;
   const video = compare(weekly, imports.weekly?.attemptId);
   let waiting = false;
   const sites = new Map<string, Observation>();
@@ -181,13 +189,30 @@ export async function morning(
           done ? at : null,
           "Check the 06:00 filing job on the Mini.",
         );
+      if (
+        done &&
+        pull === "newer" &&
+        check?.attempt === daily?.id &&
+        check?.previous === imports.attemptId &&
+        check &&
+        check.at <= now.toISOString() &&
+        check.at > at &&
+        check.unchanged.includes(route.siteId) &&
+        attempts[1] === null
+      )
+        return observation(
+          "current",
+          check.at,
+          at,
+          "No new editions since the last filing pass.",
+        );
       if (attempts.includes("newer")) {
         waiting = true;
         return observation(
           "pending",
           at,
           done ? at : null,
-          "New pull since filing. Check again after 06:00.",
+          "New pull since filing. Waiting for the filing receipt.",
         );
       }
       if (done)
@@ -230,7 +255,7 @@ export async function morning(
     state,
     at,
     state === "current" ? at : null,
-    `${brief}. ${issue || late ? "Inspect morning status on the Mini." : waiting ? "New pull since filing." : "Daily at 06:00."}`,
+    `${brief}. ${issue || late ? "Inspect morning status on the Mini." : waiting ? "New pull since filing." : "Scheduled filing complete."}`,
   );
   return {
     service,

@@ -28,6 +28,9 @@ Use [the dashboard suite](../../local-dashboard/SKILL.md) and its
 Start `bin/academic-os dashboard serve --config "$config" --port 0` on
 an isolated academic configuration. Check the printed URL and compare
 the page to `bin/academic-os dashboard status --config "$config" --json`.
+Check that Overview shows final file names and Filing shows the matching
+decisions. Verify an unavailable history source raises an alert without
+rendering chat content. Check sign-in and recovery after a manual retry.
 Use the course filter and expand one site. A locked lecture and a
 successful tutorial must stay distinct. Remove one producer receipt and
 reload. The other channels must remain visible. Restore it, refresh and

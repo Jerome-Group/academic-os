@@ -269,7 +269,7 @@ describe("periodic private state refresh", () => {
     assert.ok(!notices[0]?.includes(input.root));
   });
 
-  it("renders a 30-minute interval and rejects invalid interval values", () => {
+  it("renders a 10-minute interval and rejects invalid interval values", () => {
     const description = describeStateRefreshLaunchdJob({
       nodePath: "/bin/node",
       runnerModulePath: "/app/runner.js",
@@ -286,7 +286,7 @@ describe("periodic private state refresh", () => {
     const plan = planLaunchdJob(input);
     assert.match(
       plan.plist,
-      /<key>StartInterval<\/key>\n<integer>1800<\/integer>/u,
+      /<key>StartInterval<\/key>\n<integer>600<\/integer>/u,
     );
     assert.equal(plan.runAtLoad, false);
     for (const seconds of [0, -1, 1.5, Number.NaN])
@@ -320,7 +320,7 @@ describe("periodic private state refresh", () => {
     );
     assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(result.stdout);
-    assert.equal(report.startInterval, 1800);
+    assert.equal(report.startInterval, 600);
     assert.match(
       report.programArguments[1],
       /routine\/state-refresh-launchd-runner.js$/u,

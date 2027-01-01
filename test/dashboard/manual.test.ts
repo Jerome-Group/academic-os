@@ -163,7 +163,16 @@ async function setup(t: TestContext) {
       ).stdout,
     );
   let clock = new Date("2026-06-13T06:00:00Z");
-  const { server, url } = await serve(configPath, 0, undefined, () => clock);
+  let logins = 0;
+  const { server, url } = await serve(
+    configPath,
+    0,
+    undefined,
+    () => clock,
+    async () => {
+      logins++;
+    },
+  );
   t.after(() => {
     server.close();
   });
@@ -212,6 +221,7 @@ async function setup(t: TestContext) {
     schedulePath,
     mode,
     calls,
+    logins: () => logins,
     approve,
     enable,
     page,
@@ -261,7 +271,7 @@ it("binds Run now to the approved HTTPS origin through filing", async (t) => {
   const origin = `https://${host}`;
   const pin = join(dirname(f.configPath), "dashboard-https.origin");
   await writeFile(pin, `${origin}\n`, { mode: 0o600 });
-  function send(ticket?: string, from?: string) {
+  function send(ticket?: string, from?: string, route = "run") {
     return new Promise<{ status: number | undefined; html: string }>(
       (resolve, reject) => {
         const headers = {
@@ -272,7 +282,7 @@ it("binds Run now to the approved HTTPS origin through filing", async (t) => {
           "content-type": "application/x-www-form-urlencoded",
         };
         request(
-          `${f.url}run`,
+          `${f.url}${route}`,
           { method: ticket ? "POST" : "GET", headers },
           (res) => {
             let html = "";
@@ -284,7 +294,7 @@ it("binds Run now to the approved HTTPS origin through filing", async (t) => {
           },
         )
           .on("error", reject)
-          .end(ticket && `run=${ticket}`);
+          .end(ticket && (route === "run" ? `run=${ticket}` : ticket));
       },
     );
   }
@@ -305,7 +315,51 @@ it("binds Run now to the approved HTTPS origin through filing", async (t) => {
   assert.match(await f.wait(), />Verified</u);
   assert.equal((await send(ticket, origin)).status, 403);
   assert.equal(await read(f.copy), hints);
-  assert.equal(await f.calls(), "open-lecture\nnew-tutorial\n");
+  const edit = async () => {
+    const key = /name="ticket" value="([^"]+)"/u.exec(
+      (await send(undefined, origin, "corrections")).html,
+    )?.[1];
+    assert.ok(key);
+    return "ticket=" + key + "&name=";
+  };
+  const invalid = await edit();
+  assert.equal(
+    (await send(invalid + "MH2100_Invalid.pdf", origin, "corrections")).status,
+    400,
+  );
+  const correction = (await edit()) + "MH2100_Tutorial_06_Extra_Hints.txt";
+  assert.equal(
+    (await send(correction, "https://elsewhere.invalid", "corrections")).status,
+    403,
+  );
+  assert.equal((await send(correction, origin, "corrections")).status, 303);
+  assert.equal((await send(correction, origin, "corrections")).status, 403);
+  assert.match(
+    (await send(undefined, origin, "filing")).html,
+    /Queued for filing/u,
+  );
+  assert.equal(await f.post(await f.get()), 303);
+  await f.wait();
+  assert.equal(
+    await read(join(dirname(f.copy), "MH2100_Tutorial_06_Extra_Hints.txt")),
+    hints,
+  );
+  assert.equal(await read(f.copy), hints);
+  const login = /name="run" value="([^"]+)"[^>]*>Start sign-in</u.exec(
+    (await send()).html,
+  )?.[1];
+  assert.ok(login);
+  assert.doesNotMatch(await f.page(), /Start sign-in/u);
+  assert.equal((await send(login, "https://elsewhere.invalid")).status, 403);
+  assert.equal(f.logins(), 0);
+  assert.equal((await send(login, origin)).status, 303);
+  assert.equal((await send(login, origin)).status, 403);
+  assert.equal(f.logins(), 1);
+  assert.match((await send()).html, /Sign-in requested/u);
+  assert.equal(
+    await f.calls(),
+    "open-lecture\nnew-tutorial\nopen-lecture\nnew-tutorial\n",
+  );
 });
 it("requires opt-in, same-origin one-use selection, current approval and a free handoff", async (t) => {
   const f = await setup(t);
@@ -340,6 +394,11 @@ it("holds overlapping producers and stops a batch on login", async (t) => {
     assert.ok(page.includes(`>${result}<`) && page.includes(">Held<"));
   }
   assert.equal(await f.calls(), "open-lecture\nopen-lecture\n");
+  assert.match(await (await fetch(f.url)).text(), /Sign in again/u);
+  await f.mode("normal");
+  assert.equal(await f.post(await f.get()), 303);
+  assert.match(await f.wait(), /Access observed/u);
+  assert.doesNotMatch(await (await fetch(f.url)).text(), /Sign in again/u);
 });
 it("rejects stale, mismatched and preview receipts and recovers on a fresh pull", async (t) => {
   const f = await setup(t);

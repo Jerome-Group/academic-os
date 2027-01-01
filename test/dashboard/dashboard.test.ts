@@ -288,8 +288,11 @@ it("separates lock and login, preserves the last success and rejects a stale or 
     assert.equal(d.routes[0]?.material.state, expected);
     assert.equal(d.routes[0]?.material.lastSuccess, before);
     assert.equal(d.routes[1]?.material.state, "complete");
-    if (access === "login")
+    if (access === "login") {
       assert.match(page(d), /AB1234 Lecture.*npm run login/su);
+      assert.match(page(d), /Sign in again/u);
+      assert.doesNotMatch(page(d), /vnc:/u);
+    }
   }
   const stale = await f.view(new Date("2026-12-13T00:00:00.000Z"));
   assert.equal(stale.routes[0]?.material.state, "overdue");
@@ -702,6 +705,7 @@ it("serves only the read-only loopback view and reflects recovery on refresh wit
   );
   assert.equal((await fetch(`${url}dashboard.css`)).status, 200);
   for (const [path, title] of [
+    ["filing", "Filing decisions"],
     ["schedule", "Daily materials"],
     ["usage", "Est. API"],
     ["stats", "Reader averages"],
@@ -925,6 +929,15 @@ it("applies per-call cache prices and long context rates without repricing reaso
     cache_write_input_tokens: 10,
     reasoning_output_tokens: 25,
   };
+  assert.equal(estimatedUsd("gpt-6-luna", known), 0.00002165);
+  assert.equal(
+    estimatedUsd("gpt-6-luna", {
+      input_tokens: 31524,
+      cached_input_tokens: 19693,
+      output_tokens: 3047,
+    }),
+    0.00290353,
+  );
   assert.equal(estimatedUsd("gpt-6.3-astra", known), 0.001716);
   assert.equal(estimatedUsd("gpt-6.2-sol", known), 0.000429);
   assert.equal(
@@ -1069,4 +1082,47 @@ it("filters reader usage by model, Singapore day and metric without leaking priv
   ]) {
     assert.equal((await fetch(`${url}usage?${query}`)).status, 404);
   }
+});
+
+it("shows partial weekly history failures without chat data and recovers on replay", async (t) => {
+  const f = await fixture(t);
+  const path = join(f.root, "history-sync-status.json");
+  const sync = {
+    schemaVersion: 1,
+    finishedAt: "2026-12-11T22:59:00+00:00",
+    outcome: "partial",
+    sources: [
+      {
+        profile: "mini",
+        source: "codex",
+        outcome: "completed",
+        added: 3,
+        updated: 1,
+      },
+      { profile: "studio.t3", source: "t3", outcome: "failed", error: secret },
+    ],
+  };
+  await save(path, sync);
+  const d = await f.view();
+  assert.match(page(d), /studio · T3/u);
+  assert.doesNotMatch(JSON.stringify(d), new RegExp(secret, "u"));
+  assert.equal(
+    d.schedule.find((s) => s.title === "Chat history")?.state,
+    "failed",
+  );
+  await save(path, {
+    ...sync,
+    outcome: "completed",
+    sources: sync.sources.map((s) => ({ ...s, outcome: "completed" })),
+  });
+  assert.equal(
+    (await f.view()).schedule.find((s) => s.title === "Chat history")?.state,
+    "current",
+  );
+  assert.equal(
+    (await f.view(new Date("2026-12-20T00:00:00Z"))).schedule.find(
+      (s) => s.title === "Chat history",
+    )?.state,
+    "overdue",
+  );
 });

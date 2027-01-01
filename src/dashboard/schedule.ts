@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import type { AcademicConfig } from "../config/index.js";
 import { nextRefresh } from "../papers/run.js";
+import { materialWindow } from "../routine/material-window.js";
 import { hour, level, type Observation, type State } from "./observation.js";
 
 export function nextSlot(now: Date, localHour: number, saturday = false) {
@@ -18,6 +19,8 @@ const jobs = [
   "academic-os.morning-routine",
   "academic-os.state-refresh",
   "academic-os.papers",
+  "academic-os.materials-refresh",
+  "academic-os.evaluation-history",
   "ntulearn.watchdog",
   "ntulearn.weekly",
 ] as const;
@@ -137,7 +140,39 @@ export function schedule(
       approximate,
     });
   };
+  const history = jobs["academic-os.evaluation-history"] ?? "";
+  if (history || get(["Chat history"]).length) {
+    const next = new Date(nextSlot(now, 9));
+    next.setUTCDate(next.getUTCDate() + ((4 - next.getUTCDay() + 7) % 7));
+    add(
+      "Chat history",
+      "Thursday · 09:00",
+      get(["Chat history"]),
+      has(history, join(config.stateRoot, "history-sync-status.json")) &&
+        match(history, { Weekday: [4], Hour: [9], Minute: [0] }),
+      next.toISOString(),
+      "Codex · T3 Code",
+    );
+  }
   const options = config.ntulearn;
+  const frequent = jobs["academic-os.materials-refresh"] ?? "";
+  if (options?.schedulePath) {
+    const observations = sites.map((s) => s.material);
+    const at = observations
+      .flatMap((s) => (s.observedAt ? [s.observedAt] : []))
+      .sort()
+      .at(-1);
+    const next = at ? new Date(Date.parse(at) + hour / 2) : null;
+    add(
+      "Material checks",
+      "Every 30 min · 06:05–00:00",
+      [...observations, ...get(["Material checks"])],
+      has(frequent, path) && every(frequent, 1800),
+      next && next > now && materialWindow(next) ? next.toISOString() : null,
+      "NTULearn · New editions trigger filing · 1 h cooldown",
+      true,
+    );
+  }
   if (options?.schedulePath)
     add(
       "Daily materials",
@@ -174,12 +209,12 @@ export function schedule(
     .sort()
     .at(-1);
   const estimate =
-    latest && !has(refresh, "runs = 0") ? Date.parse(latest) + hour / 2 : 0;
+    latest && !has(refresh, "runs = 0") ? Date.parse(latest) + hour / 6 : 0;
   add(
     "State refresh",
-    "Every 30 min",
+    "Every 10 min",
     maintenance,
-    has(refresh, path) && every(refresh, 1800),
+    has(refresh, path) && every(refresh, 600),
     estimate > now.getTime() ? new Date(estimate).toISOString() : null,
     options?.lectureSourcesPath
       ? "Calendar · Tasks · Source registration"

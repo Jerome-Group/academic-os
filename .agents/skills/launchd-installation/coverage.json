@@ -13,10 +13,15 @@
     "src/routine/morning-routine-launchd-runner.ts": "057303a3c6908683b88f2e6e3a5fada3ba43f093",
     "src/routine/run-state-refresh.ts": "ed398e6831fe5d6e1e885972f42132aa84ceb85b",
     "src/routine/state-refresh-launchd-runner.ts": "a14c8d81edcccec1e4d1f74764da8b0a44f23e53",
-    "src/routine/state-refresh-launchd.ts": "c4c35c5393f1ed980384e4caf3069903b3d89bfe",
+    "src/routine/state-refresh-launchd.ts": "49ed4fab16689d484ab016a028f58d673f132ae8",
     "test/launchd/install-launchd-job.test.ts": "672b0f3f1f76dc5eaa40f44f05a1ab93f63c0bf4",
-    "test/launchd/state-refresh-launchd.test.ts": "6aecec204cc56ac6b375ae0bed34c32c8a48e7d5",
+    "test/launchd/state-refresh-launchd.test.ts": "e1673df48e7c394c69d6cd4c0d1249056af99113",
     "test/routine/morning-routine-launchd-runner.test.ts": "cc35e8d986509e6dcd5846af671824a516c1e0f7",
-    "test/routine/morning-routine-launchd.test.ts": "881dc11f11caf6579b7d6d874019968c73e097cc"
+    "test/routine/morning-routine-launchd.test.ts": "881dc11f11caf6579b7d6d874019968c73e097cc",
+    "scripts/install-materials-refresh-launchd.mjs": "5eb25e9af7e7be66c664fdab813c1916381d1122",
+    "src/routine/material-window.ts": "b6cb393be040dc89eff77d0037f11fbd20525084",
+    "src/routine/materials-refresh.ts": "ace05b9bdfecb279c6a18cac479de191e459667c",
+    "test/routine/materials-refresh.test.ts": "9f682b07fd301187206507d3cb22019311b5d0d7",
+    "src/routine/material-trigger.ts": "5d3bb47a65cfe4db7382842b4079218bbacc71a5"
   }
 }

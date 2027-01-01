@@ -10,7 +10,7 @@ import { optional, owned } from "./observation.js";
 import { page } from "./page.js";
 import { resources } from "./resources.js";
 import { manualRuns } from "./runs.js";
-import { semester } from "./semester.js";
+import { archive, semester } from "./semester.js";
 import { configuration, snapshot } from "./snapshot.js";
 import { theme } from "./theme.js";
 import { usageOptions } from "./usage-panel.js";
@@ -88,7 +88,7 @@ export async function serve(
       res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Security-Policy",
-        `default-src 'none'; ${editing ? "script-src 'self';" : ""} style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action '${runPage || editing ? "self" : "none"}'`,
+        `default-src 'none'; ${editing || req.headers["x-forwarded-proto"] === "https" ? "script-src 'self';" : ""} style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action '${runPage || editing ? "self" : "none"}'`,
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader(
@@ -181,6 +181,8 @@ export async function serve(
         }
       }
       if (req.method !== "GET") return reply(405, "text/plain", "Read only.");
+      if (req.url === "/refresh.js")
+        return reply(200, "text/javascript", refreshScript);
       if (req.url === "/filing.js")
         return reply(
           200,
@@ -232,6 +234,8 @@ export async function serve(
         req.url !== "/status.json" &&
         req.url !== "/filing" &&
         req.url !== "/corrections" &&
+        req.url !== "/tasks" &&
+        req.url !== "/semesters" &&
         req.url !== "/modules" &&
         req.url !== "/assessments" &&
         req.url !== "/schedule" &&
@@ -244,7 +248,11 @@ export async function serve(
         reading ??= snapshot(path, now()).finally(() => {
           reading = undefined;
         });
-        const current = await reading;
+        const snapshotData = await reading;
+        const current = {
+          ...snapshotData,
+          auto: origin.startsWith("https://"),
+        };
         if (filters)
           return reply(
             200,
@@ -252,7 +260,7 @@ export async function serve(
             page(current, "/usage", undefined, undefined, filters),
           );
         if (req.url === "/status.json")
-          return reply(200, "application/json", JSON.stringify(current));
+          return reply(200, "application/json", JSON.stringify(snapshotData));
         if (req.url === "/run")
           return reply(
             200,
@@ -282,7 +290,9 @@ export async function serve(
           "text/html",
           page(
             current,
-            req.url === "/modules" ||
+            req.url === "/tasks" ||
+              req.url === "/semesters" ||
+              req.url === "/modules" ||
               req.url === "/assessments" ||
               req.url === "/schedule" ||
               req.url === "/filing" ||
@@ -306,8 +316,11 @@ export async function serve(
                   recordings(await configuration(path)),
                 )
               : null,
-            ["/", "/modules", "/assessments"].includes(req.url ?? "")
+            ["/", "/modules", "/assessments", "/tasks"].includes(req.url ?? "")
               ? await optional(async () => semester(await configuration(path)))
+              : null,
+            req.url === "/semesters"
+              ? await optional(async () => archive(await configuration(path)))
               : null,
           ),
         );
@@ -328,3 +341,33 @@ export async function serve(
   boundPort = bound.port;
   return { server, url: `http://${host}:${boundPort}/` };
 }
+
+const refreshScript = `
+const control=document.getElementById("cadence");
+const interval=Number(control.dataset.seconds)*1000;
+const label=control.textContent;
+let paused=false;
+let touched=Date.now();
+const activity=()=>{ touched=Date.now(); };
+for(const event of ["pointerdown","keydown","scroll","input"])addEventListener(event,activity,{passive:true});
+control.onclick=()=>{
+ paused=!paused;
+ control.setAttribute("aria-pressed",String(paused));
+ control.textContent=paused?"Paused":label;
+ control.title=paused?"Resume automatic refresh":"Pause automatic refresh";
+};
+const started=Date.now();
+const initial=new Map(Array.from(document.querySelectorAll("details"),node=>[node,node.open]));
+const linked=document.getElementById(location.hash.slice(1));
+if(linked?.matches("details[id^=work-],details[id^=plan-]"))linked.open=true;
+function check(){
+ if(paused||document.hidden||Date.now()-started<interval||Date.now()-touched<15000)return;
+ if(document.querySelector(".files details[data-module][open],.files textarea:focus,input:focus,select:focus,textarea:focus,input[type=radio]:checked:not([checked])"))return;
+ if(Array.from(document.querySelectorAll(".files input:not([type=hidden]),.files textarea,.files select")).some(el=>el.value!==(el.defaultValue??"")))return;
+ if(Array.from(initial).some(([node,open])=>node.open!==open))return;
+ if(document.getSelection()?.toString())return;
+ location.reload();
+}
+setInterval(check,5000);
+document.addEventListener("visibilitychange",check);
+`;

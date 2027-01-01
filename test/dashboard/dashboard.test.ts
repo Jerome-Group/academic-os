@@ -743,6 +743,8 @@ it("serves only the read-only loopback view and reflects recovery on refresh wit
   );
   assert.equal((await fetch(`${url}dashboard.css`)).status, 200);
   for (const [path, title] of [
+    ["tasks", "Tasks"],
+    ["semesters", "Archive"],
     ["modules", "Modules"],
     ["assessments", "Assessments"],
     ["filing", "Filing decisions"],
@@ -1206,11 +1208,17 @@ it("uses Singapore profile dates and separates planned tasks, tentative and revi
       code: "AB1234",
       title: "Module",
       materials: null,
-      work: { open: 1, done: 0, dates: ["2027-01-05"] },
+      work: {
+        open: 1,
+        done: 0,
+        synced: null,
+        dates: ["2027-01-05"],
+        items: [{ title: "Study", day: "2027-01-05" }],
+      },
       assessments: plans,
     },
   ];
-  const render = (route: "/" | "/assessments" | "/modules") =>
+  const render = (route: "/" | "/assessments" | "/modules" | "/tasks") =>
     page(
       d,
       route,
@@ -1232,4 +1240,60 @@ it("uses Singapore profile dates and separates planned tasks, tentative and revi
     /2027-01-05|private-content|Irrelevant|2027-02-30/u,
   );
   assert.match(render("/modules"), /Earliest planned work · 2027-01-05/u);
+  assert.ok(modules[0]);
+  const work = modules[0].work;
+  assert.ok(work);
+  const entries: { day: string | null; title: string }[] = [
+    { day: null, title: "No plan" },
+    { day: "2027-01-10", title: "Further out" },
+    { day: "2027-01-01", title: "Carry over" },
+    { day: "2027-01-02", title: "Start here" },
+  ];
+  const active = [
+    {
+      ...modules[0],
+      work: { ...work, items: [...work.items, ...entries], open: 5 },
+    },
+  ];
+  const taskHtml = page(
+    { ...d, auto: true },
+    "/tasks",
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    [],
+    null,
+    active,
+  );
+  assert.match(
+    taskHtml,
+    /Carry over.*Start here.*Study.*Further out.*No plan/su,
+  );
+  assert.match(taskHtml, /data-seconds="120"/u);
+  assert.doesNotMatch(taskHtml, /2027-01-05|2027-01-10/u);
+  assert.match(
+    page({ ...d, auto: true }, "/semesters"),
+    /data-seconds="1800"/u,
+  );
+  assert.match(
+    page(
+      { ...d, auto: true },
+      "/filing",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      [
+        {
+          status: "Queued",
+          module: "AB1234",
+          title: "File",
+          reason: "",
+          owner: "",
+        },
+      ],
+    ),
+    /data-seconds="30"/u,
+  );
 });

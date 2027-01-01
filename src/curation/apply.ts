@@ -447,7 +447,7 @@ export async function reconcile(
   publisher: Publisher,
   now: Date,
   preview: boolean,
-  overrides: Map<string, Resolution>,
+  submitted: Map<string, Resolution>,
   reviewed: Map<string, ReviewStatus>,
   reader: FilingReader,
   lessons: WeeklyLessons = new Map(),
@@ -472,7 +472,7 @@ export async function reconcile(
     ) {
       for (const edition of plan.reviewed) {
         const row = decisions.get(edition);
-        const requested = overrides.get(edition);
+        const requested = submitted.get(edition);
         if (row?.siteId === course.siteId && requested)
           reviewed.set(
             edition,
@@ -495,7 +495,7 @@ export async function reconcile(
   const before = await controls(root, paths.curationRegister);
   const prior = moduleDecisions(before);
   const board = await readBoard(directory, course.siteId, route.target);
-  overrides = ownerChoices(board, prior, overrides);
+  const overrides = ownerChoices(board, prior, submitted);
   const original = await controls(root, paths.sourceMap);
   let map = studyMap(original);
   const normalized = JSON.stringify(map);
@@ -636,9 +636,7 @@ export async function reconcile(
         );
         entries.push({ ...row, bytes: (await lstat(source)).size });
         unlisted.add(row.edition);
-      } catch {
-        // The prior placement remains available through the regular recovery path.
-      }
+      } catch {}
     }
   }
   const archives = new Map<string, Resolution>();
@@ -650,6 +648,7 @@ export async function reconcile(
   }
   const {
     choices,
+    inspected,
     proposedCategories,
     pending: issues,
     runs,
@@ -753,7 +752,7 @@ export async function reconcile(
     const edition = editionKey(course.siteId, entry);
     const choice = choices.get(edition);
     if (!choice) continue;
-    const requested = overrides.get(edition);
+    const requested = submitted.get(edition);
     let fromPlacement: string | undefined;
     try {
       const { decision, placement, evidence } = choice;
@@ -1044,6 +1043,7 @@ export async function reconcile(
   if (!preview) {
     refreshBoard(
       board,
+      inspected,
       entries,
       moduleDecisions(await controls(root, paths.curationRegister)),
       issues,

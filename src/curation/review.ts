@@ -448,6 +448,7 @@ export async function review(
   const choices = new Map<string, Resolution>();
   const proposedCategories = new Map<string, string>();
   const pending: { edition: string; path: string; reason: string }[] = [];
+  const inspected = new Set<string>();
   const needs: Item[] = [];
   const reconsider: Item[] = [];
   const resourceHomes = allowedHomes(definition).filter((home) =>
@@ -587,6 +588,11 @@ export async function review(
             )
           : retained.precedents,
       );
+      if (
+        !protect.test(basename(item.name)) &&
+        !protect.test(item.body.slice(0, 175))
+      )
+        inspected.add(id);
       const direct = revisit ? undefined : rule(item, units, code);
       if (revisit) {
         reconsider.push(item);
@@ -629,6 +635,7 @@ export async function review(
   );
   return {
     choices,
+    inspected,
     proposedCategories,
     pending,
     runs: reader.attempts.slice(offset),

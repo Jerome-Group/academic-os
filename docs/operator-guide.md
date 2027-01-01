@@ -531,7 +531,7 @@ node scripts/install-materials-refresh-launchd.mjs --config "$config" --storage-
 
 Every 30 minutes from 06:05 until midnight it checks the approved pair,
 runs the material watchdog and compares verified edition IDs with the last
-filing pass. A new edition triggers the installed morning job for all available
+filing pass. A new edition or saved filename triggers the installed morning job for all available
 targets after a one-hour cooldown. A manual pull bypasses that cooldown. Busy producers defer the check. Use `--remove` alone to remove the job.
 
 Open **Filing → Correct filenames** over approved private HTTPS. The editor

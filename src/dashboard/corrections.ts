@@ -26,8 +26,9 @@ export type ReviewRow = {
   ticket?: string;
 };
 export function corrections(path: string, now: () => Date) {
-  const tickets = new Map<string, Ticket>();
+  const pages: Map<string, Ticket>[] = [];
   async function view(origin: string, edit: boolean) {
+    const tickets = new Map<string, Ticket>();
     const config = await configuration(path);
     const root = await optional(() => resolveStateRoot(config));
     if (!root)
@@ -91,13 +92,16 @@ export function corrections(path: string, now: () => Date) {
         rows.push(entry);
       }
     }
-    while (tickets.size > 8192)
-      tickets.delete(tickets.keys().next().value as string);
+    if (tickets.size) {
+      pages.push(tickets);
+      if (pages.length > 4) pages.shift();
+    }
     return rows.sort((a, b) => Number(!!b.reason) - Number(!!a.reason));
   }
   async function submit(origin: string, key: string, name: string) {
-    const token = tickets.get(key);
-    tickets.delete(key);
+    const tickets = pages.find((page) => page.has(key));
+    const token = tickets?.get(key);
+    tickets?.delete(key);
     if (!token || token.origin !== origin || token.until < now().getTime())
       return 403;
     const plan = await authorized(path);

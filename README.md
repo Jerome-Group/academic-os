@@ -322,7 +322,9 @@ Projects workspace. A preview can use the [optional reader](docs/import-status-c
 Filing has no per-run or weekly call or token quota. The dashboard reports usage.
 An unchanged apply reuses the decision. Luna Max handles new packets. From the next Singapore morning, Sol Low checks uncertain proposals and rejected placements once per unchanged set of evidence. Weekly Astra Low reviews verified Unclassified placements.
 Open Filing to review holds and correct attachment names over private HTTPS.
-Your saved filename takes priority on the next filing pass and future reviews for that edition.
+Your saved filename triggers the next eligible filing pass and takes priority
+on future reviews for that edition. Protected files stay held. Other files
+continue through filing independently.
 Scheduled corrections with retained evidence wait for the next Monday
 in Singapore and use Astra Low. Manual filing can review them sooner.
 

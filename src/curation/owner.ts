@@ -19,6 +19,7 @@ const item = z.strictObject({
   issue: z.string(),
   editable: z.boolean(),
   requested: z.string().optional(),
+  pending: z.boolean().optional(),
   confirmed: z.boolean(),
   available: z.boolean(),
 });
@@ -72,6 +73,7 @@ export function requestName(
   )
     return false;
   row.requested = name;
+  row.pending = true;
   row.confirmed = false;
   return true;
 }
@@ -109,6 +111,7 @@ export function ownerChoices(
 }
 export function refreshBoard(
   data: Board,
+  inspected: Set<string>,
   entries: Edition[],
   current: Map<string, RecordRow>,
   issues: { edition: string; path: string; reason: string }[],
@@ -140,6 +143,7 @@ export function refreshBoard(
       requested: old?.requested,
       available: true,
       editable:
+        (!!placed || inspected.has(edition) || !!old?.requested) &&
         entry.kind === "attachment" &&
         !/\.(?:png|jpe?g|mp4|mov|m4v|webm)$/iu.test(title),
     });

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { z } from "zod";
 import { type AcademicConfig, resolveStateRoot } from "../config/index.js";
+import { readBoard } from "../curation/owner.js";
 import { observeImports, type VerifiedSite } from "../imports/observe.js";
 import { decode, digest, editionKey } from "../imports/records.js";
 import { readNoFollow } from "../mounted/read-safe-file.js";
@@ -70,10 +71,16 @@ export async function materialDemand(
     throw new Error("Check the material refresh clock.");
   const unchanged: string[] = [];
   let added = 0;
+  let corrections = false;
   for (const site of verified) {
     const id = site.route.course.siteId;
     const prior = before?.sites[id];
     const current = keys(site);
+    if (site.route.kind === "module") {
+      const board = await readBoard(directory, id, site.route.target);
+      if (board.rows.some((row) => row.pending && row.requested))
+        corrections = true;
+    }
     const known = new Set(prior);
     added += current.filter((k) => !known.has(k)).length;
     if (
@@ -83,7 +90,7 @@ export async function materialDemand(
     )
       unchanged.push(id);
   }
-  const due = added > 0 && now.getTime() - start >= 3600000;
+  const due = (added > 0 || corrections) && now.getTime() - start >= 3600000;
   const at = now.toISOString();
   await writeFileAtomically(
     path,
@@ -109,7 +116,10 @@ export async function filingDue(config: AcademicConfig, now: Date) {
         index,
         compare: false,
       });
-      if (!report.attemptId || report.outcome === "unobserved")
+      if (
+        !report.attemptId ||
+        (report.outcome === "unobserved" && !verified.length)
+      )
         throw new Error("Check the material pull.");
       return materialDemand(directory, now, report.attemptId, verified);
     },

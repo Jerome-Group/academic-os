@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TestContext } from "node:test";
@@ -20,7 +20,7 @@ export async function morningFixture(t: TestContext) {
       Y2S1: { root: "Modules/Y2S1", modules: ["MH2100"], status: "active" },
     },
   };
-  await mkdir(config.stateRoot);
+  await mkdir(config.stateRoot, { mode: 0o700 });
   const moduleRoot = join(config.driveMount, "Modules/Y2S1/MH2100");
   for (const [path, body] of moduleControlContents(validModuleControls())) {
     await mkdir(dirname(join(moduleRoot, path)), { recursive: true });

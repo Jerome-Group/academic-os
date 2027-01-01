@@ -9,7 +9,7 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import { writtenControlPaths as paths } from "../../src/conformance/control-paths.js";
@@ -19,6 +19,7 @@ import { fileImports } from "../../src/curation/file.js";
 import { readBoard, requestName, saveBoard } from "../../src/curation/owner.js";
 import { FilingReader } from "../../src/curation/reader.js";
 import { editionKey } from "../../src/imports/records.js";
+import { filingDue } from "../../src/routine/material-trigger.js";
 import {
   type Course,
   publishFixture,
@@ -678,7 +679,7 @@ console.log(JSON.stringify({type:"turn.completed"}));
     { id: "guide", name: "Setup Guide.pdf" },
     {
       id: "revision",
-      name: "Tutorial 01 Erratum.pdf",
+      name: "Worksheet Erratum.pdf",
       history: ["20 Tutorials/Tutorial_01_Questions.pdf"],
     },
     { id: "no-history", name: "Updated Resource.pdf" },
@@ -770,7 +771,7 @@ const [packet] = JSON.parse(fs.readFileSync(0, "utf8").trim().split("\\n").at(-1
 if (packet.items.some(({body}) => body.includes("Fail"))) process.exit(1);
 const items = packet.items.map(({id}) => ({
   id, kind:"tutorial", role:"hints", stem:"Tutorial_06_Revised_Hints", units:[],
-  block:"Tutorial 06", missing:"", evidence:"Issued revised hints."
+  block:"", missing:"", evidence:"Issued revised hints."
 }));
 console.log(JSON.stringify({type:"item.completed",item:{type:"agent_message",text:JSON.stringify({items})}}));
 console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_tokens:3}}));
@@ -779,8 +780,8 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   );
   const corrected = {
     ...issued,
-    path: "09 Tutorial 5-8/Tutorial 6 Revised Hints.txt",
-    body: "Tutorial 6 revised hints. New hint for integration.",
+    path: issued.path.replace("Hints", "Revised Hints"),
+    body: "Revised hints. Synthetic revision.",
   };
   const id = key(corrected.body);
   const sourceIdentity = sha256(issued.id);
@@ -880,7 +881,7 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
 
   const failed = {
     ...corrected,
-    body: "Tutorial 6 revised hints. Fail this model attempt.",
+    body: "Revised hints. Fail this model attempt.",
   };
   const missing = await run("2027-01-06T22:00:00Z", [failed]);
   assert.deepEqual(missing.readerAttempts, []);
@@ -1033,12 +1034,40 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   assert.equal(requestName(board, keep, "../MH2100_Invalid.txt"), false);
   assert.equal(requestName(board, keep, "MH2100_Owner.txt"), true);
   await saveBoard(directory, board);
+  assert.equal(
+    await filingDue(f.config, new Date("2027-01-02T22:59:00Z")),
+    false,
+  );
+  assert.equal(
+    await filingDue(f.config, new Date("2027-01-02T23:00:00Z")),
+    true,
+  );
   const corrected = await run("2027-01-02T23:00:00Z");
   assert.deepEqual(calls(corrected), []);
   assert.equal(
     await read(join(f.moduleRoot, fallback, "MH2100_Owner.txt")),
     materials[2]?.body,
   );
+  const conflict = join(f.root, "conflicting.json");
+  await writeFile(
+    conflict,
+    JSON.stringify([
+      {
+        edition: keep.edition,
+        decision: "source-only",
+        evidence: "Conflicting recommendation.",
+      },
+    ]),
+  );
+  const disputed = await fileImports(
+    f.config,
+    new Date("2027-01-02T23:01:00Z"),
+    { scheduled: true, decisions: conflict },
+  );
+  assert.deepEqual(disputed.reviewed, [
+    { edition: keep.edition, status: "disputed" },
+  ]);
+  assert.deepEqual(calls(disputed), []);
   const remaining = materials.filter(({ id }) => id !== "Guide");
   const weekly = await run("2027-01-03T22:00:00Z", remaining);
   assert.deepEqual(calls(weekly), [["gpt-6.3-astra", "low", 1, 7]]);
@@ -1217,8 +1246,26 @@ it("files useful administrative attachments with approved precedent and keeps do
   assert.match(report.gaps.join(" "), /Resources folder approved/u);
   assert.match(report.gaps.join(" "), /Possible worked material/u);
   assert.match(report.gaps.join(" "), /Possible personal records/u);
+  const reviewBoard = await readBoard(
+    join(f.config.stateRoot, "filing"),
+    sha256(lecture),
+    report.modules[0].target,
+  );
+  const privateItem = reviewBoard.rows.find((r) =>
+    r.issue.includes("Possible personal records"),
+  );
+  assert.ok(privateItem);
+  assert.equal(
+    requestName(
+      reviewBoard,
+      privateItem,
+      "MH2100_Guide" + extname(privateItem.title),
+    ),
+    false,
+  );
 
   const sent = await read(request);
+  assert.match(sent, /File every supported item/u);
   assert.match(sent, /File issued student-facing administrative references/u);
   assert.match(sent, /comparable previously filed material/u);
   assert.doesNotMatch(sent, /Matriculation number/u);

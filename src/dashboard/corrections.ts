@@ -34,6 +34,7 @@ export type ReviewRow = {
   title: string;
   reason: string;
   owner: string;
+  anchor?: string;
   ticket?: string;
   exact?: boolean;
   suggested?: string;
@@ -177,6 +178,9 @@ export function corrections(path: string, now: () => Date) {
             ? "Waiting for verified source."
             : "";
         const entry: ReviewRow = {
+          anchor:
+            "file-" +
+            sha256(JSON.stringify([siteId, row.edition])).slice(0, 20),
           module: name,
           title: displayText(row.title, 255) ?? "Private attachment",
           reason,

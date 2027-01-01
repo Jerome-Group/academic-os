@@ -13,7 +13,7 @@ export function state({ phase, shown, video, alert, filed }) {
 export function step(action) {
   return {
     Inspect: "inspect separately",
-    Report: "display public status and grouped usage",
+    Report: "display status, grouped usage and bounded activity",
     Refresh: "refresh",
   }[action];
 }

@@ -457,20 +457,28 @@ it("validates current-week totals without adding note checks twice or charging m
   const files = Array.from({ length: 7 }, (_, i) => ({
     module: "MH2100",
     title: "File " + i,
+    anchor: "file-" + i,
+    folder: "Tutorials",
     reason: "",
     owner: "",
     status: i === 0 ? "Queued" : "Filed",
     at: new Date(Date.parse(at) + 1000 * i).toISOString(),
   }));
-  const list = page(
-    d,
-    "/filing",
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    files,
-  );
+  const list = page(d, "/filing", undefined, undefined, undefined, undefined, [
+    ...files,
+    ...["Source only", "Notice"].map((status) => ({
+      module: "MH2100",
+      status,
+      title: "Excluded",
+      reason: "",
+      owner: "",
+    })),
+  ]);
+  assert.doesNotMatch(list, /Excluded|Register history/u);
+  assert.match(list, /id="file-6"/u);
+  const home = page(d, "/", undefined, undefined, undefined, undefined, files);
+  assert.match(home, /href="\/filing#file-6"/u);
+  assert.equal(home.match(/href="\/filing#file-/gu)?.length, 6);
   const [first, more] = list.split('class="more-files"');
   assert.equal(first?.match(/data-module=/gu)?.length, 5);
   assert.ok(first?.includes("File 0") && first.includes("File 6"));

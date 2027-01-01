@@ -10,7 +10,7 @@ Use the compiled CLI and an isolated configuration. Check the [bindings](coverag
 and compare the [chart](chart.mmd) to the local read, mismatch, attention and refresh cases.
 
 ```sh
-node --test dist/test/dashboard/dashboard.test.js
+node --test dist/test/dashboard/*.test.js
 bin/academic-os repo-models --subsystem local-dashboard --output "$aos_proof/dashboard-model"
 ```
 

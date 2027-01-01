@@ -137,6 +137,7 @@ export class FilingReader {
     defer: (id: string, error: unknown) => void,
     options?: {
       reconsider?: boolean;
+      audit?: "daily" | "weekly";
       correctionDue?: (id: string) => Promise<string | undefined>;
     },
   ) {
@@ -190,7 +191,13 @@ export class FilingReader {
         return data;
       }
     }
-    const reconsiderationIdentity = sha256(JSON.stringify([4, context, scope]));
+    const reconsiderationIdentity = sha256(
+      JSON.stringify(
+        options?.audit
+          ? [4, context, scope, options.audit]
+          : [4, context, scope],
+      ),
+    );
     const reconsiderationKey = (item: Item) =>
       sha256(reconsiderationIdentity + JSON.stringify(item));
     const reconsideredPath = (item: Item) =>
@@ -272,7 +279,7 @@ export class FilingReader {
           ) {
             const issue = await accept(cached.choice, item);
             if (issue) defer(item.id, new Error(issue));
-          } else pending.weekly.push(item);
+          } else pending[options.audit ?? "weekly"].push(item);
           continue;
         }
         if (correctionCandidate(item)) {
@@ -340,7 +347,10 @@ export class FilingReader {
           this.scheduled &&
           options?.reconsider &&
           data.attempts.some(
-            (row) => row.model === model && row.editions.includes(item.id),
+            (row) =>
+              row.model === model &&
+              row.editions.includes(item.id) &&
+              (!options.audit || row.keys?.includes(itemKey(item))),
           )
         )
           return false;

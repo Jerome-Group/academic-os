@@ -22,7 +22,7 @@
     "src/config/parse-config.ts": "51d1818daa855ce16b30d2d2c7d78911d935e3bf3db9c585ac6fdaf2f94587dc",
     "src/config/resolve-state-root.ts": "5c8fdad28e10d73efe86876742ae7a3f84be825f2e5e6fbe7683a879f57e0afe",
     "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
-    "src/curation/apply.ts": "53c74eca0a9003a62e2d6f2e60998f4d4f3c34291e7540eae6652ece4beeb0b8",
+    "src/curation/apply.ts": "cc648142f6f0062eacd0c7737b4a0b95730168100cd5f20cb3ec280d857fdd3f",
     "src/curation/file.ts": "0f7c5ed5f4b60d5a11eac91db4c0cbd77e0a4fb9f9e7fc18fc0bc2335f943913",
     "src/curation/gallery.ts": "39af9923482e0b27efd8ecce663af5bf4ff04a0dbaed9d1e11c9903c62a3a252",
     "src/curation/profile.ts": "312c89d710d6d9704e6c72dceacc94533ba004d607aca9887a2d75b663f1f0e4",
@@ -50,7 +50,7 @@
     "test/fixtures/manual-pull.ts": "65306c5cdb726afa9211ecbe1a2c51df95e60a98389f7b2c435334728e8ab2d0",
     "test/fixtures/morning.ts": "a772a2c5d5ea6f5e647aa2605031f85f182b480b0c5cf3acffa1e7158fea187d",
     "scripts/ntulearn-login.command": "33467a441e1131c56704c605a43abbba226f56a24c07f12dfbf61ca876116352",
-    "src/curation/owner.ts": "b1d9e1809313afc1d807d77e3455b7c1024f1ed23227d45d543fdc17d124a7d4",
+    "src/curation/owner.ts": "d88f3c4b569b1e8214a169a649411dda894f12d25ddc822089b86c66d95120bc",
     "src/dashboard/corrections.ts": "14f3d51bf7f4202197bfd5997fbe7908d7c08bb0225cee742b0665d562e49e4b"
   }
 }

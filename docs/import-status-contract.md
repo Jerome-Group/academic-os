@@ -17,9 +17,12 @@ targets in the private collection.
 For ambiguous new material, set `ntulearn.codexPath` to an authorized local
 Codex executable. It sends selected excerpts and related teaching units to
 GPT-6 Luna at maximum effort. The daily job uses GPT-6.2 Sol Low
-from the next Singapore morning for unresolved model decisions, reusing
-completed reviews while evidence stays unchanged. From the following week
-Astra Low checks previously unclassified placements with verified bytes. For a new attachment the reader can compare
+from the next Singapore morning for unresolved decisions and new placements.
+Astra Low checks the latest verified placements from the following week, including
+older Unclassified copies. Each pass can keep or correct a destination.
+Both require matching source and copy bytes. Saved owner choices take precedence.
+Completed checks leave the queue. A file already reviewed by Sol goes straight
+to weekly review and one reviewed by Astra needs no further automatic check. For a new attachment the reader can compare
 similar filenames and approved destinations in that Module. Follow the
 established placement unless the source supports a broader correction.
 Prefer an existing category or propose a descriptive Resources category

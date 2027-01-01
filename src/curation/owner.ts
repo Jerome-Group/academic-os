@@ -20,6 +20,7 @@ const item = z.strictObject({
   editable: z.boolean(),
   requested: z.string().optional(),
   pending: z.boolean().optional(),
+  audit: z.enum(["daily", "weekly", "done"]).optional(),
   confirmed: z.boolean(),
   available: z.boolean(),
 });
@@ -112,6 +113,7 @@ export function ownerChoices(
 export function refreshBoard(
   data: Board,
   inspected: Set<string>,
+  audits: Map<string, "daily" | "weekly" | "done">,
   entries: Edition[],
   current: Map<string, RecordRow>,
   issues: { edition: string; path: string; reason: string }[],
@@ -128,6 +130,12 @@ export function refreshBoard(
     const confirmed = !!placed && old?.requested === title;
     const issue =
       problems.get(edition)?.reason ??
+      (old?.audit === "done" &&
+      !old.requested &&
+      !audits.has(edition) &&
+      old.issue
+        ? old.issue
+        : undefined) ??
       (!confirmed && placed?.startsWith(fallback + "/")
         ? "Unclassified attachment"
         : "");
@@ -138,6 +146,7 @@ export function refreshBoard(
     rows.set(edition, {
       edition,
       title,
+      audit: audits.get(edition) ?? old?.audit,
       issue,
       confirmed,
       requested: old?.requested,

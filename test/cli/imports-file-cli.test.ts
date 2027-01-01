@@ -950,12 +950,17 @@ const assert = require("node:assert/strict");
 const args = process.argv.slice(2);
 const model = args[args.indexOf("-m") + 1];
 const [packet] = JSON.parse(require("node:fs").readFileSync(0, "utf8").trim().split("\\n").at(-1));
-const items = packet.items.map(({id, name, history}) => {
+const items = packet.items.map(({id, name, history,currentPlacement}) => {
   const stem = name.split("/").at(-1).replace(/\\.txt$/, "");
   const daily = model === "gpt-6.2-sol";
   const weekly = model === "gpt-6.3-astra";
-  if (daily) assert.match(history.join(" "), /Earlier proposal needed verification/);
-  if (weekly) assert.equal(stem, "Guide");
+  if (daily&&!currentPlacement) assert.match(history.join(" "), /Earlier proposal needed verification/);
+  if (weekly) assert.ok(currentPlacement);
+  if(currentPlacement){
+    assert.ok(!["Keep"].includes(stem));
+    const fix = stem==="Guide";
+    return {id,stem:weekly?"Computing_Guide":stem,kind:fix?"resource":"keep",role:"resource",units:["Course materials"],block:"",evidence:"Check the source against the filed title.",missing:"",resourceHome:fix?${JSON.stringify(home)}:""};
+  }
   const hold = stem === "Keep" || (stem === "Hold" && !daily);
   return {
     id, stem, kind: hold ? "hold" : "resource", role: "resource",
@@ -1006,7 +1011,15 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   assert.deepEqual(calls(await run("2027-01-01T02:00:00Z")), []);
   assert.deepEqual(calls(await run("2027-01-01T21:59:00Z")), []);
   const daily = await run("2027-01-01T22:00:00Z");
-  assert.deepEqual(calls(daily), [["gpt-6.2-sol", "low", 3, 7]]);
+  assert.deepEqual(calls(daily), [
+    ["gpt-6.2-sol", "low", 3, 7],
+    ["gpt-6.2-sol", "low", 2, 7],
+  ]);
+  assert.equal(daily.modules[0]?.refiled.length, 1, daily.gaps.join(" "));
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Guide.txt")),
+    materials[3]?.body,
+  );
   assert.match(daily.gaps.join(" "), /Need confirmed category/u);
   const afterDaily = await read(f.register);
   const edits = join(f.moduleRoot, fallback, "MH2100_Edited.txt");
@@ -1070,7 +1083,11 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   assert.deepEqual(calls(disputed), []);
   const remaining = materials.filter(({ id }) => id !== "Guide");
   const weekly = await run("2027-01-03T22:00:00Z", remaining);
-  assert.deepEqual(calls(weekly), [["gpt-6.3-astra", "low", 1, 7]]);
+  assert.deepEqual(calls(weekly), [["gpt-6.3-astra", "low", 3, 7]]);
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Computing_Guide.txt")),
+    materials[3]?.body,
+  );
   assert.equal(weekly.modules[0]?.refiled.length, 1);
   assert.equal(
     await read(join(f.moduleRoot, home, "MH2100_Guide.txt")),

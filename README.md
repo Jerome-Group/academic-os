@@ -320,7 +320,10 @@ Filing checks printed headings against the course, week and tutorial stream.
 Conflicting labels stay in the report. A project brief goes to the enabled
 Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-usage).
 Filing has no per-run or weekly call or token quota. The dashboard reports usage.
-An unchanged apply reuses the decision. Luna Max handles new packets. From the next Singapore morning, Sol Low checks uncertain proposals and rejected placements once per unchanged set of evidence. Weekly Astra Low reviews verified Unclassified placements.
+An unchanged apply reuses the decision. Luna Max handles new packets. From the next Singapore morning, Sol Low checks uncertain proposals and audits new placements.
+From the next week Astra Low reviews the latest verified editions, including
+earlier Unclassified attachments. Both can correct a wrong folder or filename.
+Completed checks are reused. An idle pass makes no filing model call.
 Open Filing to review holds and correct attachment names over private HTTPS.
 Your saved filename triggers the next eligible filing pass and takes priority
 on future reviews for that edition. Protected files stay held. Other files

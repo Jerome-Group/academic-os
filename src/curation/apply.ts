@@ -607,12 +607,49 @@ export async function reconcile(
     }
     return due;
   }
+  const audits = new Map<string, "daily" | "weekly">();
+  const previousChecks = new Map(
+    board.rows.map((row) => [row.edition, row.audit]),
+  );
+  const singapore = (date: Date) => new Date(date.getTime() + 8 * 3600000);
+  if (scheduled && !preview && singapore(now).getUTCHours() >= 6) {
+    const latest = new Map<string, string>();
+    for (const row of [...prior.values(), ...queued.values()])
+      latest.set(row.sourceIdentity, row.edition);
+    for (const entry of entries)
+      latest.set(entry.sourceIdentity, editionKey(course.siteId, entry));
+    for (const row of prior.values()) {
+      if (latest.get(row.sourceIdentity) !== row.edition) continue;
+      const stage =
+        previousChecks.get(row.edition) ??
+        (reorganizationCandidate(row) ? "weekly" : undefined);
+      if (
+        !stage ||
+        stage === "done" ||
+        row.siteId !== course.siteId ||
+        !row.placement ||
+        row.kind !== "attachment" ||
+        row.local ||
+        overrides.has(row.edition) ||
+        /\.(?:png|jpe?g)$/iu.test(row.relativePath)
+      )
+        continue;
+      const filed = new Date(row.timestamp);
+      if (monday(filed) < week) audits.set(row.edition, "weekly");
+      else if (
+        stage === "daily" &&
+        singapore(filed).toISOString().slice(0, 10) <
+          singapore(now).toISOString().slice(0, 10)
+      )
+        audits.set(row.edition, "daily");
+    }
+  }
   async function verifyReorganization(
     entry: Edition,
     row: NonNullable<ReturnType<typeof prior.get>>,
   ) {
     const destination = row.placement?.destination;
-    if (!destination || monday(new Date(row.timestamp)) >= week) return false;
+    if (!destination || !audits.has(row.edition)) return false;
     await verifyBytes(course.destination, entry);
     await checkCopy(root, destination, entry, index);
     return true;
@@ -624,8 +661,7 @@ export async function reconcile(
         row.siteId !== course.siteId ||
         listed.has(row.edition) ||
         overrides.has(row.edition) ||
-        !reorganizationCandidate(row) ||
-        monday(new Date(row.timestamp)) >= week
+        !audits.has(row.edition)
       )
         continue;
       try {
@@ -636,7 +672,13 @@ export async function reconcile(
         );
         entries.push({ ...row, bytes: (await lstat(source)).size });
         unlisted.add(row.edition);
-      } catch {}
+      } catch (error) {
+        correctionIssues.push({
+          edition: row.edition,
+          path: row.relativePath,
+          reason: reason(error),
+        });
+      }
     }
   }
   const archives = new Map<string, Resolution>();
@@ -649,6 +691,7 @@ export async function reconcile(
   const {
     choices,
     inspected,
+    completed,
     proposedCategories,
     pending: issues,
     runs,
@@ -660,7 +703,9 @@ export async function reconcile(
     overrides,
     directory,
     reader,
-    scheduled && !preview ? { correctionDue, verifyReorganization } : undefined,
+    scheduled && !preview
+      ? { audits, correctionDue, verifyReorganization }
+      : undefined,
   );
   issues.push(...correctionIssues);
   for (const [id, archive] of recovered) {
@@ -1041,13 +1086,37 @@ export async function reconcile(
         "Cannot verify a previously indexed lesson. Check the local copy and retry the gallery.",
     });
   if (!preview) {
-    refreshBoard(
-      board,
-      inspected,
-      entries,
-      moduleDecisions(await controls(root, paths.curationRegister)),
-      issues,
+    const current = moduleDecisions(
+      await controls(root, paths.curationRegister),
     );
+    const stages = new Map<string, "daily" | "weekly" | "done">();
+    for (const row of current.values()) {
+      if (
+        row.siteId !== course.siteId ||
+        !row.placement ||
+        row.kind !== "attachment" ||
+        row.local ||
+        overrides.has(row.edition)
+      )
+        continue;
+      if (completed.has(row.edition))
+        stages.set(
+          row.edition,
+          audits.get(row.edition) === "daily" ? "weekly" : "done",
+        );
+      else if (!prior.get(row.edition)?.placement) {
+        const model = runs.find((r) => r.editions.includes(row.edition))?.model;
+        stages.set(
+          row.edition,
+          model === "gpt-6.3-astra"
+            ? "done"
+            : model === "gpt-6.2-sol"
+              ? "weekly"
+              : "daily",
+        );
+      }
+    }
+    refreshBoard(board, inspected, stages, entries, current, issues);
     await saveBoard(directory, board);
   }
   const overview = page && { name: page.name, changed: page.changed };

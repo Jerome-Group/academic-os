@@ -24,6 +24,7 @@ import { page } from "../../src/dashboard/page.js";
 import { estimatedUsd } from "../../src/dashboard/pricing.js";
 import { deviceStats } from "../../src/dashboard/resources.js";
 import { nextSlot } from "../../src/dashboard/schedule.js";
+import { assessments } from "../../src/dashboard/semester.js";
 import { serve } from "../../src/dashboard/server.js";
 import { snapshot } from "../../src/dashboard/snapshot.js";
 import { nextRefresh } from "../../src/papers/run.js";
@@ -742,6 +743,8 @@ it("serves only the read-only loopback view and reflects recovery on refresh wit
   );
   assert.equal((await fetch(`${url}dashboard.css`)).status, 200);
   for (const [path, title] of [
+    ["modules", "Modules"],
+    ["assessments", "Assessments"],
     ["filing", "Filing decisions"],
     ["schedule", "Daily materials"],
     ["usage", "Est. API"],
@@ -1177,4 +1180,56 @@ it("shows partial weekly history failures without chat data and recovers on repl
       .state,
     "review",
   );
+});
+
+it("uses Singapore profile dates and separates planned tasks, tentative and revised assessments", async (t) => {
+  const f = await fixture(t);
+  const d = { ...(await f.view()), asOf: "2027-01-01T16:00:00.000Z" };
+  const profile = [
+    "## Assessment Structure",
+    "",
+    "| Component | Weight | Timing | Evidence |",
+    "| --- | --- | --- | --- |",
+    "| Quiz | 20% | 2027-01-02 (tentative) | private-content |",
+    "| Final | 60% | 2027-01-03 (revised) | private-content |",
+    "| Assignment | 20% | 2027-02-30 | private-content |",
+    "| Previous | unknown | 2027-01-01 | private-content |",
+    "## Other",
+    "| Irrelevant | 25% | 2027-01-02 | private-content |",
+  ].join("\n");
+  const plans = assessments(profile);
+  assert.equal(plans?.length, 4);
+  assert.equal(plans?.[2]?.date, null);
+  assert.equal(assessments(""), null);
+  const modules = [
+    {
+      code: "AB1234",
+      title: "Module",
+      materials: null,
+      work: { open: 1, done: 0, dates: ["2027-01-05"] },
+      assessments: plans,
+    },
+  ];
+  const render = (route: "/" | "/assessments" | "/modules") =>
+    page(
+      d,
+      route,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      [],
+      null,
+      modules,
+    );
+  assert.match(
+    render("/"),
+    /Quiz.*Tentative.*Today.*Final.*Revised.*Tomorrow/su,
+  );
+  assert.match(render("/assessments"), /Upcoming · 2/u);
+  assert.doesNotMatch(
+    render("/assessments"),
+    /2027-01-05|private-content|Irrelevant|2027-02-30/u,
+  );
+  assert.match(render("/modules"), /Earliest planned work · 2027-01-05/u);
 });

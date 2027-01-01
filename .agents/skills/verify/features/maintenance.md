@@ -28,6 +28,7 @@ Use [the dashboard suite](../../local-dashboard/SKILL.md) and its
 Start `bin/academic-os dashboard serve --config "$config" --port 0` on
 an isolated academic configuration. Check the printed URL and compare
 the page to `bin/academic-os dashboard status --config "$config" --json`.
+Compare module bars with the Source Map. Test Singapore midnight, tentative and revised profile dates and missing plans.
 Follow a latest file into its matching Filing decision. Check hidden notices,
 collapsed targets, protected image guidance and video details by lesson date. Compare resolved calls and pricing coverage on Overview and Stats.
 Filter Filing by topic and module on private HTTPS. Queue an existing folder,

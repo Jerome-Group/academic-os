@@ -958,7 +958,7 @@ const items = packet.items.map(({id, name, history,currentPlacement}) => {
   if (weekly) assert.ok(currentPlacement);
   if(currentPlacement){
     assert.ok(!["Keep"].includes(stem));
-    if(stem==="Sunday"&&daily)return {id,stem:"Sunday_Reference",kind:"resource",role:"resource",units:["Course materials"],block:"",evidence:"Source identifies reference.",missing:"",resourceHome:""};
+    if(stem==="Sunday")return {id,stem:daily?"Sunday_Reference":"Sunday_Setup_Reference",kind:"resource",role:"resource",units:["Course materials"],block:"",evidence:"Source identifies reference.",missing:"",resourceHome:""};
     const fix = stem==="Guide";
     return {id,stem:weekly?"Computing_Guide":stem,kind:fix?"resource":"keep",role:"resource",units:["Course materials"],block:"",evidence:"Check the source against the filed title.",missing:"",resourceHome:fix?${JSON.stringify(home)}:""};
   }
@@ -1123,10 +1123,17 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
     materials[3]?.body,
   );
   assert.equal(await read(edits), "Student edit to preserve.");
-  const afterWeekly = await read(f.register);
+
   assert.deepEqual(calls(await run("2027-01-04T22:00:00Z", remaining)), [
     ["gpt-6.3-astra", "low", 1, 7],
   ]);
+  for (const name of ["Sunday", "Sunday_Reference", "Sunday_Setup_Reference"])
+    assert.equal(
+      await read(join(f.moduleRoot, fallback, `MH2100_${name}.txt`)),
+      sunday.body,
+    );
+  const afterWeekly = await read(f.register);
+  assert.match(afterWeekly, /Sunday_Setup_Reference/u);
   assert.deepEqual(calls(await run("2027-01-05T22:00:00Z", remaining)), []);
   assert.equal(await read(f.register), afterWeekly);
 });

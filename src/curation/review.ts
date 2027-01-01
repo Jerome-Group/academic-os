@@ -1,4 +1,4 @@
-import { basename, extname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { artifactHomes } from "../contract/artifact-homes.js";
 import type { VerifiedSite } from "../imports/observe.js";
@@ -310,9 +310,11 @@ export async function translate(
         ? "lectures"
         : "practice_tests";
   const base = join(home, `${code}_${stem}`);
-  const copy = await existingCopy(root, home, code, entry);
+  const tracked = item.currentPlacement?.destination;
   const existing =
-    copy === item.currentPlacement?.destination ? undefined : copy;
+    tracked && dirname(tracked) === home
+      ? undefined
+      : await existingCopy(root, home, code, entry);
   if (existing && /annotated/iu.test(basename(existing)) && role === "lecture")
     role = "annotated";
   if (

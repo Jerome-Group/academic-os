@@ -258,6 +258,8 @@ Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
 machine that holds the receipts. Overview links to the six latest placed files and shows
 recorded videos by lesson date, transcript counts by Module, upcoming jobs,
 30 days of reader calls and the latest sign-in evidence.
+Modules compares mapped lectures, tutorials and past finals, open tasks and recent files.
+Assessments lists dated profile components and flags missing plans.
 Overview and Stats show reader success among resolved calls, measured tokens,
 estimated USD cost and pricing coverage by period. Filing groups current
 files by source, with five recent items per Module and outstanding reviews first.

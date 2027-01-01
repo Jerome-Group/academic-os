@@ -10,6 +10,7 @@ import { optional, owned } from "./observation.js";
 import { page } from "./page.js";
 import { resources } from "./resources.js";
 import { manualRuns } from "./runs.js";
+import { semester } from "./semester.js";
 import { configuration, snapshot } from "./snapshot.js";
 import { theme } from "./theme.js";
 import { usageOptions } from "./usage-panel.js";
@@ -231,6 +232,8 @@ export async function serve(
         req.url !== "/status.json" &&
         req.url !== "/filing" &&
         req.url !== "/corrections" &&
+        req.url !== "/modules" &&
+        req.url !== "/assessments" &&
         req.url !== "/schedule" &&
         req.url !== "/usage" &&
         req.url !== "/run" &&
@@ -279,7 +282,9 @@ export async function serve(
           "text/html",
           page(
             current,
-            req.url === "/schedule" ||
+            req.url === "/modules" ||
+              req.url === "/assessments" ||
+              req.url === "/schedule" ||
               req.url === "/filing" ||
               req.url === "/corrections"
               ? req.url
@@ -290,13 +295,19 @@ export async function serve(
             undefined,
             undefined,
             runs.access(),
-            req.url === "/filing" || editing || req.url === "/"
+            req.url === "/filing" ||
+              editing ||
+              req.url === "/modules" ||
+              req.url === "/"
               ? await reviews.view(origin, editing, true)
               : [],
             req.url === "/"
               ? await optional(async () =>
                   recordings(await configuration(path)),
                 )
+              : null,
+            ["/", "/modules", "/assessments"].includes(req.url ?? "")
+              ? await optional(async () => semester(await configuration(path)))
               : null,
           ),
         );

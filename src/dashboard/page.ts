@@ -3,6 +3,7 @@ import type { ReviewRow } from "./corrections.js";
 import type { Observation, State } from "./observation.js";
 import type { Resources } from "./resources.js";
 import type { RunView } from "./runs.js";
+import type { Semester } from "./semester.js";
 import type { Dashboard } from "./snapshot.js";
 import { initial, money, usageHref, usagePanel } from "./usage-panel.js";
 
@@ -420,7 +421,15 @@ function reviewQueue(rows: ReviewRow[]) {
   ${filters}${modules || "<p>No current decisions available.</p>"}</section>`;
 }
 type Route =
-  "/corrections" | "/filing" | "/" | "/schedule" | "/usage" | "/stats" | "/run";
+  | "/modules"
+  | "/assessments"
+  | "/corrections"
+  | "/filing"
+  | "/"
+  | "/schedule"
+  | "/usage"
+  | "/stats"
+  | "/run";
 function schedulePanel(d: Dashboard) {
   return `<section class="panel plan"><div class="heading"><h2>Schedule</h2><small>Singapore time</small></div>
   <div class="run headings"><span>Automation</span><span>Frequency</span><span>Next</span><span>Last run</span><span>Result</span></div>
@@ -598,9 +607,12 @@ export function page(
   access?: RunView["access"],
   reviews: ReviewRow[] = [],
   gallery: Gallery = null,
+  modules: Semester | null = null,
 ) {
   const tabs = [
     ["/", "Overview"],
+    ["/modules", "Modules"],
+    ["/assessments", "Assessments"],
     ["/filing", "Filing"],
     ["/schedule", "Schedule"],
     ["/usage", "Usage"],
@@ -608,24 +620,166 @@ export function page(
     ["/run", "Run now"],
   ] as const;
   const body =
-    route === "/filing" || route === "/corrections"
-      ? reviewQueue(reviews.filter(visible))
-      : route === "/run"
-        ? accessPanel(d, run) + runPanel(run)
-        : route === "/schedule"
-          ? schedulePanel(d)
-          : route === "/usage"
-            ? usagePanel(d, filters) +
-              '<details class="panel extra"><summary>Calendar periods and all-time totals</summary>' +
-              periods(d, false) +
-              "</details>"
-            : route === "/stats"
-              ? performance(d, true) +
-                filingReport(d, reviews.filter(visible)) +
-                statistics(d, host)
-              : `${operations(d, reviews)}${alerts(d)}${overview(d, reviews, gallery)}${performance(d)}${filingReport(d, reviews.filter(visible))}${accessPanel(d, undefined, access)}<div class="layout"><div>${courses(d)}</div>${services(d)}</div>`;
+    route === "/modules" || route === "/assessments"
+      ? study(d, modules, reviews, route)
+      : route === "/filing" || route === "/corrections"
+        ? reviewQueue(reviews.filter(visible))
+        : route === "/run"
+          ? accessPanel(d, run) + runPanel(run)
+          : route === "/schedule"
+            ? schedulePanel(d)
+            : route === "/usage"
+              ? usagePanel(d, filters) +
+                '<details class="panel extra"><summary>Calendar periods and all-time totals</summary>' +
+                periods(d, false) +
+                "</details>"
+              : route === "/stats"
+                ? performance(d, true) +
+                  filingReport(d, reviews.filter(visible)) +
+                  statistics(d, host)
+                : `${operations(d, reviews)}${alerts(d)}${study(d, modules, reviews, "/")}${overview(d, reviews, gallery)}${performance(d)}${filingReport(d, reviews.filter(visible))}${accessPanel(d, undefined, access)}<div class="layout"><div>${courses(d)}</div>${services(d)}</div>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">${run?.last?.active ? '<meta http-equiv="refresh" content="4">' : ""}<meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
  <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route === "/usage" ? usageHref(filters) : route}">${icon("refresh")}Refresh</a></div></header>
  <main class="wrap"><nav>${tabs.map(([url, title]) => `<a href="${url}"${route === url ? ' aria-current="page"' : ""}>${title}</a>`).join("")}</nav>${body}
  <footer>Academic OS + NTULearn · Singapore time</footer></main></body></html>`;
+}
+
+function study(
+  d: Dashboard,
+  modules: Semester | null,
+  files: ReviewRow[],
+  route: "/" | "/modules" | "/assessments",
+) {
+  if (!modules?.length)
+    return (
+      '<section class="panel heading"><h2>Active modules</h2><small>' +
+      (modules ? "No modules configured" : "Module data unavailable") +
+      "</small></section>"
+    );
+  const today = new Date(Date.parse(d.asOf) + 28800000)
+    .toISOString()
+    .slice(0, 10);
+  const entries = modules.flatMap(
+    (m) => m.assessments?.map((a) => ({ ...a, code: m.code })) ?? [],
+  );
+  const upcoming = entries
+    .filter((a) => a.date && a.date >= today)
+    .sort(
+      (a, b) =>
+        (a.date ?? "").localeCompare(b.date ?? "") ||
+        a.code.localeCompare(b.code),
+    );
+  const dated = modules.filter((m) =>
+    m.assessments?.some((a) => a.date),
+  ).length;
+  const missing = modules.filter((m) => !m.assessments).length;
+  const coverage =
+    dated +
+    " / " +
+    modules.length +
+    " profiles with dates" +
+    (missing ? " · " + missing + " unavailable" : "");
+  const link = (code: string) => "/modules#study-" + encodeURIComponent(code);
+  const dateRow = (a: (typeof entries)[number]) => {
+    const days = a.date
+      ? (Date.parse(a.date) - Date.parse(today)) / 86400000
+      : null;
+    const state =
+      days === null
+        ? "Date pending"
+        : days < 0
+          ? "Past"
+          : days === 0
+            ? "Today"
+            : days === 1
+              ? "Tomorrow"
+              : "In " + days + " days";
+    return `<a class="exam" href="${link(a.code)}"><b>${text(a.code)} · ${text(a.component)}</b><small>${a.date ?? "Undated"} · ${a.weight ?? "Weight unknown"}${a.flag === "tentative" ? " · Tentative" : a.flag === "revised" ? " · Revised" : ""}</small><span class="badge ${days === null || a.flag === "tentative" ? "waiting" : days < 0 ? "off" : days <= 7 ? "action" : "good"}">${state}</span></a>`;
+  };
+  const agenda = (limit: number) =>
+    upcoming.slice(0, limit).map(dateRow).join("") ||
+    '<div class="no-date"><span class="badge waiting">No upcoming dates recorded</span></div>';
+  const count = (key: "lectures" | "tutorials" | "papers") =>
+    modules.reduce((n, m) => n + (m.materials?.[key] ?? 0), 0);
+  const totals = `<span>${count("lectures")} lectures</span><span>${count("tutorials")} tutorials</span><span>${count("papers")} past finals</span>${modules.some((m) => !m.materials) ? "<span>Partial</span>" : ""}`;
+  if (route === "/")
+    return `<div class="term"><section class="panel"><div class="heading"><h2>Active modules · ${modules.length}</h2><a href="/modules">Modules →</a></div><div class="shortcuts">${modules
+      .slice(0, 8)
+      .map(
+        (m) =>
+          `<a href="${link(m.code)}" title="${text(m.title ?? m.code)}">${text(m.code)}</a>`,
+      )
+      .join(
+        "",
+      )}</div><div class="counts">${totals}</div></section><section class="panel"><div class="heading"><h2>Upcoming assessments</h2><a href="/assessments">All →</a></div>${agenda(2)}<small class="coverage">${coverage}</small></section></div>`;
+  if (route === "/assessments") {
+    const groups = modules
+      .map((m) => {
+        const list = entries.filter((a) => a.code === m.code);
+        const status = !m.assessments
+          ? "Unavailable"
+          : !list.length
+            ? "Plan pending"
+            : list.some((a) => !a.date)
+              ? "Dates pending"
+              : "Dated";
+        return `<details id="plan-${text(m.code)}"><summary><b>${text(m.code)}</b><span class="target">${text(m.title ?? "")}</span><span class="badge ${status === "Dated" ? "good" : status === "Unavailable" ? "action" : "waiting"}">${status}</span>${icon("arrow")}</summary>${list.map(dateRow).join("") || `<div class="details">${m.assessments ? "No components listed in the module profile." : "Profile unavailable."}</div>`}</details>`;
+      })
+      .join("");
+    return `<div class="report-head"><h2>Assessments · ${text(d.semester)}</h2><small>Module profiles · ${today} SGT</small></div><div class="term"><section class="panel"><div class="heading"><h2>Upcoming · ${upcoming.length}</h2><small>Next 10</small></div>${agenda(10)}<small class="coverage">${coverage}</small></section><section class="panel"><div class="heading"><h2>Assessment plans</h2><small>Dates & weights</small></div>${groups}</section></div>`;
+  }
+  const peak = Math.max(
+    1,
+    ...modules.map((m) =>
+      m.materials
+        ? m.materials.lectures + m.materials.tutorials + m.materials.papers
+        : 0,
+    ),
+  );
+  const cards = modules
+    .map((m) => {
+      const map = m.materials;
+      const work = m.work;
+      const next = upcoming.find((a) => a.code === m.code);
+      const recent = files
+        .filter(
+          (f) => f.module === m.code && f.folder && f.anchor && visible(f),
+        )
+        .sort(
+          (a, b) =>
+            (b.at ?? "").localeCompare(a.at ?? "") ||
+            a.title.localeCompare(b.title),
+        );
+      const bars = map ? [map.lectures, map.tutorials, map.papers] : [];
+      let offset = 0;
+      const chart = bars
+        .map((n, i) => {
+          const x = offset;
+          offset += n;
+          return `<rect x="${x}" height="1" width="${n}" class="seg${i}"/>`;
+        })
+        .join("");
+      const sites = d.routes.filter((r) => r.name === m.code);
+      return `<section class="panel module" id="study-${text(m.code)}"><div class="heading"><h2>${text(m.code)}</h2>${recent.length ? `<a href="/filing#module-${encodeURIComponent(m.code)}">${recent.length} ${recent.length === 1 ? "file" : "files"} →</a>` : ""}</div><h3>${text(m.title ?? "Definition unavailable")}</h3>
+ <svg class="segments" viewBox="0 0 ${peak} 1" preserveAspectRatio="none" aria-hidden="true">${chart}</svg>
+ <div class="legend">${map ? bars.map((n, i) => `<span><i class="seg${i}"></i>${["Lectures", "Tutorials", "Past finals"][i]} <b>${n}</b></span>`).join("") : "Source map unavailable"}</div>
+ ${map?.topics.length ? `<small>${map.topics.map(text).join(" · ")}</small>` : ""}
+ <div class="module-line"><span>Tasks</span><b>${work ? work.open + " open · " + work.done + " completed" : "Unavailable"}</b></div>
+ ${work?.dates[0] ? `<small>Earliest planned work · ${work.dates[0]}</small>` : ""}
+ <a class="module-line" href="/assessments#plan-${encodeURIComponent(m.code)}"><span>Next assessment</span><b>${next ? text(next.component) + " · " + next.date + (next.flag === "tentative" ? " · Tentative" : "") : m.assessments ? "No upcoming date" : "Unavailable"}</b></a>
+ ${sites.map((site) => `<div class="module-line"><span>${text(site.role)} · Materials</span>${badge(site.material)}</div><div class="module-line"><span>Videos</span>${badge(site.videos)}</div>`).join("")}
+ ${
+   recent.length
+     ? `<details><summary>Recent files · ${Math.min(3, recent.length)} ${icon("arrow")}</summary>${recent
+         .slice(0, 3)
+         .map(
+           (f) =>
+             `<a class="module-line" href="/filing#${text(f.anchor ?? "")}">${text(f.title)} ${fileStatus(f.status ?? "Filed")}</a>`,
+         )
+         .join("")}</details>`
+     : ""
+ }</section>`;
+    })
+    .join("");
+  return `<div class="report-head"><h2>${text(d.semester)} · ${modules.length} modules</h2><small>Mapped materials · bars share one scale</small><a href="/assessments">Assessments →</a></div><div class="module-grid">${cards}</div>`;
 }

@@ -439,6 +439,12 @@ provider, file content or change a Task. The same fields are available
 at `/status.json` and through `academic-os dashboard status --config "$config" --json`.
 Check the observation times before acting. All displayed times are in Singapore.
 
+- Modules follows the active semester roster. Bars compare mapped lecture
+  files, tutorial sources and past finals. Expand up to three recent placements.
+  Task dates indicate planned work. Assessments takes explicit ISO dates from
+  the Module Profile assessment table, including tentative and revised markers.
+  Overview shows the next two, Assessments the next ten from today in Singapore.
+  Expand a plan for undated components, weights and earlier dates.
 - Overview links to six latest placements in the current filing board. Expand
   videos for the original title, purpose and part. Gallery counts come from local
   transcript reservations across active and past Modules. The six recent lessons

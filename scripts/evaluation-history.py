@@ -361,7 +361,9 @@ def candidates(db, args):
     filters = ["h.present=1", "h.changed>?"]
     params = [args.after]
     inventory = getattr(args, "inventory", False)
-    if not args.all and not inventory:
+    if args.side_chats:
+        filters.append("e.kind='companion'")
+    elif not args.all and not inventory:
         filters.extend(["e.scope IS NOT NULL", "e.kind IN ('user','companion')", "e.evidence='rollout'"])
     if not inventory or args.search:
         filters.append("e.kind IN ('user','companion','agent-created','prompt-log')")
@@ -543,16 +545,74 @@ def show(db, args):
             "footer": json.loads(row["footer"])}
 
 
+def family(db, args):
+    rows, edges, aliases = [], {}, {}
+    for row in db.execute("""
+        SELECT e.profile,e.thread,e.digest,e.kind,e.scope,e.evidence,e.edition,
+               json_extract(e.header,'$.parent') AS parent,
+               json_extract(e.header,'$.meta.nativeThreadId') AS native,
+               json_extract(e.header,'$.meta.codexThreads') AS providers,
+               json_extract(e.footer,'$.messages') AS messages
+          FROM heads h JOIN editions e USING(edition)
+         WHERE h.present=1 AND (e.kind IN ('user','companion') OR
+               (e.kind='agent-created' AND json_extract(e.header,'$.source')='t3'
+                AND json_extract(e.header,'$.meta.relationship') IS NULL))
+         ORDER BY e.kind,e.profile,e.thread
+    """):
+        item = dict(row)
+        thread = item["thread"]
+        if item["native"]:
+            aliases[item["native"]] = thread
+        item["providers"] = json.loads(item["providers"] or "[]")
+        for other in [item["parent"], *item["providers"]]:
+            if other:
+                edges.setdefault(thread, set()).add(other)
+                edges.setdefault(other, set()).add(thread)
+        rows.append(item)
+    pending, found = [aliases.get(args.thread, args.thread)], set()
+    while pending:
+        current = pending.pop()
+        if current not in found:
+            found.add(current)
+            pending.extend(edges.get(current, ()))
+    items = [item for item in rows if item["thread"] in found]
+    require(items, "No current conversation found")
+    canonical = {}
+    def identity(key):
+        while key in canonical:
+            key = canonical[key]
+        return key
+    for item in items:
+        for ref in item["providers"]:
+            left, right = sorted((identity(item["thread"]), identity(ref)))
+            if left != right:
+                canonical[right] = left
+    sides = set()
+    for item in items:
+        item["conversation"] = identity(item["thread"])
+        if item["kind"] == "companion":
+            sides.add(item["conversation"])
+        item["coverage"] = dict(db.execute("""
+            SELECT count(*) AS turns,count(json_extract(body,'$.meta.model')) AS models,
+                   count(json_extract(body,'$.meta.effort')) AS efforts,
+                   count(json_extract(body,'$.meta.tokens.total_tokens')) AS totals
+              FROM events JOIN fragments USING(hash)
+             WHERE edition=? AND json_extract(body,'$.kind')='turn'
+        """, (item.pop("edition"),)).fetchone())
+    return {"sideChats": len(sides), "items": items}
+
+
 def links(db):
     parents = {}
     def root(node):
         while node in parents:
             node = parents[node]
         return node
-    for child, parent, base in db.execute("""
-        SELECT thread,json_extract(header,'$.parent'),json_extract(header,'$.meta.lineage.baseThreadId')
+    for child, parent, base, providers in db.execute("""
+        SELECT thread,json_extract(header,'$.parent'),json_extract(header,'$.meta.lineage.baseThreadId'),
+               json_extract(header,'$.meta.codexThreads')
         FROM editions WHERE kind NOT IN ('delegated','exec','background')"""):
-        for other in (parent, base):
+        for other in (parent, base, *json.loads(providers or "[]")):
             if other and root(child) != root(other):
                 parents[root(child)] = root(other)
     pins = [dict(r) for r in db.execute("""
@@ -685,6 +745,8 @@ def main():
     update.add_argument("--timeout-seconds", type=int, default=DEFAULT_TIMEOUT_SECONDS,
                         help=f"Reader deadline in seconds (default {DEFAULT_TIMEOUT_SECONDS})")
     filters = argparse.ArgumentParser(add_help=False)
+    actions.add_parser("family").add_argument("thread")
+    filters.add_argument("--side-chats", action="store_true")
     filters.add_argument("--profile")
     filters.add_argument("--scope")
     filters.add_argument("--after", type=int, default=0, help="Last successful refresh number already reviewed")
@@ -729,7 +791,7 @@ def main():
         elif action == "verify":
             result = verify(db)
         else:
-            result = {"refresh": refresh, "list": candidates, "show": show, "pin": pin,
+            result = {"refresh": refresh, "list": candidates, "show": show, "family": family, "pin": pin,
                       "corroborate": corroborate, "grade": grade, "progress": progress}[action](db, args)
     print(encoded(result))
     if result.get("staleOrMissing"):

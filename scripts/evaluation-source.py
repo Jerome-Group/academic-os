@@ -34,6 +34,7 @@ SAFE_LABEL = re.compile(r"[A-Za-z0-9_.:-]{1,96}")
 MEMORY_CITATION = "<oai-mem-citation>"
 READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 INJECTED_PREFIXES = (
+    "[T3 Code: the agent in T3 thread ",
     "Side conversation boundary.\n\nEverything before",
     "# AGENTS.md instructions for", "<environment_context>", "<permissions instructions>",
     "<skills_instructions>", "<system_instruction>", "<subagent_notification>",
@@ -232,11 +233,13 @@ def index_rows(connection):
         raise Unavailable()
     optional = {
         "title", "archived", "source", "agent_path", "thread_source",
+        "model", "reasoning_effort", "model_provider", "tokens_used",
         "attached_thread_parent_id", "created_at", "created_at_ms", "updated_at", "updated_at_ms",
     }
     selections = sorted(required | (optional & columns))
     bounded = {"id": 64, "title": 65_536, "cwd": 65_536, "rollout_path": 65_536,
                "source": 16_384, "thread_source": 1_024, "agent_path": 1_024,
+               "model": 128, "reasoning_effort": 128, "model_provider": 128, "tokens_used": 32,
                "attached_thread_parent_id": 1_024}
     limits = [
         f"CASE WHEN {name} IS NULL OR length(CAST({name} AS BLOB)) <= {bounded[name]} THEN {name} ELSE 'invalid' END AS {name}"
@@ -512,7 +515,7 @@ class Rollout:
         self.tools = collections.Counter()
         self.tokens = {}
         self.turn = None
-        self.model = None
+        self.context = (None, {})
         self.status = None
 
     def consume(self, stream, selected_messages=None):
@@ -565,10 +568,13 @@ class Rollout:
             timestamp = milliseconds(row.get("timestamp"))
             kind = payload.get("type")
             if row.get("type") == "turn_context":
-                self.model = label(payload.get("model"))
+                settings = {"model": label(payload.get("model")),
+                            "effort": label(payload.get("effort") or payload.get("reasoning_effort"))}
                 context_id = get_uuid(payload.get("turn_id"))
+                self.context = (context_id, settings)
                 if self.turn and (context_id is None or context_id == self.turn["turn"]):
-                    self.turn["meta"]["model"] = self.model
+                    self.turn["meta"].update(settings)
+                    self.context = (None, {})
                 continue
             if row.get("type") == "event_msg":
                 if kind in ("task_started", "turn_started"):
@@ -578,7 +584,8 @@ class Rollout:
                     if self.turn:
                         yield self.finish_turn(None, None, "incomplete")
                     self.turn = {"kind": "turn", "turn": active_key, "started": timestamp,
-                                 "ended": None, "meta": {"model": self.model}}
+                                 "ended": None, "meta": dict(self.context[1]) if self.context[0] in (None, active_key) else {}}
+                    self.context = (None, {})
                     self.status = "running"
                     continue
                 if kind in ("task_complete", "turn_completed", "turn_aborted", "task_failed"):
@@ -891,6 +898,10 @@ def read_thread(row, home, variants, projected, seen, stats):
         header["fingerprint"] = fingerprint(header, index_key, file_key)
         emit_thread(header, (), {}, seen, stats)
         return
+    metadata["settings"] = {key: label(row.get(key)) for key in ("model", "reasoning_effort", "model_provider")}
+    if type(row.get("tokens_used")) is int and 0 <= row["tokens_used"] < 2**53:
+        metadata["settings"]["tokens_used"] = row["tokens_used"]
+    index_key = hashlib.sha256(encode([index_key, metadata["settings"], "turn-effort-v1"])).hexdigest()
     rollout_key = fingerprint(header, index_key, file_key)
     if selected is not None and seen.get(tid) == rollout_key:
         stats["unchanged"] += 1

@@ -43,6 +43,15 @@ instead of reusing a matching fingerprint. Compare the per-profile edition
 counts with the [host inventory](../../../../skills/finish/references/history.md)
 when a host changes or counts disagree.
 
+## Review side chats first
+
+Run `academic-os repo-history list --side-chats` and follow each parent with
+`academic-os repo-history family "$thread"`. Either a T3 or Codex ID works.
+Group rows by `conversation` before counting cases or usage. Read the parent
+answer and follow-ups with `show`. Prioritize repeated clarification, requests
+for missing steps and corrections. Distinguish independent tangents from
+confusion. Keep the whole family in one evaluation split.
+
 ## Inspect evidence
 
 Read the complete exchange, including interruptions, owner corrections, the

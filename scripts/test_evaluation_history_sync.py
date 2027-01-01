@@ -66,6 +66,19 @@ class HistorySync(unittest.TestCase):
                 ("test.t3", "Synthetic T3 question"),
                 ("test.t3", "Synthetic T3 answer"),
             ])
+            family = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "evaluation-history.py"),
+                "--store", str(corpus), "family", ARCHIVED_ID]))
+            self.assertEqual(family["sideChats"], 1)
+            by_native = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "evaluation-history.py"),
+                "--store", str(corpus), "family", "00000000-0000-0000-0000-000000000003"]))
+            self.assertEqual(family, by_native)
+            child = family["items"][0]
+            self.assertEqual((child["thread"], child["scope"]), (T3_ID, "Y9S1/ZZ0000"))
+            self.assertEqual(child["coverage"], dict(turns=1, models=1, efforts=1, totals=1))
+            meta = json.loads(db.execute("""SELECT body FROM heads JOIN events USING(edition)
+                JOIN fragments USING(hash) WHERE profile='test.t3' AND json_extract(body,'$.kind')='turn'""").fetchone()[0])["meta"]
+            self.assertEqual((meta["effort"], meta["tokens"]["total_tokens"]), ("low", 120))
+            self.assertEqual(family["items"][1]["coverage"]["efforts"], 1)
             baseline = db.execute("SELECT count(*) FROM editions").fetchone()[0]
             self.assertEqual([item["unchanged"] for item in run(0)["sources"]], [1, 1])
             self.assertEqual(db.execute("SELECT count(*) FROM editions").fetchone()[0], baseline)
@@ -81,8 +94,28 @@ class HistorySync(unittest.TestCase):
             self.assertEqual(result["sources"][1]["updated"], 1)
             self.assertEqual(result["sources"][2]["error"], "source-unavailable")
             self.assertIn(("test.t3", "Synthetic revised answer"), self.conversations(db))
-            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE edition=?", (original,)).fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE edition=?", (original,)).fetchone()[0], 3)
             self.assertEqual(db.execute("SELECT count(*) FROM heads WHERE profile='test.offline'").fetchone()[0], 0)
+            with sqlite3.connect(t3 / "statev2.sqlite") as upstream:
+                for table, columns in [
+                    ("threads", "project_id,archived_at,deleted_at,created_at,title,payload_json"),
+                    ("provider_threads", "payload_json"),
+                    ("turn_items", "ordinal,'copy',type,status,updated_at,provider_turn_id,payload_json"),
+                ]:
+                    name = "orchestration_v2_projection_" + table
+                    upstream.execute(f"INSERT INTO {name} SELECT 'copy',{columns} FROM {name} WHERE thread_id=?"
+                                     + (" AND turn_item_id='q'" if table == "turn_items" else ""), (T3_ID,))
+            run(2)
+            joined = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "evaluation-history.py"),
+                "--store", str(corpus), "family", "copy"]))
+            self.assertEqual(len(joined["items"]), 3)
+            self.assertEqual(joined["sideChats"], 1)
+            with sqlite3.connect(t3 / "statev2.sqlite") as upstream:
+                upstream.execute("DELETE FROM orchestration_v2_projection_provider_threads WHERE thread_id='copy'")
+            run(2)
+            unlinked = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "evaluation-history.py"),
+                "--store", str(corpus), "family", "copy"]))
+            self.assertEqual(unlinked["sideChats"], 2)
             t3.rename(root / "offline-t3")
             result = run(2)
             self.assertEqual(result["sources"][1]["outcome"], "failed")
@@ -103,6 +136,9 @@ class HistorySync(unittest.TestCase):
         cwd = "/synthetic/Modules/Y9S1/ZZ0000"
         records = [
             ("session_meta", {"id": ARCHIVED_ID, "source": "vscode", "cwd": cwd}),
+            ("turn_context", {"model": "fixture", "effort": "medium"}),
+            ("event_msg", {"type": "task_started", "turn_id": ARCHIVED_ID}),
+            ("event_msg", {"type": "user_message", "message": "[T3 Code: the agent in T3 thread synthetic]"}),
             ("response_item", {"type": "message", "role": "user",
                                "content": [{"type": "input_text", "text": "Synthetic archived question"}]}),
         ]
@@ -126,10 +162,27 @@ class HistorySync(unittest.TestCase):
                 thread_id TEXT, ordinal INTEGER, turn_item_id TEXT PRIMARY KEY, type TEXT,
                 status TEXT, updated_at TEXT, provider_turn_id TEXT, payload_json TEXT);
               CREATE INDEX items_by_thread ON orchestration_v2_projection_turn_items(thread_id,ordinal,turn_item_id);
+              CREATE TABLE orchestration_v2_projection_provider_turns(provider_turn_id,thread_id,started_at,
+                completed_at,status,payload_json,run_attempt_id,ordinal);
+              CREATE TABLE orchestration_v2_projection_run_attempts(attempt_id,thread_id,run_id);
+              CREATE TABLE orchestration_v2_projection_runs(run_id,thread_id,provider,payload_json);
+              CREATE TABLE orchestration_v2_projection_provider_threads(thread_id,payload_json);
               INSERT INTO projection_projects VALUES('fixture','/synthetic/Modules/Y9S1/ZZ0000');
             """)
             db.execute("INSERT INTO orchestration_v2_projection_threads VALUES(?,?,?,?,?,?,?)",
                        (T3_ID, "fixture", STAMP, None, STAMP, "Synthetic T3", '{"createdBy":"user"}'))
+            db.execute("UPDATE orchestration_v2_projection_threads SET payload_json=?", (json.dumps({
+                "createdBy": "system", "lineage": {"parentThreadId": ARCHIVED_ID, "relationshipToParent": "fork"}}),))
+            db.execute("INSERT INTO orchestration_v2_projection_provider_threads VALUES(?,?)",
+                       (T3_ID, json.dumps({"driver": "codex", "nativeThreadRef": {
+                           "nativeId": "00000000-0000-0000-0000-000000000003"}})))
+            db.execute("INSERT INTO orchestration_v2_projection_provider_turns VALUES(?,?,?,?,?,?,1,1)",
+                       (T3_ID, T3_ID, STAMP, STAMP, "completed", json.dumps({"model": "fixture",
+                        "turnTokenUsage": {"inputTokens": 100, "outputTokens": 20, "cachedInputTokens": 80}})))
+            db.execute("INSERT INTO orchestration_v2_projection_run_attempts VALUES(1,?,1)", (T3_ID,))
+            db.execute("INSERT INTO orchestration_v2_projection_runs VALUES(1,?,?,?)",
+                       (T3_ID, "codex", json.dumps({"modelSelection": {"options": [
+                           {"id": "reasoningEffort", "value": "low"}]}})))
             messages = [
                 ("q", "user", "Synthetic T3 question", "user"),
                 ("a", "assistant", "Synthetic T3 answer", "agent"),

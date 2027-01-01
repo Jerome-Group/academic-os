@@ -89,7 +89,7 @@ def collect(db, source, kind):
             """, (source.profile,)).fetchone()
         result.update({name: update.get(name, 0) for name in ("added", "updated", "unchanged", "absent")})
         result.update(outcome="completed", indexed=total, archived=archived)
-        for name in ("legacyMessages", "omittedMessages", "incompleteMessages",
+        for name in ("injected", "stoppedMessages", "legacyMessages", "omittedMessages", "incompleteMessages",
                      "unindexedRolloutIds", "unsupportedFiles", "unsafeFiles"):
             if update["stats"].get(name):
                 result[name] = update["stats"][name]

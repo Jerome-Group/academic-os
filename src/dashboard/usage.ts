@@ -60,6 +60,7 @@ type Attempt = {
   model?: string | undefined;
   retry: boolean;
   reservedTokens: number;
+  success?: boolean;
   failed: boolean;
   usage: Tokens | null;
   scope?: string;
@@ -145,6 +146,7 @@ async function filingWeek(file: string, archived: boolean, now: Date) {
     usage: t.usage,
     retry: t.retry,
     elapsedMs: t.elapsedMs,
+    success: t.status === "complete",
     failed: t.status === "failed" || t.status === "overrun",
     reservedTokens: t.charged,
   }));
@@ -161,7 +163,11 @@ async function mediaWeek(file: string, week: string, now: Date) {
   const attempts = data.attempts.map((v) => {
     const t = mediaAttempt.parse(v);
     if (t.state === "accepted" && !t.usage) throw new Error("Missing usage.");
-    return { ...t, failed: t.state === "failed" };
+    return {
+      ...t,
+      success: t.state === "accepted",
+      failed: t.state === "failed",
+    };
   });
   validate(attempts, now, week);
   if (!isDeepStrictEqual(data.summary, sum(attempts)))
@@ -305,14 +311,22 @@ function stats(rows: Attempt[]) {
     priced++;
   }
   const times = rows.flatMap((r) => (r.elapsedMs == null ? [] : [r.elapsedMs]));
+  times.sort((a, b) => a - b);
   const summary = sum(rows);
   const measured = summary.calls - summary.unknown;
   return {
     ...summary,
+    successes: rows.filter((r) => r.success).length,
     priced,
     assumed,
     estimatedUsd: priced ? Number(amount.toFixed(9)) : null,
     timed: times.length,
+    medianMs: times.length
+      ? ((times[Math.floor((times.length - 1) / 2)] ?? 0) +
+          (times[Math.floor(times.length / 2)] ?? 0)) /
+        2
+      : null,
+    p95Ms: times[Math.ceil(times.length * 0.95) - 1] ?? null,
     meanMs: times.length
       ? Math.round(times.reduce((a, b) => a + b, 0) / times.length)
       : null,
@@ -422,6 +436,10 @@ export async function usage(config: AcademicConfig, now: Date) {
     return {
       since: since || null,
       total: stats([...academic, ...lessons]),
+      models: Array.from(
+        Map.groupBy([...academic, ...lessons], (r) => modelLabel(r.model)),
+        ([model, rows]) => ({ model, ...stats(rows) }),
+      ).sort((a, b) => b.calls - a.calls),
       filing: stats(academic),
       media: stats(lessons),
     };

@@ -446,6 +446,8 @@ export async function review(
   overrides: Map<string, Resolution>,
   directory: string,
   reader: FilingReader,
+  guidance: Map<string, string>,
+  proposedCategories: Map<string, string>,
   scheduled?: {
     audits: Map<string, "daily" | "weekly">;
     correctionDue: (id: string) => Promise<string | undefined>;
@@ -457,7 +459,6 @@ export async function review(
   const code = basename(root);
   const units = relatedUnits(map);
   const choices = new Map<string, Resolution>();
-  const proposedCategories = new Map<string, string>();
   const pending: { edition: string; path: string; reason: string }[] = [];
   const inspected = new Set<string>();
   const needs: Item[] = [];
@@ -470,7 +471,12 @@ export async function review(
   const material = new Map<string, Edition>();
   let retained: ReturnType<typeof retainedEditions> | undefined;
   function defer(id: string, error: unknown) {
-    if (!scheduled && reconsider.some((item) => item.id === id)) return;
+    if (
+      !scheduled &&
+      !guidance.has(id) &&
+      reconsider.some((item) => item.id === id)
+    )
+      return;
     pending.push({
       edition: id,
       path: material.get(id)?.relativePath ?? id,
@@ -479,6 +485,13 @@ export async function review(
   }
   async function accept(answer: Answer, item: Item) {
     const entry = material.get(item.id);
+    if (
+      item.ownerGuidance &&
+      (answer.kind === "keep" ||
+        (prior.has(item.id) && ["source-only", "notice"].includes(answer.kind)))
+    )
+      return "No placement change proposed. Review the saved guidance.";
+    if (item.ownerGuidance) completed.add(item.id);
     if (item.currentPlacement) {
       completed.add(item.id);
       if (answer.kind === "keep" && !answer.missing) return;
@@ -515,12 +528,17 @@ export async function review(
         const from = prior.get(item.id)?.placement?.destination;
         if (from) {
           const to = choice.placement?.destination;
-          if (!to || to === from) return;
+          if (!to || to === from)
+            return item.ownerGuidance
+              ? "No placement change proposed. Review the saved guidance."
+              : undefined;
           if (
             to.startsWith(unclassified) &&
             (!item.currentPlacement || categorized(from))
           )
-            return;
+            return item.ownerGuidance
+              ? "Choose a specific Resources category."
+              : undefined;
           choice.replaces = from;
         }
         choices.set(item.id, choice);
@@ -554,9 +572,9 @@ export async function review(
       !override &&
       !!existing &&
       (scheduled
-        ? scheduled.audits.has(id)
-        : reorganizationCandidate(existing));
-    if (revisit && existing && scheduled) {
+        ? scheduled.audits.has(id) || guidance.has(id)
+        : reorganizationCandidate(existing) || guidance.has(id));
+    if (revisit && existing?.placement && scheduled) {
       try {
         revisit = await scheduled.verifyReorganization(entry, existing);
       } catch (error) {
@@ -619,10 +637,17 @@ export async function review(
         !protect.test(item.body.slice(0, 175))
       )
         inspected.add(id);
-      const direct = revisit ? undefined : rule(item, units, code);
-      if (revisit) {
+      const preference = guidance.get(id);
+      if (preference) {
+        if (!inspected.has(id))
+          throw new Error("Review protected material privately.");
+        item.ownerGuidance = preference;
+      }
+      const direct =
+        revisit || preference ? undefined : rule(item, units, code);
+      if (revisit || preference) {
         const placement = existing?.placement;
-        if (scheduled && placement) {
+        if ((scheduled || preference) && placement) {
           const { destination, role, section } = placement;
           item.currentPlacement = { destination, role, section };
         }
@@ -635,7 +660,7 @@ export async function review(
         if (issue) defer(id, new Error(issue));
       } else needs.push(item);
     } catch (error) {
-      if (!revisit || scheduled) defer(id, error);
+      if (!revisit || scheduled || guidance.has(id)) defer(id, error);
     }
   }
   await reader.read(

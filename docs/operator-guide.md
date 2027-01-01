@@ -440,8 +440,9 @@ at `/status.json` and through `academic-os dashboard status --config "$config" -
 Check the observation times before acting. All displayed times are in Singapore.
 
 - Overview lists the latest six curated files across active and past Modules.
-  Filing refreshes every minute with up to 200 final decisions, including
-  renames and refiles. Times reflect register changes. A model appears only
+  Filing shows five recent items per Module with queued work and holds first.
+  Search includes collapsed results. Expand the register for up to 200 recent
+  decisions across semesters, including renames and refiles. A model appears only
   when the retained ledger supports the attribution.
 - The active roster uses scheduled IDs and bindings. The reader matches
   the producer's v1 daily and weekly summaries to their respective attempts,
@@ -534,13 +535,26 @@ runs the material watchdog and compares verified edition IDs with the last
 filing pass. A new edition or saved filename triggers the installed morning job for all available
 targets after a one-hour cooldown. A manual pull bypasses that cooldown. Busy producers defer the check. Use `--remove` alone to remove the job.
 
-Open **Filing → Correct filenames** over approved private HTTPS. The editor
-stays open while you type. An untouched hold remains eligible for review.
-Save a Module-prefixed filename with its original extension. The next verified
-filing pass applies your choice to that edition, retaining its existing
-folder and role or using Resources / Unclassified for an unplaced file.
-The owner choice persists across daily and weekly reviews. Conflicts, local
-edits and unavailable sources remain visible. A revised edition is separate.
+Open **Filing** over approved private HTTPS. Filter by Module or status and
+expand a file. Each row represents one source in the current collection.
+The topic distinguishes pages with identical system filenames. Register
+history covers up to 200 recent decisions across semesters.
+
+Choose an approved destination, name a new Resources category in Title Case,
+or supply a Module-prefixed filename with the original extension. An unplaced
+attachment defaults to Resources / Unclassified. A folder-only change uses
+the suggested Module filename when the original is unsuitable. Exact changes preserve the
+role. Add an optional explanation or send guidance alone for the reader to
+interpret. Keep sensitive information out of guidance. Protected material
+and unsupported changes can require private review. Saving queues the current
+edition for verified filing. A new request replaces the previous one.
+Refresh after filing to check confirmation, conflicts or unavailable sources.
+
+Overview shows this week's reader results and Stats shows all saved results.
+Success counts complete filing and accepted media calls among those calls
+and failures, including overruns. Pending and historical success-only imports
+are excluded. Cost estimates cover priced calls only. Automatic context and
+stopped messages count separately from missing chat content.
 
 Open `/run`. A Module includes all its approved roles. Run all processes
 the enabled sites in roster order. Each selected NTULearn pull includes

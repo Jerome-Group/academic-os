@@ -1,7 +1,7 @@
 export const title = "Run selected sites";
 export function state({ phase, shown }) {
   return {
-    Login: "Request local sign-in or save a filename",
+    Login: "Request local sign-in or queue a filing change",
     View: "View choices",
     Check: "Check approval and origin",
     Queue: "Check next eligible site",

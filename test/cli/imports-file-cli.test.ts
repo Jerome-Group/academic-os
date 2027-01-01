@@ -16,7 +16,12 @@ import { writtenControlPaths as paths } from "../../src/conformance/control-path
 import { readSourceMap } from "../../src/conformance/source-map.js";
 import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
 import { fileImports } from "../../src/curation/file.js";
-import { readBoard, requestName, saveBoard } from "../../src/curation/owner.js";
+import {
+  readBoard,
+  requestChange,
+  requestName,
+  saveBoard,
+} from "../../src/curation/owner.js";
 import { FilingReader } from "../../src/curation/reader.js";
 import { editionKey } from "../../src/imports/records.js";
 import { filingDue } from "../../src/routine/material-trigger.js";
@@ -950,7 +955,8 @@ const assert = require("node:assert/strict");
 const args = process.argv.slice(2);
 const model = args[args.indexOf("-m") + 1];
 const [packet] = JSON.parse(require("node:fs").readFileSync(0, "utf8").trim().split("\\n").at(-1));
-const items = packet.items.map(({id, name, history,currentPlacement}) => {
+const items = packet.items.map(({id, name, history,currentPlacement,ownerGuidance}) => {
+  if(ownerGuidance){assert.equal(ownerGuidance,"Move to computing guides");return {id,stem:"Owner_Choice",kind:"resource",role:"resource",units:["Course materials"],block:"",evidence:"Issued guidance.",missing:"",resourceHome:${JSON.stringify(home)}};}
   const stem = name.split("/").at(-1).replace(/\\.txt$/, "");
   const daily = model === "gpt-6.2-sol";
   const weekly = model === "gpt-6.3-astra";
@@ -1044,6 +1050,11 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   );
   const keep = board.rows.find((r) => r.title === "Keep.txt");
   assert.ok(keep);
+  const unplaced = { ...keep };
+  assert.ok(
+    requestChange(board, unplaced, "", home, "", "", await read(definition)),
+  );
+  assert.equal(unplaced.requested, "MH2100_Keep.txt");
   assert.match(keep.issue, /confirmed category/u);
   assert.equal(requestName(board, keep, "../MH2100_Invalid.txt"), false);
   assert.equal(requestName(board, keep, "MH2100_Owner.txt"), true);
@@ -1136,6 +1147,75 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   assert.match(afterWeekly, /Sunday_Setup_Reference/u);
   assert.deepEqual(calls(await run("2027-01-05T22:00:00Z", remaining)), []);
   assert.equal(await read(f.register), afterWeekly);
+  const latest = await readBoard(directory, board.site, board.target);
+  const chosen = latest.rows.find((r) => r.edition === keep.edition);
+  assert.ok(chosen);
+  assert.ok(
+    requestChange(
+      latest,
+      chosen,
+      "",
+      home,
+      "",
+      "Exact destination",
+      await read(definition),
+    ),
+  );
+  await saveBoard(directory, latest);
+  const moved = await run("2027-01-06T00:00:00Z", remaining);
+  assert.deepEqual(calls(moved), []);
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Owner.txt")),
+    materials[2]?.body,
+  );
+  const placed = await readBoard(directory, board.site, board.target);
+  const current = placed.rows.find((r) => r.edition === keep.edition);
+  assert.ok(current?.confirmed);
+  assert.ok(
+    requestChange(
+      placed,
+      current,
+      "",
+      "",
+      "",
+      "Move to computing guides",
+      await read(definition),
+    ),
+  );
+  await saveBoard(directory, placed);
+  const guided = await run("2027-01-06T01:00:00Z", remaining);
+  assert.equal(guided.readerAttempts.length, 1, guided.gaps.join(" "));
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Owner_Choice.txt")),
+    materials[2]?.body,
+  );
+  assert.deepEqual(calls(await run("2027-01-06T02:00:00Z", remaining)), []);
+  const final = await readBoard(directory, board.site, board.target);
+  const item = final.rows.find((r) => r.edition === keep.edition);
+  assert.ok(item?.confirmed);
+  assert.ok(
+    requestChange(
+      final,
+      item,
+      "",
+      "",
+      "Computing References",
+      "",
+      await read(definition),
+    ),
+  );
+  await saveBoard(directory, final);
+  const created = await run("2027-01-06T03:00:00Z", remaining);
+  assert.equal(created.modules[0]?.refiled.length, 1, created.gaps.join(" "));
+  assert.equal(
+    await read(
+      join(
+        f.moduleRoot,
+        "90 Resources/20 Computing References/MH2100_Owner_Choice.txt",
+      ),
+    ),
+    materials[2]?.body,
+  );
 });
 
 it("files useful administrative attachments with approved precedent and keeps doubtful files for review", async (t) => {

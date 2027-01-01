@@ -22,6 +22,6 @@
     "src/routine/material-window.ts": "b6cb393be040dc89eff77d0037f11fbd20525084",
     "src/routine/materials-refresh.ts": "ace05b9bdfecb279c6a18cac479de191e459667c",
     "test/routine/materials-refresh.test.ts": "9f682b07fd301187206507d3cb22019311b5d0d7",
-    "src/routine/material-trigger.ts": "754ce20a2b44b385fe22c796039da711f19dbd7a"
+    "src/routine/material-trigger.ts": "5020603b2c5de9a0a68e9fab42023a387da162fa"
   }
 }

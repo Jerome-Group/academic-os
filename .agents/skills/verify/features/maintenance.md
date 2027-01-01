@@ -29,7 +29,11 @@ Start `bin/academic-os dashboard serve --config "$config" --port 0` on
 an isolated academic configuration. Check the printed URL and compare
 the page to `bin/academic-os dashboard status --config "$config" --json`.
 Check that Overview shows final file names and Filing shows the matching
-decisions. Verify an unavailable history source raises an alert without
+decisions. Compare resolved calls and pricing coverage on Overview and Stats.
+Filter Filing by topic and module on private HTTPS. Queue an existing folder,
+a new Resources category and guidance alone in a fixture. Refresh after
+filing and verify the destination, prior bytes and confirmed status.
+Verify an unavailable history source raises an alert without
 rendering chat content. Check sign-in and recovery after a manual retry.
 Use the course filter and expand one site. A locked lecture and a
 successful tutorial must stay distinct. Remove one producer receipt and

@@ -36,7 +36,7 @@ export async function refreshServices(root: string, now: Date) {
   );
   const status = (value: unknown, name: string) => {
     const row = success.safeParse(value).data;
-    const next = `Check ${name} in the 30-minute refresh job.`;
+    const next = `Check ${name} in the 10-minute refresh job.`;
     if (
       !row ||
       row.lastAttempt > now.toISOString() ||
@@ -46,14 +46,14 @@ export async function refreshServices(root: string, now: Date) {
       return unknown(next);
     const state = row.exitCode
       ? "failed"
-      : now.getTime() - Date.parse(row.lastAttempt) > hour
+      : now.getTime() - Date.parse(row.lastAttempt) > hour / 3
         ? "overdue"
         : "current";
     return observation(
       state,
       row.lastAttempt,
       row.lastSuccess,
-      state === "current" ? "Every 30 minutes." : next,
+      state === "current" ? "Every 10 minutes." : next,
     );
   };
   return {

@@ -16,6 +16,7 @@ import { artifactHomes } from "../contract/artifact-homes.js";
 import { type VerifiedSite, verifyBytes } from "../imports/observe.js";
 import {
   decode,
+  digest,
   type Edition,
   editionKey,
   edition as editionSchema,
@@ -28,11 +29,13 @@ import {
 } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
 import { fileStamp, type MorningIndex } from "../routine/morning-index.js";
+import { writeFileAtomically } from "../write-file-atomically.js";
 import { publishCoursePage } from "./collection.js";
 import type { WeeklyLessons } from "./gallery.js";
+import { ownerChoices, readBoard, refreshBoard, saveBoard } from "./owner.js";
 import { linkedPage } from "./page.js";
 import { type Publisher, replaceText, stageExclusive } from "./publication.js";
-import type { FilingReader } from "./reader.js";
+import { type FilingReader, monday } from "./reader.js";
 import {
   checkDestination,
   components,
@@ -42,12 +45,18 @@ import {
   refiledPlacement,
 } from "./records.js";
 import { relate, studyMap, unrelate } from "./relationships.js";
+import { citesEdition } from "./research.js";
 import {
   addResourceCategories,
   type ResourceAddition,
   resourceAddition,
 } from "./resource-categories.js";
-import { review, sameDecision, selectedDecision } from "./review.js";
+import {
+  reorganizationCandidate,
+  review,
+  sameDecision,
+  selectedDecision,
+} from "./review.js";
 
 export async function ensureCopy(
   publisher: Publisher,
@@ -346,8 +355,11 @@ async function publish(
   await unlink(path);
 }
 
-async function archivedAttachment(route: Route, choice: Resolution) {
-  const ref = choice.archive;
+async function archivedAttachment(
+  route: Route,
+  expectedEdition: string,
+  ref: Resolution["archive"],
+) {
   if (!ref || route.course.siteId !== ref.siteId)
     throw new Error("Check the retained site and receipt.");
   const raw = await readNoFollow(
@@ -361,7 +373,7 @@ async function archivedAttachment(route: Route, choice: Resolution) {
   const journal = decode(
     raw,
     z.object({
-      schemaVersion: z.literal(2),
+      schemaVersion: z.union([z.literal(1), z.literal(2)]),
       kind: z.literal("attachment"),
       sourceIdentity: z.literal(ref.sourceIdentity),
       sha256: z.string(),
@@ -382,12 +394,47 @@ async function archivedAttachment(route: Route, choice: Resolution) {
   });
   if (
     sha256(raw) !== ref.receipt ||
-    editionKey(ref.siteId, row) !== choice.edition
+    editionKey(ref.siteId, row) !== expectedEdition
   )
     throw new Error(
       "Retained receipt and decision disagree. Check both digests.",
     );
   return row;
+}
+
+const correctionQueue = z.array(
+  z.strictObject({
+    edition: digest,
+    path: editionSchema.shape.relativePath,
+    sourceIdentity: digest,
+    receipt: digest,
+    due: z.iso.date(),
+  }),
+);
+const correctionCheckpoint = z.strictObject({
+  binding: digest,
+  rows: correctionQueue,
+  checksum: digest,
+});
+
+async function correctionReceipt(
+  route: Route,
+  entry: Edition,
+  index: MorningIndex,
+) {
+  const folder = join(
+    route.course.destination,
+    "Source editions",
+    entry.sourceIdentity,
+  );
+  if (!(await optionalLstat(folder))) return;
+  if ((await realpath(folder)) !== folder)
+    throw new Error("Redirected correction receipt directory.");
+  for (const file of await readdir(folder)) {
+    if (!/^[a-f0-9]{64}\.json$/u.test(file)) continue;
+    const receipt = file.slice(0, -5);
+    if (await citesEdition(route, entry, receipt, index)) return receipt;
+  }
 }
 
 export type ReviewStatus =
@@ -400,10 +447,11 @@ export async function reconcile(
   publisher: Publisher,
   now: Date,
   preview: boolean,
-  overrides: Map<string, Resolution>,
+  submitted: Map<string, Resolution>,
   reviewed: Map<string, ReviewStatus>,
   reader: FilingReader,
   lessons: WeeklyLessons = new Map(),
+  scheduled = false,
 ) {
   const { route, attemptId } = site;
   const { root, course } = route;
@@ -424,7 +472,7 @@ export async function reconcile(
     ) {
       for (const edition of plan.reviewed) {
         const row = decisions.get(edition);
-        const requested = overrides.get(edition);
+        const requested = submitted.get(edition);
         if (row?.siteId === course.siteId && requested)
           reviewed.set(
             edition,
@@ -446,11 +494,193 @@ export async function reconcile(
   const definition = await controls(root, paths.definition);
   const before = await controls(root, paths.curationRegister);
   const prior = moduleDecisions(before);
+  const board = await readBoard(directory, course.siteId, route.target);
+  const overrides = ownerChoices(board, prior, submitted);
   const original = await controls(root, paths.sourceMap);
   let map = studyMap(original);
   const normalized = JSON.stringify(map);
   const entries = [...site.entries];
   const listed = new Set(entries.map((e) => editionKey(course.siteId, e)));
+  const queuePath = join(directory, `filing-corrections-${course.siteId}.json`);
+  const binding = sha256(JSON.stringify([course.destination, root]));
+  const checkpoint = (await optionalLstat(queuePath))
+    ? decode(
+        await readNoFollow(queuePath, 32 * 1024 * 1024),
+        correctionCheckpoint,
+        "weekly filing corrections",
+      )
+    : undefined;
+  if (
+    checkpoint &&
+    (checkpoint.binding !== binding ||
+      sha256(JSON.stringify([binding, checkpoint.rows])) !==
+        checkpoint.checksum)
+  )
+    throw new Error(
+      "Restore the verified weekly filing correction checkpoint.",
+    );
+  const loaded = checkpoint?.rows ?? [];
+  const queued = new Map(
+    loaded
+      .filter((row) => !prior.has(row.edition))
+      .map((row) => [row.edition, row]),
+  );
+  const saveQueue = () => {
+    const rows = [...queued.values()];
+    return writeFileAtomically(
+      queuePath,
+      JSON.stringify({
+        binding,
+        rows,
+        checksum: sha256(JSON.stringify([binding, rows])),
+      }),
+      0o600,
+    );
+  };
+  if (!preview && queued.size !== loaded.length) await saveQueue();
+  const recovered = new Map<string, NonNullable<Resolution["archive"]>>();
+  const correctionIssues = [];
+  for (const row of queued.values()) {
+    if (listed.has(row.edition) || overrides.get(row.edition)?.archive)
+      continue;
+    const archive = {
+      siteId: course.siteId,
+      sourceIdentity: row.sourceIdentity,
+      receipt: row.receipt,
+    };
+    try {
+      const entry = await archivedAttachment(route, row.edition, archive);
+      await verifyBytes(course.destination, entry);
+      entries.push(entry);
+      recovered.set(row.edition, archive);
+    } catch (error) {
+      correctionIssues.push({
+        edition: row.edition,
+        path: row.path,
+        reason: `Queued correction needs its verified retained source. ${reason(error)}`,
+      });
+    }
+  }
+  const week = monday(now);
+  async function correctionDue(id: string) {
+    const prior = queued.get(id);
+    if (prior) {
+      if (prior.due > week) return prior.due;
+      if (!recovered.has(id)) {
+        const retained = await archivedAttachment(route, id, {
+          siteId: course.siteId,
+          sourceIdentity: prior.sourceIdentity,
+          receipt: prior.receipt,
+        });
+        await verifyBytes(course.destination, retained);
+      }
+      return;
+    }
+    const entry = site.entries.find(
+      (entry) => editionKey(course.siteId, entry) === id,
+    );
+    const receipt = entry && (await correctionReceipt(route, entry, index));
+    if (!entry || !receipt)
+      throw new Error(
+        "Weekly correction needs a verified retained receipt. Restore it or review the edition manually.",
+      );
+    const retained = await archivedAttachment(route, id, {
+      siteId: course.siteId,
+      sourceIdentity: entry.sourceIdentity,
+      receipt,
+    });
+    await verifyBytes(course.destination, retained);
+    const due = monday(new Date(now.getTime() + 7 * 86_400_000));
+    await route.confirm();
+    queued.set(id, {
+      edition: id,
+      path: entry.relativePath,
+      sourceIdentity: entry.sourceIdentity,
+      receipt,
+      due,
+    });
+    try {
+      await saveQueue();
+    } catch (error) {
+      queued.delete(id);
+      throw error;
+    }
+    return due;
+  }
+  const audits = new Map<string, "daily" | "weekly">();
+  const previousChecks = new Map(
+    board.rows.map((row) => [row.edition, row.audit]),
+  );
+  const singapore = (date: Date) => new Date(date.getTime() + 8 * 3600000);
+  if (scheduled && !preview && singapore(now).getUTCHours() >= 6) {
+    const latest = new Map<string, string>();
+    for (const row of [...prior.values(), ...queued.values()])
+      latest.set(row.sourceIdentity, row.edition);
+    for (const entry of entries)
+      latest.set(entry.sourceIdentity, editionKey(course.siteId, entry));
+    for (const row of prior.values()) {
+      if (latest.get(row.sourceIdentity) !== row.edition) continue;
+      const stage =
+        previousChecks.get(row.edition) ??
+        (reorganizationCandidate(row) ? "weekly" : undefined);
+      if (
+        !stage ||
+        stage === "done" ||
+        row.siteId !== course.siteId ||
+        !row.placement ||
+        row.kind !== "attachment" ||
+        row.local ||
+        overrides.has(row.edition) ||
+        /\.(?:png|jpe?g)$/iu.test(row.relativePath)
+      )
+        continue;
+      const filed = new Date(row.timestamp);
+      if (
+        stage === "daily" &&
+        singapore(filed).toISOString().slice(0, 10) <
+          singapore(now).toISOString().slice(0, 10)
+      )
+        audits.set(row.edition, "daily");
+      else if (monday(filed) < week) audits.set(row.edition, "weekly");
+    }
+  }
+  async function verifyReorganization(
+    entry: Edition,
+    row: NonNullable<ReturnType<typeof prior.get>>,
+  ) {
+    const destination = row.placement?.destination;
+    if (!destination || !audits.has(row.edition)) return false;
+    await verifyBytes(course.destination, entry);
+    await checkCopy(root, destination, entry, index);
+    return true;
+  }
+  const unlisted = new Set<string>();
+  if (scheduled && !preview) {
+    for (const row of prior.values()) {
+      if (
+        row.siteId !== course.siteId ||
+        listed.has(row.edition) ||
+        overrides.has(row.edition) ||
+        !audits.has(row.edition)
+      )
+        continue;
+      try {
+        const source = await resolveSafeFile(
+          course.destination,
+          row.relativePath.split("/"),
+          "Earlier source",
+        );
+        entries.push({ ...row, bytes: (await lstat(source)).size });
+        unlisted.add(row.edition);
+      } catch (error) {
+        correctionIssues.push({
+          edition: row.edition,
+          path: row.relativePath,
+          reason: reason(error),
+        });
+      }
+    }
+  }
   const archives = new Map<string, Resolution>();
   for (const row of [...prior.values(), ...overrides.values()]) {
     if (row.archive?.siteId === course.siteId && !listed.has(row.edition)) {
@@ -460,18 +690,37 @@ export async function reconcile(
   }
   const {
     choices,
+    inspected,
+    completed,
     proposedCategories,
     pending: issues,
     runs,
-  } = await review(site, map, definition, prior, overrides, directory, reader);
+  } = await review(
+    { ...site, entries },
+    map,
+    definition,
+    prior,
+    overrides,
+    directory,
+    reader,
+    scheduled && !preview
+      ? { audits, correctionDue, verifyReorganization }
+      : undefined,
+  );
+  issues.push(...correctionIssues);
+  for (const [id, archive] of recovered) {
+    const choice = choices.get(id);
+    if (choice) choice.archive = archive;
+  }
   for (const { edition } of issues)
     if (overrides.has(edition)) reviewed.set(edition, "disputed");
   for (const row of archives.values()) {
+    if (unlisted.has(row.edition)) continue;
     try {
       const previous = prior.get(row.edition);
       if (row.replaces && !previous)
         throw new Error("Check the previous placement before refiling.");
-      const entry = await archivedAttachment(route, row);
+      const entry = await archivedAttachment(route, row.edition, row.archive);
       if (!previous) await verifyBytes(course.destination, entry);
       entries.push(entry);
       const choice =
@@ -492,6 +741,7 @@ export async function reconcile(
       row.siteId !== course.siteId ||
       !row.placement ||
       listed.has(row.edition) ||
+      unlisted.has(row.edition) ||
       archives.has(row.edition)
     )
       continue;
@@ -547,7 +797,7 @@ export async function reconcile(
     const edition = editionKey(course.siteId, entry);
     const choice = choices.get(edition);
     if (!choice) continue;
-    const requested = overrides.get(edition);
+    const requested = submitted.get(edition);
     let fromPlacement: string | undefined;
     try {
       const { decision, placement, evidence } = choice;
@@ -835,6 +1085,41 @@ export async function reconcile(
       reason:
         "Cannot verify a previously indexed lesson. Check the local copy and retry the gallery.",
     });
+  if (!preview) {
+    const current = moduleDecisions(
+      await controls(root, paths.curationRegister),
+    );
+    const stages = new Map<string, "daily" | "weekly" | "done">();
+    const blocked = new Set(issues.map((i) => i.edition));
+    for (const row of current.values()) {
+      if (
+        row.siteId !== course.siteId ||
+        !row.placement ||
+        row.kind !== "attachment" ||
+        row.local ||
+        overrides.has(row.edition)
+      )
+        continue;
+      if (completed.has(row.edition) && !blocked.has(row.edition))
+        stages.set(
+          row.edition,
+          audits.get(row.edition) === "daily" ? "weekly" : "done",
+        );
+      else if (!prior.get(row.edition)?.placement) {
+        const model = runs.find((r) => r.editions.includes(row.edition))?.model;
+        stages.set(
+          row.edition,
+          model === "gpt-6.3-astra"
+            ? "done"
+            : model === "gpt-6.2-sol"
+              ? "weekly"
+              : "daily",
+        );
+      }
+    }
+    refreshBoard(board, inspected, stages, entries, current, issues);
+    await saveBoard(directory, board);
+  }
   const overview = page && { name: page.name, changed: page.changed };
   return {
     key: course.key,

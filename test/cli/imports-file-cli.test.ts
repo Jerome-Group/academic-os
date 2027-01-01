@@ -9,15 +9,17 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { sha256 } from "../../src/checksum.js";
 import { writtenControlPaths as paths } from "../../src/conformance/control-paths.js";
 import { readSourceMap } from "../../src/conformance/source-map.js";
 import { moduleDecisions } from "../../src/conformance/validate-curation-register.js";
 import { fileImports } from "../../src/curation/file.js";
+import { readBoard, requestName, saveBoard } from "../../src/curation/owner.js";
 import { FilingReader } from "../../src/curation/reader.js";
 import { editionKey } from "../../src/imports/records.js";
+import { filingDue } from "../../src/routine/material-trigger.js";
 import {
   type Course,
   publishFixture,
@@ -623,6 +625,7 @@ console.log(JSON.stringify({type:"turn.completed"}));
       "definition",
       async (a) => {
         choices.push(a.evidence);
+        return undefined;
       },
       (_, e) => {
         throw e;
@@ -648,6 +651,491 @@ console.log(JSON.stringify({type:"turn.completed"}));
   items.push({ ...first, id: sha256("new edition") });
   assert.equal(await run(), 1);
   assert.equal(await run(), 0);
+});
+
+it("routes only revisions with prior evidence to Astra Low and skips idle reader runs", async (t) => {
+  const f = await fixture(t);
+  assert.ok(f.config.ntulearn);
+  const reader = join(f.root, "reader");
+  await writeFile(
+    reader,
+    `#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+const model = args[args.indexOf("-m") + 1];
+const effort = args.find((arg) => arg.startsWith("model_reasoning_effort="));
+const [packet] = JSON.parse(fs.readFileSync(0, "utf8").trim().split("\\n").at(-1));
+const items = packet.items.map(({id}) => ({
+  id, kind:"resource", role:"resource", stem:"Guide", units:[], block:"",
+  missing:"", evidence:model + " " + effort
+}));
+console.log(JSON.stringify({type:"item.completed",item:{type:"agent_message",text:JSON.stringify({items})}}));
+console.log(JSON.stringify({type:"turn.completed"}));
+`,
+    { mode: 0o700 },
+  );
+  f.config.ntulearn.codexPath = reader;
+  const items = [
+    { id: "guide", name: "Setup Guide.pdf" },
+    {
+      id: "revision",
+      name: "Worksheet Erratum.pdf",
+      history: ["20 Tutorials/Tutorial_01_Questions.pdf"],
+    },
+    { id: "no-history", name: "Updated Resource.pdf" },
+  ].map((item) => ({
+    ...item,
+    kind: "attachment",
+    body: "Issued material.",
+  }));
+  const ledgerPath = join(f.root, "filing-reader.json");
+  const run = async (pending: typeof items) => {
+    const filing = new FilingReader(f.root, f.config.ntulearn, new Date());
+    const accepted = new Map<string, string>();
+    await filing.read(
+      { items: pending, units: [] },
+      "definition",
+      async ({ id, evidence }) => {
+        accepted.set(id, evidence);
+        return undefined;
+      },
+      (_, error) => {
+        throw error;
+      },
+    );
+    return { attempts: filing.attempts, accepted };
+  };
+  assert.deepEqual((await run([])).attempts, []);
+  await assert.rejects(lstat(ledgerPath), { code: "ENOENT" });
+  const { attempts, accepted } = await run(items);
+  assert.deepEqual(
+    attempts.map(({ model, effort, editions }) => [model, effort, editions]),
+    [
+      ["gpt-6-luna", "max", ["guide", "no-history"]],
+      ["gpt-6.3-astra", "low", ["revision"]],
+    ],
+  );
+  assert.deepEqual(
+    [...accepted],
+    [
+      ["guide", 'gpt-6-luna model_reasoning_effort="max"'],
+      ["no-history", 'gpt-6-luna model_reasoning_effort="max"'],
+      ["revision", 'gpt-6.3-astra model_reasoning_effort="low"'],
+    ],
+  );
+  const ledger = await read(ledgerPath);
+  assert.deepEqual(await run(items), { attempts: [], accepted });
+  assert.equal(await read(ledgerPath), ledger);
+  await writeFile(reader, "#!/bin/sh\nexit 1\n");
+  const broken = {
+    id: "broken",
+    name: "New guide.pdf",
+    kind: "attachment",
+    body: "Reader offline.",
+  };
+  for (const [entries, expected] of [
+    [[broken], ["broken"]],
+    [[broken], ["broken"]],
+    [[broken], []],
+    [[broken, { ...broken, id: "new", name: "New material.pdf" }], ["new"]],
+  ] as const) {
+    const filing = new FilingReader(
+      f.root,
+      f.config.ntulearn,
+      new Date(),
+      true,
+    );
+    const errors: string[] = [];
+    await filing.read(
+      { items: [...entries], units: [] },
+      "definition",
+      async () => assert.fail(),
+      (_, error) => errors.push(String(error)),
+    );
+    const attempted = filing.attempts.flatMap(({ editions }) => editions);
+    assert.deepEqual(attempted, expected);
+    if (expected[0] !== "broken")
+      assert.match(errors.join(" "), /Repeated reader failure/u);
+  }
+});
+
+it("carries scheduled corrections across manifests and weeks without charging twice", async (t) => {
+  const f = await fixture(t);
+  await f.file();
+  const reader = join(f.root, "weekly-reader");
+  await writeFile(
+    reader,
+    `#!/usr/bin/env node
+const fs = require("node:fs");
+const [packet] = JSON.parse(fs.readFileSync(0, "utf8").trim().split("\\n").at(-1));
+if (packet.items.some(({body}) => body.includes("Fail"))) process.exit(1);
+const items = packet.items.map(({id}) => ({
+  id, kind:"tutorial", role:"hints", stem:"Tutorial_06_Revised_Hints", units:[],
+  block:"", missing:"", evidence:"Issued revised hints."
+}));
+console.log(JSON.stringify({type:"item.completed",item:{type:"agent_message",text:JSON.stringify({items})}}));
+console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_tokens:3}}));
+`,
+    { mode: 0o700 },
+  );
+  const corrected = {
+    ...issued,
+    path: issued.path.replace("Hints", "Revised Hints"),
+    body: "Revised hints. Synthetic revision.",
+  };
+  const id = key(corrected.body);
+  const sourceIdentity = sha256(issued.id);
+  const folder = join(f.dir, "Source editions", sourceIdentity);
+  const body = JSON.stringify({
+    schemaVersion: 2,
+    kind: "attachment",
+    sourceIdentity,
+    relativePath: corrected.path,
+    sha256: sha256(corrected.body),
+    version: sha256(corrected.body),
+    bytes: Buffer.byteLength(corrected.body),
+  });
+  await mkdir(folder, { recursive: true });
+  const receiptPath = join(folder, `${sha256(body)}.json`);
+  const pull = async (stamp: string, items: Course["items"]) => {
+    const now = new Date(stamp);
+    const { schedule } = await publishFixture(
+      f.config,
+      f.configPath,
+      [{ ...f.site, items: items ?? [] }],
+      [],
+      now,
+    );
+    assert.ok(f.config.ntulearn);
+    f.config.ntulearn.codexPath = reader;
+    f.config.ntulearn.scheduledCourseIds = [lecture];
+    const logs = join(f.config.stateRoot, "logs");
+    await mkdir(logs, { recursive: true });
+    await writeFile(
+      join(logs, `${schedule.attemptId}.json`),
+      JSON.stringify({
+        run: schedule,
+        results: [
+          {
+            key: "lecture",
+            status: "complete",
+            access: items?.length ? "open" : "empty",
+          },
+        ],
+      }),
+    );
+    return now;
+  };
+  const run = async (stamp: string, items: Course["items"]) =>
+    fileImports(f.config, await pull(stamp, items), { scheduled: true });
+
+  await writeFile(receiptPath, body);
+  const saturday = await run("2027-01-01T22:00:00Z", [corrected]);
+  assert.deepEqual(saturday.readerAttempts, []);
+  assert.match(saturday.gaps.join(" "), /queued for the week of 2027-01-04/u);
+  assert.equal(moduleDecisions(await read(f.register)).has(id), false);
+  const earlyReview = join(f.root, "early-review.json");
+  await writeFile(
+    earlyReview,
+    JSON.stringify([
+      { edition: id, decision: "source-only", evidence: "Manually reviewed." },
+    ]),
+  );
+  const early = await fileImports(f.config, new Date("2027-01-01T22:01:00Z"), {
+    preview: true,
+    site: "lecture",
+    decisions: earlyReview,
+  });
+  assert.deepEqual(early.readerAttempts, []);
+  assert.deepEqual(early.reviewed, [{ edition: id, status: "planned" }]);
+  assert.equal(moduleDecisions(await read(f.register)).has(id), false);
+
+  const sunday = await run("2027-01-02T22:00:00Z", []);
+  assert.deepEqual(sunday.readerAttempts, []);
+  assert.match(sunday.gaps.join(" "), /queued for the week of 2027-01-04/u);
+  await rm(receiptPath);
+  const monday = await run("2027-01-03T22:00:00Z", []);
+  assert.deepEqual(monday.readerAttempts, []);
+  assert.match(monday.gaps.join(" "), /needs its verified retained source/u);
+  const listedWithoutReceipt = await run("2027-01-03T22:01:00Z", [corrected]);
+  assert.deepEqual(listedWithoutReceipt.readerAttempts, []);
+  assert.equal(moduleDecisions(await read(f.register)).has(id), false);
+  await writeFile(receiptPath, body);
+  const tuesday = await run("2027-01-04T22:00:00Z", []);
+  assert.deepEqual(
+    tuesday.readerAttempts.map(({ model, effort, charged }) => [
+      model,
+      effort,
+      charged,
+    ]),
+    [["gpt-6.3-astra", "low", 7]],
+  );
+  const filed = moduleDecisions(await read(f.register)).get(id);
+  assert.ok(filed?.placement);
+  assert.equal(filed.archive?.receipt, sha256(body));
+  assert.equal(
+    await read(join(f.moduleRoot, filed.placement.destination)),
+    corrected.body,
+  );
+  assert.deepEqual((await run("2027-01-05T22:00:00Z", [])).readerAttempts, []);
+
+  const failed = {
+    ...corrected,
+    body: "Revised hints. Fail this model attempt.",
+  };
+  const missing = await run("2027-01-06T22:00:00Z", [failed]);
+  assert.deepEqual(missing.readerAttempts, []);
+  assert.match(missing.gaps.join(" "), /verified retained receipt/u);
+  const failedReceipt = JSON.stringify({
+    ...JSON.parse(body),
+    sha256: sha256(failed.body),
+    version: sha256(failed.body),
+    bytes: Buffer.byteLength(failed.body),
+  });
+  await writeFile(join(folder, `${sha256(failedReceipt)}.json`), failedReceipt);
+  const queued = await run("2027-01-07T22:00:00Z", [failed]);
+  assert.deepEqual(queued.readerAttempts, []);
+  const first = await run("2027-01-10T22:00:00Z", [failed]);
+  assert.deepEqual(
+    first.readerAttempts.map(({ model, status }) => [model, status]),
+    [["gpt-6.3-astra", "failed"]],
+  );
+  const again = await run("2027-01-10T22:00:30Z", [failed]);
+  assert.deepEqual(again.readerAttempts, []);
+  assert.match(again.gaps.join(" "), /already attempted/u);
+  const reviewed = join(f.root, "weekly-review.json");
+  const failedId = key(failed.body);
+  await writeFile(
+    reviewed,
+    JSON.stringify([
+      {
+        edition: failedId,
+        decision: "source-only",
+        evidence: "Reviewed duplicate.",
+      },
+    ]),
+  );
+  const manual = await fileImports(f.config, new Date("2027-01-10T22:01:00Z"), {
+    site: "lecture",
+    decisions: reviewed,
+  });
+  assert.deepEqual(manual.readerAttempts, []);
+  assert.deepEqual(manual.reviewed, [{ edition: failedId, status: "applied" }]);
+});
+
+it("checks unsettled filing daily and verified Unclassified copies weekly", async (t) => {
+  const f = await fixture(t);
+  const reader = join(f.root, "review-reader");
+  const home = "90 Resources/10 Computing Guides";
+  const fallback = "90 Resources/00 Unclassified";
+  const materials = ["Hold", "Wrong", "Keep", "Guide", "Edited"].map(
+    (name) => ({
+      id: name,
+      path: `${name}/${name}.txt`,
+      body: `Issued ${name} material. Computing notes on installing MATLAB.`,
+    }),
+  );
+  const definition = join(f.moduleRoot, paths.definition);
+  const data = JSON.parse(await read(definition));
+  data.structure.resource_categories = [
+    { name: "10 Computing Guides", evidence: ["course-site"] },
+  ];
+  await writeFile(definition, JSON.stringify(data));
+  await mkdir(join(f.moduleRoot, home), { recursive: true });
+  await mkdir(join(f.moduleRoot, fallback), { recursive: true });
+  await writeFile(
+    reader,
+    `#!/usr/bin/env node
+const assert = require("node:assert/strict");
+const args = process.argv.slice(2);
+const model = args[args.indexOf("-m") + 1];
+const [packet] = JSON.parse(require("node:fs").readFileSync(0, "utf8").trim().split("\\n").at(-1));
+const items = packet.items.map(({id, name, history,currentPlacement}) => {
+  const stem = name.split("/").at(-1).replace(/\\.txt$/, "");
+  const daily = model === "gpt-6.2-sol";
+  const weekly = model === "gpt-6.3-astra";
+  if (daily&&!currentPlacement) assert.match(history.join(" "), /Earlier proposal needed verification/);
+  if (weekly) assert.ok(currentPlacement);
+  if(currentPlacement){
+    assert.ok(!["Keep"].includes(stem));
+    if(stem==="Sunday")return {id,stem:daily?"Sunday_Reference":"Sunday_Setup_Reference",kind:"resource",role:"resource",units:["Course materials"],block:"",evidence:"Source identifies reference.",missing:"",resourceHome:""};
+    const fix = stem==="Guide";
+    return {id,stem:weekly?"Computing_Guide":stem,kind:fix?"resource":"keep",role:"resource",units:["Course materials"],block:"",evidence:"Check the source against the filed title.",missing:"",resourceHome:fix?${JSON.stringify(home)}:""};
+  }
+  const hold = stem === "Keep" || (stem === "Hold" && !daily);
+  return {
+    id, stem, kind: hold ? "hold" : "resource", role: "resource",
+    units: ["Course materials"], block: "", evidence: "Issued computing notes.",
+    missing: hold ? "confirmed category" : "",
+    resourceHome: stem === "Wrong" && !daily ? "bad" : (daily || weekly ? ${JSON.stringify(home)} : "")
+  };
+});
+console.log(JSON.stringify({type:"item.completed",item:{type:"agent_message",text:JSON.stringify({items})}}));
+console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_tokens:3}}));
+`,
+    { mode: 0o700 },
+  );
+  const run = async (stamp: string, items = materials) => {
+    const now = new Date(stamp);
+    const { schedule } = await publishFixture(
+      f.config,
+      f.configPath,
+      [{ ...f.site, items }],
+      [],
+      now,
+    );
+    assert.ok(f.config.ntulearn);
+    f.config.ntulearn.codexPath = reader;
+    f.config.ntulearn.scheduledCourseIds = [lecture];
+    const logs = join(f.config.stateRoot, "logs");
+    await mkdir(logs, { recursive: true });
+    await writeFile(
+      join(logs, `${schedule.attemptId}.json`),
+      JSON.stringify({
+        run: schedule,
+        results: [{ key: "lecture", status: "complete", access: "open" }],
+      }),
+    );
+    return fileImports(f.config, now, { scheduled: true });
+  };
+  const calls = (result: Awaited<ReturnType<typeof run>>) =>
+    result.readerAttempts.map(({ model, effort, editions, charged }) => [
+      model,
+      effort,
+      editions.length,
+      charged,
+    ]);
+  const first = await run("2026-12-31T22:00:00Z");
+  assert.deepEqual(calls(first), [["gpt-6-luna", "max", 5, 7]]);
+  assert.match(first.gaps.join(" "), /Need confirmed category/u);
+  assert.match(first.gaps.join(" "), /Resources folder approved/u);
+  assert.deepEqual(calls(await run("2027-01-01T02:00:00Z")), []);
+  assert.deepEqual(calls(await run("2027-01-01T21:59:00Z")), []);
+  const daily = await run("2027-01-01T22:00:00Z");
+  assert.deepEqual(calls(daily), [
+    ["gpt-6.2-sol", "low", 3, 7],
+    ["gpt-6.2-sol", "low", 2, 7],
+  ]);
+  assert.equal(daily.modules[0]?.refiled.length, 1, daily.gaps.join(" "));
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Guide.txt")),
+    materials[3]?.body,
+  );
+  assert.match(daily.gaps.join(" "), /Need confirmed category/u);
+  const afterDaily = await read(f.register);
+  const edits = join(f.moduleRoot, fallback, "MH2100_Edited.txt");
+  await writeFile(edits, "Student edit to preserve.");
+  assert.deepEqual(calls(await run("2027-01-01T23:00:00Z")), []);
+  assert.deepEqual(calls(await run("2027-01-02T22:00:00Z")), []);
+  assert.equal(await read(f.register), afterDaily);
+  for (const row of materials.filter(({ id }) =>
+    ["Hold", "Wrong"].includes(id),
+  ))
+    assert.equal(
+      await read(join(f.moduleRoot, home, `MH2100_${row.id}.txt`)),
+      row.body,
+    );
+
+  const directory = join(f.config.stateRoot, "filing");
+  const board = await readBoard(
+    directory,
+    sha256(lecture),
+    daily.modules[0]?.target ?? "",
+  );
+  const keep = board.rows.find((r) => r.title === "Keep.txt");
+  assert.ok(keep);
+  assert.match(keep.issue, /confirmed category/u);
+  assert.equal(requestName(board, keep, "../MH2100_Invalid.txt"), false);
+  assert.equal(requestName(board, keep, "MH2100_Owner.txt"), true);
+  await saveBoard(directory, board);
+  assert.equal(
+    await filingDue(f.config, new Date("2027-01-02T22:59:00Z")),
+    false,
+  );
+  assert.equal(
+    await filingDue(f.config, new Date("2027-01-02T23:00:00Z")),
+    true,
+  );
+  const occupied = join(f.moduleRoot, fallback, "MH2100_Owner.txt");
+  await writeFile(occupied, "Unrelated local edit.");
+  const blocked = await run("2027-01-02T23:00:00Z");
+  assert.match(blocked.gaps.join(" "), /different bytes or a local edit/u);
+  assert.equal(await read(occupied), "Unrelated local edit.");
+  await rm(occupied);
+  assert.equal(
+    await filingDue(f.config, new Date("2027-01-03T00:00:00Z")),
+    true,
+  );
+  const corrected = await run("2027-01-03T00:00:00Z");
+  assert.deepEqual(calls(corrected), []);
+  assert.equal(
+    await read(join(f.moduleRoot, fallback, "MH2100_Owner.txt")),
+    materials[2]?.body,
+  );
+  const conflict = join(f.root, "conflicting.json");
+  await writeFile(
+    conflict,
+    JSON.stringify([
+      {
+        edition: keep.edition,
+        decision: "source-only",
+        evidence: "Conflicting recommendation.",
+      },
+    ]),
+  );
+  const disputed = await fileImports(
+    f.config,
+    new Date("2027-01-03T00:01:00Z"),
+    { scheduled: true, decisions: conflict },
+  );
+  assert.deepEqual(disputed.reviewed, [
+    { edition: keep.edition, status: "disputed" },
+  ]);
+  assert.deepEqual(calls(disputed), []);
+  const sunday = {
+    id: "Sunday",
+    path: "Sunday.txt",
+    body: "Issued course reference.",
+  };
+  const extra = await run("2027-01-03T02:00:00Z", [...materials, sunday]);
+  assert.deepEqual(calls(extra), [["gpt-6-luna", "max", 1, 7]]);
+  const remaining = [...materials.filter(({ id }) => id !== "Guide"), sunday];
+  const weekly = await run("2027-01-03T22:00:00Z", remaining);
+  assert.deepEqual(calls(weekly), [
+    ["gpt-6.2-sol", "low", 1, 7],
+    ["gpt-6.3-astra", "low", 3, 7],
+  ]);
+  assert.equal(
+    await read(join(f.moduleRoot, fallback, "MH2100_Sunday_Reference.txt")),
+    sunday.body,
+  );
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Computing_Guide.txt")),
+    materials[3]?.body,
+  );
+  assert.equal(weekly.modules[0]?.refiled.length, 2);
+  assert.equal(
+    await read(join(f.moduleRoot, home, "MH2100_Guide.txt")),
+    materials[3]?.body,
+  );
+  assert.equal(
+    await read(join(f.moduleRoot, fallback, "MH2100_Guide.txt")),
+    materials[3]?.body,
+  );
+  assert.equal(await read(edits), "Student edit to preserve.");
+
+  assert.deepEqual(calls(await run("2027-01-04T22:00:00Z", remaining)), [
+    ["gpt-6.3-astra", "low", 1, 7],
+  ]);
+  for (const name of ["Sunday", "Sunday_Reference", "Sunday_Setup_Reference"])
+    assert.equal(
+      await read(join(f.moduleRoot, fallback, `MH2100_${name}.txt`)),
+      sunday.body,
+    );
+  const afterWeekly = await read(f.register);
+  assert.match(afterWeekly, /Sunday_Setup_Reference/u);
+  assert.deepEqual(calls(await run("2027-01-05T22:00:00Z", remaining)), []);
+  assert.equal(await read(f.register), afterWeekly);
 });
 
 it("files useful administrative attachments with approved precedent and keeps doubtful files for review", async (t) => {
@@ -810,8 +1298,26 @@ it("files useful administrative attachments with approved precedent and keeps do
   assert.match(report.gaps.join(" "), /Resources folder approved/u);
   assert.match(report.gaps.join(" "), /Possible worked material/u);
   assert.match(report.gaps.join(" "), /Possible personal records/u);
+  const reviewBoard = await readBoard(
+    join(f.config.stateRoot, "filing"),
+    sha256(lecture),
+    report.modules[0].target,
+  );
+  const privateItem = reviewBoard.rows.find((r) =>
+    r.issue.includes("Possible personal records"),
+  );
+  assert.ok(privateItem);
+  assert.equal(
+    requestName(
+      reviewBoard,
+      privateItem,
+      "MH2100_Guide" + extname(privateItem.title),
+    ),
+    false,
+  );
 
   const sent = await read(request);
+  assert.match(sent, /File every supported item/u);
   assert.match(sent, /File issued student-facing administrative references/u);
   assert.match(sent, /comparable previously filed material/u);
   assert.doesNotMatch(sent, /Matriculation number/u);
@@ -1029,7 +1535,8 @@ it("keeps streams separate and reuses only exact reader evidence across previews
   );
   const preview = await f.file(0, "--preview");
   assert.equal(preview.readerAttempts[0].charged, 200022);
-  assert.equal(preview.readerAttempts[0].effort, "low");
+  assert.equal(preview.readerAttempts[0].model, "gpt-6-luna");
+  assert.equal(preview.readerAttempts[0].effort, "max");
   assert.equal(await read(f.register), "");
   mapped.units.push({
     unit: "Course materials",
@@ -1061,6 +1568,7 @@ it("keeps streams separate and reuses only exact reader evidence across previews
     "20 Tutorials/MH2100_HL_Tutorial_01_Questions.txt",
   );
   assert.deepEqual((await f.file()).readerAttempts, []);
+  assert.equal((await f.morning()).filing.readerCalls, 0);
   assert.equal(await read(log), "call\n".repeat(8));
 });
 

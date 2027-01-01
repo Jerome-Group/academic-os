@@ -18,7 +18,7 @@ export function describeStateRefreshLaunchdJob(input: {
       input.configPath,
       input.notificationPath,
     ],
-    schedule: { kind: "interval", seconds: 30 * 60 },
+    schedule: { kind: "interval", seconds: 10 * 60 },
     standardOutPath: "/dev/null",
     standardErrorPath: "/dev/null",
   };

@@ -1,4 +1,4 @@
-import { basename, extname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { artifactHomes } from "../contract/artifact-homes.js";
 import type { VerifiedSite } from "../imports/observe.js";
@@ -16,7 +16,7 @@ import {
 } from "./companion.js";
 import { evidence } from "./evidence.js";
 import { issuedRule } from "./issued.js";
-import type { FilingReader } from "./reader.js";
+import { correctionCandidate, type FilingReader } from "./reader.js";
 import {
   allowedHomes,
   isUnmappedAssessment,
@@ -143,6 +143,8 @@ export async function translate(
   plannedResourceHome?: string,
 ): Promise<Resolution> {
   const { id: edition, evidence } = a;
+  if (a.kind === "keep")
+    throw new Error("A new edition requires a filing decision.");
   if (a.kind === "hold" || a.missing)
     throw new Error(
       `${evidence} Need ${a.missing || "authoritative classification"}.`,
@@ -308,7 +310,11 @@ export async function translate(
         ? "lectures"
         : "practice_tests";
   const base = join(home, `${code}_${stem}`);
-  const existing = await existingCopy(root, home, code, entry);
+  const tracked = item.currentPlacement?.destination;
+  const existing =
+    tracked && dirname(tracked) === home
+      ? undefined
+      : await existingCopy(root, home, code, entry);
   if (existing && /annotated/iu.test(basename(existing)) && role === "lecture")
     role = "annotated";
   if (
@@ -322,7 +328,11 @@ export async function translate(
   let destination = existing ?? base + extension;
   if (!/^[A-Z][A-Za-z0-9_-]{0,160}$/u.test(stem))
     throw new Error("Confirm a safe, concise issued title.");
-  if (!existing && (await optionalLstat(join(root, destination)))) {
+  if (
+    !existing &&
+    destination !== item.currentPlacement?.destination &&
+    (await optionalLstat(join(root, destination)))
+  ) {
     destination = `${base}_Edition${entry.sha256.slice(0, 10)}${extension}`;
   }
   const standalone =
@@ -422,6 +432,11 @@ export function selectedDecision(
 
 const unclassified = `${artifactHomes.resource}/00 Unclassified/`;
 const categorized = (path: string) => !path.startsWith(unclassified);
+export const reorganizationCandidate = (row: RecordRow) =>
+  row.kind === "attachment" &&
+  !row.local &&
+  row.placement?.destination.startsWith(unclassified) &&
+  !/\.(?:png|jpe?g)$/iu.test(row.relativePath);
 
 export async function review(
   site: VerifiedSite,
@@ -431,6 +446,11 @@ export async function review(
   overrides: Map<string, Resolution>,
   directory: string,
   reader: FilingReader,
+  scheduled?: {
+    audits: Map<string, "daily" | "weekly">;
+    correctionDue: (id: string) => Promise<string | undefined>;
+    verifyReorganization: (entry: Edition, row: RecordRow) => Promise<boolean>;
+  },
 ) {
   const { route, entries } = site;
   const { course, root } = route;
@@ -439,8 +459,10 @@ export async function review(
   const choices = new Map<string, Resolution>();
   const proposedCategories = new Map<string, string>();
   const pending: { edition: string; path: string; reason: string }[] = [];
+  const inspected = new Set<string>();
   const needs: Item[] = [];
   const reconsider: Item[] = [];
+  const completed = new Set<string>();
   const resourceHomes = allowedHomes(definition).filter((home) =>
     home.startsWith(`${artifactHomes.resource}/`),
   );
@@ -448,7 +470,7 @@ export async function review(
   const material = new Map<string, Edition>();
   let retained: ReturnType<typeof retainedEditions> | undefined;
   function defer(id: string, error: unknown) {
-    if (reconsider.some((item) => item.id === id)) return;
+    if (!scheduled && reconsider.some((item) => item.id === id)) return;
     pending.push({
       edition: id,
       path: material.get(id)?.relativePath ?? id,
@@ -457,6 +479,10 @@ export async function review(
   }
   async function accept(answer: Answer, item: Item) {
     const entry = material.get(item.id);
+    if (item.currentPlacement) {
+      completed.add(item.id);
+      if (answer.kind === "keep" && !answer.missing) return;
+    }
     if (entry)
       try {
         if (
@@ -489,14 +515,19 @@ export async function review(
         const from = prior.get(item.id)?.placement?.destination;
         if (from) {
           const to = choice.placement?.destination;
-          if (!to || to.startsWith(unclassified)) return;
+          if (!to || to === from) return;
+          if (
+            to.startsWith(unclassified) &&
+            (!item.currentPlacement || categorized(from))
+          )
+            return;
           choice.replaces = from;
         }
         choices.set(item.id, choice);
         if (category?.addition)
           proposedCategories.set(item.id, category.addition);
       } catch (error) {
-        defer(item.id, error);
+        return reason(error);
       }
   }
   for (const entry of entries) {
@@ -519,12 +550,20 @@ export async function review(
     }
     const selected = selectedDecision(existing, override);
     if (selected) choices.set(id, selected);
-    const revisit =
+    let revisit =
       !override &&
-      existing?.kind === "attachment" &&
-      !existing.local &&
-      existing.placement?.destination.startsWith(unclassified) &&
-      !/\.(?:png|jpe?g)$/iu.test(entry.relativePath);
+      !!existing &&
+      (scheduled
+        ? scheduled.audits.has(id)
+        : reorganizationCandidate(existing));
+    if (revisit && existing && scheduled) {
+      try {
+        revisit = await scheduled.verifyReorganization(entry, existing);
+      } catch (error) {
+        defer(id, error);
+        revisit = false;
+      }
+    }
     if ((existing || override) && !revisit) {
       if (!selected)
         defer(id, new Error("Check the previous placement before refiling."));
@@ -575,13 +614,28 @@ export async function review(
             )
           : retained.precedents,
       );
+      if (
+        !protect.test(basename(item.name)) &&
+        !protect.test(item.body.slice(0, 175))
+      )
+        inspected.add(id);
       const direct = revisit ? undefined : rule(item, units, code);
       if (revisit) {
+        const placement = existing?.placement;
+        if (scheduled && placement) {
+          const { destination, role, section } = placement;
+          item.currentPlacement = { destination, role, section };
+        }
         reconsider.push(item);
-      } else if (direct) await accept(direct, item);
-      else needs.push(item);
+      } else if (
+        direct &&
+        (direct.kind === "hold" || !scheduled || !correctionCandidate(item))
+      ) {
+        const issue = await accept(direct, item);
+        if (issue) defer(id, new Error(issue));
+      } else needs.push(item);
     } catch (error) {
-      if (!revisit) defer(id, error);
+      if (!revisit || scheduled) defer(id, error);
     }
   }
   await reader.read(
@@ -595,22 +649,28 @@ export async function review(
     definition,
     accept,
     defer,
+    scheduled,
   );
-  await reader.read(
-    {
-      course: code,
-      siteRole: route.destination,
-      resourceHomes,
-      units,
-      items: reconsider,
-    },
-    JSON.stringify(allowedHomes(definition)),
-    accept,
-    defer,
-    { reconsider: true },
-  );
+  for (const audit of ["daily", "weekly"] as const)
+    await reader.read(
+      {
+        course: code,
+        siteRole: route.destination,
+        resourceHomes,
+        units,
+        items: reconsider.filter(
+          (item) => (scheduled?.audits.get(item.id) ?? "weekly") === audit,
+        ),
+      },
+      JSON.stringify(allowedHomes(definition)),
+      accept,
+      defer,
+      { reconsider: true, ...(scheduled ? { audit } : {}) },
+    );
   return {
     choices,
+    inspected,
+    completed,
     proposedCategories,
     pending,
     runs: reader.attempts.slice(offset),

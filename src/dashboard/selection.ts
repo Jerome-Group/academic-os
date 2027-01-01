@@ -98,6 +98,7 @@ export async function blocked(path: string, now: Date) {
   return [
     jobs["ntulearn.watchdog"],
     jobs["ntulearn.weekly"],
+    jobs["academic-os.materials-refresh"],
     jobs["academic-os.morning-routine"],
   ].some((job) => /^\s*state = running\s*$/mu.test(job ?? ""))
     ? "Scheduled run active"

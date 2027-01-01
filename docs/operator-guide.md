@@ -164,7 +164,7 @@ and refresh before Promotion.
 
 ### Install periodic local state refresh (macOS)
 
-From the built checkout, preview then install one 30-minute job for Calendar
+From the built checkout, preview then install one 10-minute job for Calendar
 and Tasks. Use a cohort configuration with both services. The Task pull
 selects the active semester and active Research projects.
 
@@ -439,6 +439,10 @@ provider, file content or change a Task. The same fields are available
 at `/status.json` and through `academic-os dashboard status --config "$config" --json`.
 Check the observation times before acting. All displayed times are in Singapore.
 
+- Overview lists the latest six curated files across active and past Modules.
+  Filing refreshes every minute with up to 200 final decisions, including
+  renames and refiles. Times reflect register changes. A model appears only
+  when the retained ledger supports the attribution.
 - The active roster uses scheduled IDs and bindings. The reader matches
   the producer's v1 daily and weekly summaries to their respective attempts,
   site identities and destinations. It follows the 05:00 daily and Saturday
@@ -449,7 +453,7 @@ Check the observation times before acting. All displayed times are in Singapore.
   run with an older receipt is overdue. Processed counts sites, including
   those with no new files. Open a row for the last known success where
   recorded. Missing history stays blank or shows no record.
-- Tasks, Calendar and registration become overdue after one hour. Lecture
+- Tasks, Calendar and registration become overdue after 20 minutes. Lecture
   checks match the registered source digest. An unmatched source can be
   waiting for a recording. The quarterly mirror and Module filing have
   separate receipts.
@@ -473,7 +477,7 @@ Check the observation times before acting. All displayed times are in Singapore.
   count within media. Filing, recording and note calls have no usage quota.
   Token totals exclude historical reservations. Cached and
   reasoning tokens are subsets. A dash indicates missing measurements.
-- Estimates use the [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+- Estimates use the [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
   and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
   Standard API price snapshot in `src/dashboard/pricing.ts`, with the
   long-context tier per call and 30-minute cache writes. Missing cache
@@ -510,6 +514,33 @@ either configuration or launcher require a fresh preview and approval.
 node scripts/approve-dashboard-runs.mjs --config "$config"
 node scripts/approve-dashboard-runs.mjs --config "$config" --approve "$digest"
 ```
+
+On the pinned HTTPS dashboard, choose **Run now → Start sign-in**. This
+opens the installed NTULearn login command in Terminal on the Mini. Connect
+with Jump Desktop, sign in through Chrome and press Enter in Terminal when
+Courses appears. Retry a Module. Opening the window alone proves no access.
+The button uses the same approval and single-use origin check as a pull.
+
+To add daytime checks, keep the existing daily and weekly jobs loaded.
+Preview and install the separate job from the same release.
+
+```sh
+node scripts/install-materials-refresh-launchd.mjs --config "$config" --storage-policy "$policy" --dry-run
+node scripts/install-materials-refresh-launchd.mjs --config "$config" --storage-policy "$policy"
+```
+
+Every 30 minutes from 06:05 until midnight it checks the approved pair,
+runs the material watchdog and compares verified edition IDs with the last
+filing pass. A new edition or saved filename triggers the installed morning job for all available
+targets after a one-hour cooldown. A manual pull bypasses that cooldown. Busy producers defer the check. Use `--remove` alone to remove the job.
+
+Open **Filing → Correct filenames** over approved private HTTPS. The editor
+stays open while you type. An untouched hold remains eligible for review.
+Save a Module-prefixed filename with its original extension. The next verified
+filing pass applies your choice to that edition, retaining its existing
+folder and role or using Resources / Unclassified for an unplaced file.
+The owner choice persists across daily and weekly reviews. Conflicts, local
+edits and unavailable sources remain visible. A revised edition is separate.
 
 Open `/run`. A Module includes all its approved roles. Run all processes
 the enabled sites in roster order. Each selected NTULearn pull includes
@@ -626,7 +657,7 @@ editions for enabled active targets using the manual filing operation.
 Exit 2 means at least one check had a gap. When Tasks is configured the current
 register must match a successful pull for this configuration within one hour.
 [Periodic state refresh](#install-periodic-local-state-refresh-macos) pulls every
-30 minutes. Run `academic-os tasks refresh --config "$config" --json` to catch up.
+10 minutes. Run `academic-os tasks refresh --config "$config" --json` to catch up.
 Study record gaps and stale pulls leave local due work visible.
 
 ### Install the 06:00 LaunchAgent (macOS)

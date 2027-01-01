@@ -647,6 +647,10 @@
           "restores the prior plist without bootstrapping over an unconfirmed replacement",
           "restarts the previous job when replacement cannot be written"
         ],
+        "test/routine/materials-refresh.test.ts": [
+          "triggers one full filing pass for new editions after an hour and ignores fresh attempts with unchanged content",
+          "pulls ordinary materials before filing and respects the handoff, busy jobs and approval changes"
+        ],
         "test/launchd/state-refresh-launchd.test.ts": [
           "drains local registration after both refreshes without masking failures or repeating alerts",
           "runs both pull commands, saves freshness, and stays quiet on healthy repeated runs",
@@ -731,7 +735,12 @@
         }
       },
       "protected_runtime": {
+        "test/dashboard/activity.test.ts": [
+          "reads final filenames and attributed filing decisions without exposing private fields",
+          "keeps good modules when a register is missing or invalid and bounds both lists"
+        ],
         "test/dashboard/dashboard.test.ts": [
+          "shows partial weekly history failures without chat data and recovers on replay",
           "keeps an empty lecture, filed tutorial and weekly progress distinct without the library",
           "separates lock and login, preserves the last success and rejects a stale or crossed attempt",
           "degrades only affected channels on producer loss, failed refresh or unconfirmed filing",
@@ -1229,6 +1238,9 @@
           "limits filing tools to short previews and comparisons for the current batch"
         ],
         "test/cli/imports-file-cli.test.ts": [
+          "checks unsettled filing daily and verified Unclassified copies weekly",
+          "routes only revisions with prior evidence to Astra Low and skips idle reader runs",
+          "carries scheduled corrections across manifests and weeks without charging twice",
           "adds one evidence-backed Resources category and resumes its interrupted Definition exchange",
           "refiles a reviewed retained attachment with a recoverable copy and append-only decision",
           "reconsiders earlier Unclassified only with evidence and reuses an unchanged model decision",

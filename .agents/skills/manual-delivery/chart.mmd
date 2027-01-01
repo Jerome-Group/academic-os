@@ -11,8 +11,10 @@ stateDiagram-v2
   s6: Waiting or review
   s7: Verified delivery
   s8: Show batch
+  s9: Request local sign-in or save a filename
   [*] --> s0
   s0 --> s1: submit
+  s1 --> s9: approved HTTPS
   s1 --> s3: invalid
   s1 --> s2: current
   s2 --> s4: busy or login or drift
@@ -27,3 +29,4 @@ stateDiagram-v2
   s7 --> s2: advance
   s7 --> s8: advance
   s8 --> s0: fresh selection
+  s9 --> s0: fresh selection

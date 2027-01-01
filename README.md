@@ -255,7 +255,11 @@ when the exact original state still holds. See [Calendar promotion](docs/operato
 ## Check semester jobs
 
 Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
-machine that holds the receipts. Expand a site to compare daily materials,
+machine that holds the receipts. Overview shows recent Module files under
+their final names, upcoming jobs, weekly usage and the latest sign-in evidence.
+Filing refreshes every minute and shows recorded decisions. Run now lets
+you start NTULearn sign-in on the Mini over approved HTTPS. Complete it
+there with Jump Desktop. Expand a site to compare daily materials,
 morning filing and weekly videos. The dashboard reads local reports on
 refresh. Schedule lists the last result and next Singapore slot. In Usage,
 select a model to isolate its trend. Compare tokens, estimated API cost
@@ -316,7 +320,23 @@ Filing checks printed headings against the course, week and tutorial stream.
 Conflicting labels stay in the report. A project brief goes to the enabled
 Projects workspace. A preview can use the [optional reader](docs/import-status-contract.md#reader-usage).
 Filing has no per-run or weekly call or token quota. The dashboard reports usage.
-An unchanged apply reuses the decision.
+An unchanged apply reuses the decision. Luna Max handles new packets. From the next Singapore morning, Sol Low checks uncertain proposals and audits new placements.
+From the next week Astra Low reviews the latest verified editions, including
+earlier Unclassified attachments. Both can correct a wrong folder or filename.
+Completed checks are reused. An idle pass makes no filing model call.
+Open Filing to review holds and correct attachment names over private HTTPS.
+Your saved filename triggers the next eligible filing pass and takes priority
+on future reviews for that edition. Protected files stay held. Other files
+continue through filing independently.
+Scheduled corrections with retained evidence wait for the next Monday
+in Singapore and use Astra Low. Manual filing can review them sooner.
+
+[Periodic material checks](docs/operator-guide.md#manual-delivery) can pull
+every 30 minutes from 06:05 to midnight. New editions trigger filing across
+available sites after a one-hour cooldown. Videos keep their Saturday
+schedule. Local Calendar, Tasks and source registration refresh every 10 minutes.
+The [weekly history collector](docs/machine-setup.md#weekly-chat-import)
+imports private Codex and T3 history on Thursdays at 09:00 Singapore time.
 
 For later lecture PDFs, [enable local registration](docs/import-status-contract.md#local-lecture-registration).
 Run `bin/academic-os imports register --config "$config" --preview --json`

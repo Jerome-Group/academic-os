@@ -4,6 +4,7 @@ import { isIPv4 } from "node:net";
 import { networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveTailnetAddresses } from "../operations/tailnet-address.js";
+import { corrections } from "./corrections.js";
 import { optional, owned } from "./observation.js";
 import { page } from "./page.js";
 import { resources } from "./resources.js";
@@ -57,9 +58,11 @@ export async function serve(
   port = dashboardPort,
   interfaces = networkInterfaces,
   now = () => new Date(),
+  launchLogin?: () => Promise<void>,
 ) {
   await configuration(path);
-  const runs = manualRuns(path, now);
+  const reviews = corrections(path, now);
+  const runs = manualRuns(path, now, launchLogin);
   const host = "127.0.0.1";
   let boundPort: number | undefined;
   function matches(authority: string) {
@@ -78,14 +81,18 @@ export async function serve(
   const server = createServer(
     { requestTimeout: 10000, headersTimeout: 10000 },
     async (req, res) => {
+      const editing = req.url === "/corrections";
       const runPage = req.url === "/run";
       res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Security-Policy",
-        `default-src 'none'; style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action '${runPage ? "self" : "none"}'`,
+        `default-src 'none'; style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action '${runPage || editing ? "self" : "none"}'`,
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
-      res.setHeader("Referrer-Policy", runPage ? "same-origin" : "no-referrer");
+      res.setHeader(
+        "Referrer-Policy",
+        runPage || editing ? "same-origin" : "no-referrer",
+      );
       res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
       const reply = (code: number, mime: string, body: string) => {
         res.writeHead(code, { "Content-Type": `${mime}; charset=utf-8` });
@@ -94,6 +101,45 @@ export async function serve(
       const origin = await requestOrigin(path, req, matches);
       if (!origin || !sameOriginOrLink(req, origin))
         return reply(403, "text/plain", "Local access only.");
+      if (editing && req.method === "POST") {
+        if (
+          !origin.startsWith("https://") ||
+          req.headers.origin !== origin ||
+          req.headers["content-type"] !== "application/x-www-form-urlencoded" ||
+          !/^\d{1,4}$/u.test(req.headers["content-length"] ?? "") ||
+          Number(req.headers["content-length"]) > 1500 ||
+          req.headers["transfer-encoding"]
+        )
+          return reply(403, "text/plain", "Use the private HTTPS dashboard.");
+        try {
+          let body = "";
+          for await (const part of req) body += part;
+          const form = new URLSearchParams(body);
+          if (form.size !== 2)
+            return reply(400, "text/plain", "Invalid correction.");
+          const code = await reviews.submit(
+            origin,
+            form.get("ticket") ?? "",
+            form.get("name") ?? "",
+          );
+          if (code !== 303)
+            return reply(
+              code,
+              "text/plain",
+              code === 400
+                ? "Use the Module code, capitalized words separated by underscores and the original extension. Go back and retry."
+                : "Review changed or expired. Reopen Filing.",
+            );
+          res.writeHead(303, { Location: "/filing" });
+          return res.end();
+        } catch {
+          return reply(
+            409,
+            "text/plain",
+            "Filing busy or approval changed. Refresh and retry.",
+          );
+        }
+      }
       if (runPage && req.method === "POST") {
         if (
           req.headers.origin !== origin ||
@@ -131,6 +177,8 @@ export async function serve(
         !filters &&
         req.url !== "/" &&
         req.url !== "/status.json" &&
+        req.url !== "/filing" &&
+        req.url !== "/corrections" &&
         req.url !== "/schedule" &&
         req.url !== "/usage" &&
         req.url !== "/run" &&
@@ -171,11 +219,20 @@ export async function serve(
           "text/html",
           page(
             current,
-            req.url === "/schedule"
-              ? "/schedule"
+            req.url === "/schedule" ||
+              req.url === "/filing" ||
+              req.url === "/corrections"
+              ? req.url
               : req.url === "/usage"
                 ? "/usage"
                 : "/",
+            undefined,
+            undefined,
+            undefined,
+            runs.access(),
+            req.url === "/filing" || editing || req.url === "/"
+              ? await reviews.view(origin, editing)
+              : [],
           ),
         );
       } catch {

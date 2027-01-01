@@ -18,7 +18,7 @@
     "skills/assessment/agents/openai.yaml": "a44357321a5e31fa69662be2c61a3a0780a52cc03dc80e0ea96821b499ce2b4a",
     "skills/assessment/scripts/assessment.mjs": "7c8b512c5a7286228ab2b02af94b72254283220738f4e8d7e9b3b5549548e2e1",
     "skills/finish/SKILL.md": "83b344cda2ca67bdb9ae0d132cf318bf05ad0e34f51d6677dc8178fa8135022b",
-    "src/capabilities/catalog.ts": "a4bf1409ef49db0e5729ed45c8eb5683735af7d08d64eaa8d8056d25f3749400",
+    "src/capabilities/catalog.ts": "52858f0318448a413d142977bae31461b2e87ed0bce0ed15b311d85ce714c022",
     "src/checksum-file.ts": "5076af76cd0d6d6a12f898d342b2b5361c1c7fa898f6e9d6db863764fe9029b0",
     "src/cli.ts": "2cb9111ec0056e1cfd25b2dcc887c382d7b64122c20b1b1411ff8542abbbaa41",
     "src/commands/assessment-command.ts": "c5a708e111d66e8bcf7554e31be3c5e0abf4afc73cca4762bcf3b12e85aac9b8",

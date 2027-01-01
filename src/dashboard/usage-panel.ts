@@ -1,8 +1,9 @@
 import { hour } from "./observation.js";
+import { rates } from "./pricing.js";
 import type { Dashboard } from "./snapshot.js";
 
 const options = {
-  model: ["all", "gpt-6.2-sol", "gpt-6.3-astra", "other"],
+  model: ["all", "gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra", "other"],
   range: ["24h", "7d", "30d", "90d"],
   metric: ["tokens", "cost", "calls"],
   source: ["all", "filing", "recordings", "notes"],
@@ -55,9 +56,14 @@ function total(rows: Row[]) {
 }
 type Sum = ReturnType<typeof total>;
 function modelKey(name: string) {
-  return name === "gpt-6.2-sol" || name === "gpt-6.3-astra" ? name : "other";
+  return name === "gpt-6-luna" ||
+    name === "gpt-6.2-sol" ||
+    name === "gpt-6.3-astra"
+    ? name
+    : "other";
 }
 function colorFor(name: string) {
+  if (name === "gpt-6-luna") return "#518bdb";
   return name === "gpt-6.2-sol"
     ? "var(--sol)"
     : name === "gpt-6.3-astra"
@@ -67,11 +73,11 @@ function colorFor(name: string) {
 const fmt = (n: number) => n.toLocaleString("en-US");
 const short = (n: number) =>
   n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
-const money = (n: number) =>
+export const money = (n: number) =>
   n.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 5 : 2,
+    maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 7 : 2,
   });
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
@@ -225,5 +231,14 @@ export function usagePanel(d: Dashboard, p: Picks) {
  <div class="tools"><h3>Breakdown</h3>${tabs("by", ["Model", "Day", "Reader"])}</div>
  <div class="usage-scroll" tabindex="0" role="region" aria-label="Usage breakdown"><table><thead><tr><th scope="col">${by === "day" ? "Date" : by === "model" ? "Model" : "Reader"}</th>${["Calls", "Input", "Output", "Est. API · USD", "Tokens", "Share"].map((label) => `<th scope="col">${label}</th>`).join("")}</tr></thead>
  <tbody>${lines.map(({ name, sum }) => `<tr><th scope="row">${by === "model" ? dot(colorFor(name)) : ""}${name}</th><td>${fmt(sum.calls)}</td><td>${measured(sum) ? fmt(sum.input) : "—"}</td><td>${measured(sum) ? fmt(sum.output) : "—"}</td><td>${sum.priced ? money(sum.cost) : "—"}</td><td>${measured(sum) ? fmt(sum.tokens) : "—"}</td><td>${share(sum[metric], all[metric])}</td></tr>`).join("") || '<tr><td colspan="7">No recorded calls</td></tr>'}</tbody></table></div>
+ <details><summary>Standard API rates · USD per million tokens</summary>
+ <div class="usage-scroll" role="region" tabindex="0" aria-label="Model pricing"><table><thead><tr><th>Model</th><th>Input</th><th>Cached</th><th>Cache write</th><th>Output</th></tr></thead>
+ <tbody>${Object.entries(rates)
+   .map(
+     ([name, r]) =>
+       `<tr><th scope="row">${name}</th>${[r.input, r.cached, r.write, r.output].map((n) => `<td>$${n}</td>`).join("")}</tr>`,
+   )
+   .join("")}</tbody></table></div>
+ <small class="source-note">Above 272,000 input tokens, input and cache rates double and output costs 1.5×. Cache writes assume 30 minutes.</small></details>
  <small class="source-note">${[`Share by ${metric} · Singapore time`, all.prior ? `${all.prior} earlier recordings use the saved date` : "", all.unknown ? `${all.unknown} calls have no token measurements` : "", all.assumed ? `${all.assumed} estimates assume standard rates for missing cache detail` : "", `API equivalent at ${d.priceDate} rates, excluding subscriptions`].filter(Boolean).join(" · ")}</small></section>`;
 }

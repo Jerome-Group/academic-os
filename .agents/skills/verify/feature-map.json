@@ -3,7 +3,7 @@
   "features": {
     "discovery-imports": {
       "entryPoint": "bin/academic-os capabilities verify --workflow discovery --json",
-      "observation": "Check staged and working publication candidates. Verify Module records, private bindings, saved editions, independent daily and weekly attempts, verified empty listings, partial access and catch-up, administrative categories, bounded reader tools, ZIP listings and reviewed placement corrections, Research copies and citations, printed headings, tutorial streams, uncapped filing and usage reporting and replay, interrupted filing, Profile corrections, offline navigation, local registration before comparison and companion links to cited pages and frozen lessons.",
+      "observation": "Check staged and working publication candidates. Verify Module records, private bindings, saved editions, independent daily and weekly attempts, verified empty listings, partial access and catch-up, administrative categories, bounded reader tools, ZIP listings and reviewed placement corrections, Research copies and citations, printed headings, tutorial streams, routine Luna Max filing, daily Sol Low review, owner filename corrections and weekly Astra Low reorganization and usage reporting and replay, interrupted filing, Profile corrections, offline navigation, local registration before comparison and companion links to cited pages and frozen lessons.",
       "workflows": ["discovery", "imports"],
       "formalSkills": [
         "capability-discovery",
@@ -16,7 +16,7 @@
     },
     "evaluation-history": {
       "entryPoint": "bin/academic-os repo-history --store <empty-private-directory> init",
-      "observation": "Read synthetic active and archived chats, interrupt refresh before publication and resolve an earlier case after an edit. Private profiles stay outside verification.",
+      "observation": "Replay the weekly Codex and T3 collector with an unavailable device. Read synthetic active and archived chats, interrupt refresh before publication and resolve an earlier case after an edit. Private profiles stay outside verification.",
       "workflows": [],
       "formalSkills": ["evaluation-history"]
     },
@@ -41,7 +41,7 @@
     },
     "maintenance": {
       "entryPoint": "bin/academic-os capabilities verify --workflow maintenance --json",
-      "observation": "Check due work after cache loss, disconnected morning, explicit import opt-in and Shelf recovery. Verify the quarterly paper index, interruption and reuse, offline Module seed, printed-cover admission and recovery of exact final editions. Inspect the local dashboard across mixed site access, disconnected producers, stale attempts, launcher failure, job times, weekly rollover, model and reader trends, token composition, cost estimates, host statistics, private HTTPS with an approved tailnet origin and read-only refresh. Drive approved single-target and full-roster manual delivery, then check verified copies, busy handling and recovery.",
+      "observation": "Check due work after cache loss, disconnected morning, explicit import opt-in and Shelf recovery. Verify the quarterly paper index, interruption and reuse, offline Module seed, printed-cover admission and recovery of exact final editions. Inspect the local dashboard across renamed files, sign-in requests, weekly chat import errors, mixed site access, disconnected producers, stale attempts, launcher failure, job times, weekly rollover, model and reader trends, token composition, cost estimates, host statistics, private HTTPS with an approved tailnet origin and read-only refresh. Drive approved single-target and full-roster manual delivery, then check verified copies, busy handling and recovery.",
       "workflows": ["maintenance"],
       "formalSkills": [
         "local-dashboard",

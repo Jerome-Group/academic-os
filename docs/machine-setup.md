@@ -135,3 +135,28 @@ Before changing a local template, inspect the Module's existing release and hist
 Preserve every digested template and compatible asset used by a frozen release. For other template
 updates, retain originals, stage the merged local changes, compile a synthetic derivative and
 read back the exact installed bytes. Use the supported helper template for new releases.
+
+### Weekly chat import
+
+Use a private `history` directory under Academic OS `stateRoot`. Set the fleet
+store there. The collector reuses unchanged revisions and stores identical
+message fragments once. It retains earlier revisions for pinned evaluations.
+T3 reads completed visible messages from each server's `statev2.sqlite`.
+It skips unfinished messages, forwarded user inputs and messages over 256 KiB.
+The receipt reports omissions. No chat text goes to the dashboard.
+
+Create a private mode 0600 T3 file with version 1 and a `sources` array.
+Each entry needs a unique `profile`, an absolute `home` containing the
+database, and the host root `volumeUUID`. Add an `ssh` host alias for a
+remote device. Use the verified launcher and Python 3.11 or newer on the Mini.
+
+```sh
+"$launcher" python3 -I -B scripts/sync-evaluation-history.py --fleet "$fleet" --t3-sources "$sources" --status "$stateRoot/history-sync-status.json"
+"$launcher" python3 -I -B scripts/install-evaluation-history-launchd.py --launcher "$launcher" --fleet "$fleet" --t3-sources "$sources" --status "$stateRoot/history-sync-status.json" --dry-run
+```
+
+Remove `--dry-run` to install from a stable release. The job runs Thursdays
+at 09:00 Singapore time. Each profile commits separately. Exit 2 means
+at least one source or the collector needs attention. Check Chat history
+on the dashboard and retry the first command. An unavailable source keeps
+its last complete snapshot.

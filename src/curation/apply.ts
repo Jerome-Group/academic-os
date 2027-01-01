@@ -635,13 +635,13 @@ export async function reconcile(
       )
         continue;
       const filed = new Date(row.timestamp);
-      if (monday(filed) < week) audits.set(row.edition, "weekly");
-      else if (
+      if (
         stage === "daily" &&
         singapore(filed).toISOString().slice(0, 10) <
           singapore(now).toISOString().slice(0, 10)
       )
         audits.set(row.edition, "daily");
+      else if (monday(filed) < week) audits.set(row.edition, "weekly");
     }
   }
   async function verifyReorganization(
@@ -1090,6 +1090,7 @@ export async function reconcile(
       await controls(root, paths.curationRegister),
     );
     const stages = new Map<string, "daily" | "weekly" | "done">();
+    const blocked = new Set(issues.map((i) => i.edition));
     for (const row of current.values()) {
       if (
         row.siteId !== course.siteId ||
@@ -1099,7 +1100,7 @@ export async function reconcile(
         overrides.has(row.edition)
       )
         continue;
-      if (completed.has(row.edition))
+      if (completed.has(row.edition) && !blocked.has(row.edition))
         stages.set(
           row.edition,
           audits.get(row.edition) === "daily" ? "weekly" : "done",

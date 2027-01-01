@@ -61,7 +61,7 @@
     "src/dashboard/activity.ts": "222a8951f4a556304357a47ab66b7fd7a3a8f053ffb51b16b2481d5f55c53094",
     "test/dashboard/activity.test.ts": "63eba5287064330bfee9c9d6d719176be14c7512e959eb4859e4b373f226f983",
     "src/routine/material-trigger.ts": "087e80f1a46905af4f2a6df8880fc4137d1c87039279c47b7daa8eff6609504d",
-    "src/curation/owner.ts": "d88f3c4b569b1e8214a169a649411dda894f12d25ddc822089b86c66d95120bc",
+    "src/curation/owner.ts": "6699e919e6bddffd8359f21d2fc06d46fd9b505277cdde3d9955691a7d466d55",
     "src/dashboard/corrections.ts": "14f3d51bf7f4202197bfd5997fbe7908d7c08bb0225cee742b0665d562e49e4b"
   }
 }

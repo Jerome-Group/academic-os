@@ -958,6 +958,7 @@ const items = packet.items.map(({id, name, history,currentPlacement}) => {
   if (weekly) assert.ok(currentPlacement);
   if(currentPlacement){
     assert.ok(!["Keep"].includes(stem));
+    if(stem==="Sunday"&&daily)return {id,stem:"Sunday_Reference",kind:"resource",role:"resource",units:["Course materials"],block:"",evidence:"Source identifies reference.",missing:"",resourceHome:""};
     const fix = stem==="Guide";
     return {id,stem:weekly?"Computing_Guide":stem,kind:fix?"resource":"keep",role:"resource",units:["Course materials"],block:"",evidence:"Check the source against the filed title.",missing:"",resourceHome:fix?${JSON.stringify(home)}:""};
   }
@@ -1055,7 +1056,17 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
     await filingDue(f.config, new Date("2027-01-02T23:00:00Z")),
     true,
   );
-  const corrected = await run("2027-01-02T23:00:00Z");
+  const occupied = join(f.moduleRoot, fallback, "MH2100_Owner.txt");
+  await writeFile(occupied, "Unrelated local edit.");
+  const blocked = await run("2027-01-02T23:00:00Z");
+  assert.match(blocked.gaps.join(" "), /different bytes or a local edit/u);
+  assert.equal(await read(occupied), "Unrelated local edit.");
+  await rm(occupied);
+  assert.equal(
+    await filingDue(f.config, new Date("2027-01-03T00:00:00Z")),
+    true,
+  );
+  const corrected = await run("2027-01-03T00:00:00Z");
   assert.deepEqual(calls(corrected), []);
   assert.equal(
     await read(join(f.moduleRoot, fallback, "MH2100_Owner.txt")),
@@ -1074,21 +1085,35 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   );
   const disputed = await fileImports(
     f.config,
-    new Date("2027-01-02T23:01:00Z"),
+    new Date("2027-01-03T00:01:00Z"),
     { scheduled: true, decisions: conflict },
   );
   assert.deepEqual(disputed.reviewed, [
     { edition: keep.edition, status: "disputed" },
   ]);
   assert.deepEqual(calls(disputed), []);
-  const remaining = materials.filter(({ id }) => id !== "Guide");
+  const sunday = {
+    id: "Sunday",
+    path: "Sunday.txt",
+    body: "Issued course reference.",
+  };
+  const extra = await run("2027-01-03T02:00:00Z", [...materials, sunday]);
+  assert.deepEqual(calls(extra), [["gpt-6-luna", "max", 1, 7]]);
+  const remaining = [...materials.filter(({ id }) => id !== "Guide"), sunday];
   const weekly = await run("2027-01-03T22:00:00Z", remaining);
-  assert.deepEqual(calls(weekly), [["gpt-6.3-astra", "low", 3, 7]]);
+  assert.deepEqual(calls(weekly), [
+    ["gpt-6.2-sol", "low", 1, 7],
+    ["gpt-6.3-astra", "low", 3, 7],
+  ]);
+  assert.equal(
+    await read(join(f.moduleRoot, fallback, "MH2100_Sunday_Reference.txt")),
+    sunday.body,
+  );
   assert.equal(
     await read(join(f.moduleRoot, home, "MH2100_Computing_Guide.txt")),
     materials[3]?.body,
   );
-  assert.equal(weekly.modules[0]?.refiled.length, 1);
+  assert.equal(weekly.modules[0]?.refiled.length, 2);
   assert.equal(
     await read(join(f.moduleRoot, home, "MH2100_Guide.txt")),
     materials[3]?.body,
@@ -1099,7 +1124,10 @@ console.log(JSON.stringify({type:"turn.completed",usage:{input_tokens:4,output_t
   );
   assert.equal(await read(edits), "Student edit to preserve.");
   const afterWeekly = await read(f.register);
-  assert.deepEqual(calls(await run("2027-01-04T22:00:00Z", remaining)), []);
+  assert.deepEqual(calls(await run("2027-01-04T22:00:00Z", remaining)), [
+    ["gpt-6.3-astra", "low", 1, 7],
+  ]);
+  assert.deepEqual(calls(await run("2027-01-05T22:00:00Z", remaining)), []);
   assert.equal(await read(f.register), afterWeekly);
 });
 

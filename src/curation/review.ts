@@ -513,7 +513,12 @@ export async function review(
         const from = prior.get(item.id)?.placement?.destination;
         if (from) {
           const to = choice.placement?.destination;
-          if (!to || to === from || to.startsWith(unclassified)) return;
+          if (!to || to === from) return;
+          if (
+            to.startsWith(unclassified) &&
+            (!item.currentPlacement || categorized(from))
+          )
+            return;
           choice.replaces = from;
         }
         choices.set(item.id, choice);

@@ -150,6 +150,7 @@ export function refreshBoard(
       issue,
       confirmed,
       requested: old?.requested,
+      pending: !!old?.requested && !confirmed,
       available: true,
       editable:
         (!!placed || inspected.has(edition) || !!old?.requested) &&

@@ -117,7 +117,7 @@ def t3_project(connection, seen):
         thread = t3_id(tid)
         activity = {"user": "interactive", "agent": "agent-created"}.get(row["author"], "unknown")
         parent = field_text(row["parent"], 1024)
-        if row["author"] == "system" and aliases[tid] and connection.execute("""
+        if row["author"] == "system" and connection.execute("""
             SELECT 1 FROM orchestration_v2_projection_turn_items WHERE thread_id=? AND type='user_message'
               AND json_extract(payload_json,'$.createdBy')='user'
               AND json_extract(payload_json,'$.senderThreadId') IS NULL LIMIT 1

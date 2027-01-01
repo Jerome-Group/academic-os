@@ -110,6 +110,12 @@ class HistorySync(unittest.TestCase):
                 "--store", str(corpus), "family", "copy"]))
             self.assertEqual(len(joined["items"]), 3)
             self.assertEqual(joined["sideChats"], 1)
+            with sqlite3.connect(t3 / "statev2.sqlite") as upstream:
+                upstream.execute("DELETE FROM orchestration_v2_projection_provider_threads WHERE thread_id='copy'")
+            run(2)
+            unlinked = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "evaluation-history.py"),
+                "--store", str(corpus), "family", "copy"]))
+            self.assertEqual(unlinked["sideChats"], 2)
             t3.rename(root / "offline-t3")
             result = run(2)
             self.assertEqual(result["sources"][1]["outcome"], "failed")

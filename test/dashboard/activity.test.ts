@@ -14,7 +14,7 @@ import { sha256 } from "../../src/checksum.js";
 import type { AcademicConfig } from "../../src/config/index.js";
 import { writtenControlPaths } from "../../src/conformance/control-paths.js";
 import type { RecordRow } from "../../src/curation/records.js";
-import { activity } from "../../src/dashboard/activity.js";
+import { activity, recordings } from "../../src/dashboard/activity.js";
 import { editionKey } from "../../src/imports/records.js";
 
 const now = new Date("2026-12-31T12:00:00.000Z");
@@ -239,4 +239,41 @@ it("collapses editions of a source while keeping unrelated identical filenames",
     (await activity(config, now)).recentReleases.map((r) => r.title),
     ["CD1234_New.pdf", "CD1234_Other.pdf"],
   );
+});
+
+it("bounds video lessons by teaching date and hides private recording fields", async (t) => {
+  const { config } = await fixture(t);
+  const root = join(config.driveMount, "past", "AB1234");
+  const dir = join(config.stateRoot, "filing", sha256(root));
+  await mkdir(dir, { recursive: true });
+  const file = join(dir, "recordings.json");
+  const reservations = Array.from({ length: 8 }, (_, i) => ({
+    key: sha256(String(i)),
+    video: sha256("video"),
+    videoPath: "/private/example",
+    videoIdentity: "private-id",
+    date: "2026-09-0" + (i + 1),
+    title: "Lecture " + i,
+    week: i + 1,
+    purpose: "Lecture",
+    part: 1,
+    digest: sha256("lesson"),
+    pending: i === 7 ? sha256("pending") : null,
+  }));
+  await writeFile(file, JSON.stringify({ version: 1, reservations }));
+  const gallery = await recordings(config);
+  assert.deepEqual(gallery.modules, [{ module: "AB1234", total: 8, filed: 7 }]);
+  assert.equal(gallery.latest.length, 6);
+  assert.equal(gallery.latest[0]?.date, "2026-09-08");
+  assert.equal(gallery.latest[0]?.filed, false);
+  assert.doesNotMatch(
+    JSON.stringify(gallery),
+    /private|digest|videoPath|videoIdentity/u,
+  );
+  await writeFile(file, "{}");
+  assert.deepEqual(await recordings(config), {
+    modules: [],
+    latest: [],
+    partial: true,
+  });
 });

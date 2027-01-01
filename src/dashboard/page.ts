@@ -1,3 +1,4 @@
+import type { recordings } from "./activity.js";
 import type { ReviewRow } from "./corrections.js";
 import type { Observation, State } from "./observation.js";
 import type { Resources } from "./resources.js";
@@ -43,6 +44,10 @@ function text(value: string) {
   return value.replace(/[&<>"']/gu, (s) => entities[s] ?? "");
 }
 const icons = {
+  film: "M3 5h13v14H3z M16 10l5-3v10l-5-3",
+  file: "M5 3h9l5 5v13H5z M14 3v6h5 M9 13h6m-6 4h4",
+  folder: "M2 6h8l2 2h10v12H2z M2 11h20",
+  server: "M3 4h18v6H3z M3 14h18v6H3z M7 7h1m-1 10h1",
   book: "M3 5c3-1 6 0 9 2 3-2 6-3 9-2v14c-3-1-6 0-9 2-3-2-6-3-9-2Z M12 7v14",
   refresh: "M20 10a8 8 0 1 0-2 7 M20 4v6h-6",
   arrow: "m7 10 5 5 5-5",
@@ -116,22 +121,49 @@ function accessPanel(d: Dashboard, run?: RunView, access = run?.access) {
     : '<p>Use <a href="/run">Run now</a> on the private HTTPS dashboard to start sign-in on the Mini. Or run <code>ntulearn login</code> there. Press Enter in Terminal when Courses appears.</p>';
   return `<details class="panel session" ${needsLogin || action ? "open" : ""}><summary><b>NTULearn</b><span class="badge ${needsLogin ? "action" : manual || latest ? "good" : "waiting"}">${label}</span><small>${manual ? "Manual" : "Scheduled"} check · ${show(manual?.at ?? latest ?? null)}</small>${icon("arrow")}</summary><div class="details">${help}</div></details>`;
 }
-function feed(d: Dashboard, decisions: boolean) {
-  const rows = decisions
-    ? d.files?.filingDecisions
-    : d.files?.recentReleases.slice(0, 6);
-  const entries = rows
-    ?.map((r) => {
-      const detail = decisions
-        ? [r.status, r.reason, r.model].filter(Boolean).join(" · ")
-        : "";
-      return `<li><span class="code">${text(r.module)}</span><div><b>${text(r.title)}</b>${detail ? `<small>${text(detail)}</small>` : ""}</div><div class="when">${fileStatus(r.decision === "curated" ? r.status : r.decision === "notice" ? "Notice" : "Source only")}<small><time datetime="${text(r.at)}">${show(r.at)}</time></small></div></li>`;
-    })
-    .join("");
-  return `<section class="panel feed"><div class="heading"><h2>${decisions ? "Register history" : "Latest files"}</h2>${decisions ? "<small>Latest 200 · SGT</small>" : '<a href="/filing">View decisions →</a>'}</div>${entries ? `<ol>${entries}</ol>` : `<p>${!rows ? "Could not read filing activity." : decisions ? "No decisions recorded yet." : "No recent releases recorded."}</p>`}</section>`;
+type Gallery = Awaited<ReturnType<typeof recordings>> | null;
+function visible(row: ReviewRow) {
+  return row.status !== "Source only" && row.status !== "Notice";
 }
-function overview(d: Dashboard) {
-  const week = d.periods.week.total;
+function overview(d: Dashboard, rows: ReviewRow[], gallery: Gallery) {
+  const latest = rows
+    .filter(
+      (r) =>
+        r.folder &&
+        r.at &&
+        r.anchor &&
+        visible(r) &&
+        r.status !== "Unavailable",
+    )
+    .sort(
+      (a, b) =>
+        (b.at ?? "").localeCompare(a.at ?? "") ||
+        a.module.localeCompare(b.module) ||
+        a.title.localeCompare(b.title),
+    )
+    .slice(0, 6);
+  const files = latest
+    .map(
+      (r) =>
+        `<a class="entry" href="/filing#${text(r.anchor ?? "")}"><span class="glyph">${icon("file")}</span><span title="${text(r.title)}"><b>${text(r.title.replaceAll("_", " "))}</b><small>${text(r.module)} · ${show(r.at ?? null)} · ${text(r.folder ?? "")}</small></span>${fileStatus(r.status ?? "Filed")}</a>`,
+    )
+    .join("");
+  const videos = gallery?.latest
+    .map(
+      (r) =>
+        `<details><summary class="entry"><span class="glyph">${icon("film")}</span><span><b>${text(r.module)} · ${text(r.purpose)}${r.part > 1 ? " · Part " + r.part : ""}</b><small>${r.date} · Week ${r.week}</small></span>${fileStatus(r.filed ? "Filed" : "Awaiting filing")}${icon("arrow")}</summary><div class="details"><b>${text(r.title)}</b><p>${text(r.purpose)} · Part ${r.part} · ${text(r.module)}</p><small>Lesson date ${r.date} · Week ${r.week} · ${r.filed ? "Filed transcript" : "Transcript pending"}</small></div></details>`,
+    )
+    .join("");
+  const modules = gallery?.modules ?? [];
+  const total = modules.reduce((n, r) => n + r.total, 0);
+  const filed = modules.reduce((n, r) => n + r.filed, 0);
+  const bars = modules
+    .slice(0, 6)
+    .map(
+      (r) =>
+        `<div class="volume"><span>${text(r.module)}</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="${(100 * r.total) / (modules[0]?.total || 1)}" height="8" rx="2"/><rect width="${(100 * r.filed) / (modules[0]?.total || 1)}" height="8" rx="2"/></svg><b>${r.filed}/${r.total}</b></div>`,
+    )
+    .join("");
   const next = d.schedule
     .filter((r) => r.next)
     .sort((a, b) => (a.next ?? "").localeCompare(b.next ?? ""))
@@ -142,7 +174,9 @@ function overview(d: Dashboard) {
         `<div><b>${text(r.title)}</b><small>${r.approximate ? "≈ " : ""}${show(r.next)}</small></div>`,
     )
     .join("");
-  return `<div class="layout pulse">${feed(d, false)}<section class="panel agenda"><div class="heading"><h2>Up next</h2><a href="/schedule">Schedule →</a></div>${agenda || "<p>No verified upcoming runs.</p>"}<a class="week" href="/usage"><small>Reader usage this week</small><b>${number(week.calls)} calls</b><small>${week.measured ? `${number(week.input + week.output)} measured tokens` : "Tokens unavailable"} · ${week.estimatedUsd === null ? "Cost unavailable" : `${usd(week.estimatedUsd)} estimated`}</small></a></section></div>`;
+  return `<div class="pulse"><section class="panel latest"><div class="heading"><h2>Latest files</h2><a href="/filing">All files →</a></div>${files || "<p>No current placements.</p>"}</section>
+ <section class="panel gallery"><div class="heading"><h2>Latest videos</h2><small>By lesson date</small></div>${videos || (gallery ? "<p>No recorded lessons.</p>" : "<p>Gallery unavailable.</p>")}</section>
+ <section class="panel breakdown"><div class="heading"><h2>Video archive</h2></div><small>${gallery ? filed + " / " + total + " filed · " + modules.length + " modules" + (gallery.partial ? " · Partial" : "") : "Unavailable"}</small>${bars}${modules.length > 6 ? "<small>Six largest modules</small>" : ""}<div class="heading"><h2>Up next</h2><a href="/schedule">Schedule →</a></div>${agenda || "<p>No verified upcoming runs.</p>"}</section></div>`;
 }
 function courses(d: Dashboard) {
   const filters = [
@@ -211,17 +245,17 @@ function operations(d: Dashboard, rows: ReviewRow[]) {
     ["Files placed", placed.length, undefined, "/filing"],
     ["Needs review", open.length, undefined, "/filing"],
   ] as const;
-  return `<div class="panel ribbon">${cards.map(([label, n, total, href]) => `<a href="${href}"><b>${total === 0 ? "—" : n}${total ? `<small> / ${total}</small>` : ""}</b>${label}</a>`).join("")}</div>${open.length || queued || unavailable || awaiting ? `<a class="attention-link" href="/filing">Review filing · ${open.length} need review · ${queued} queued · ${awaiting} awaiting filing · ${unavailable} unavailable →</a>` : ""}`;
+  return `<div class="panel ribbon">${cards.map(([label, n, total, href], i) => `<a href="${href}"><span class="glyph">${icon((["book", "folder", "film", "server", "file", "attention"] as const)[i] ?? "file")}</span><b>${total === 0 ? "—" : n}${total ? `<small> / ${total}</small>` : ""}</b>${label}</a>`).join("")}</div>${open.length || queued || unavailable || awaiting ? `<a class="attention-link" href="/filing">Review filing · ${open.length} need review · ${queued} queued · ${awaiting} awaiting filing · ${unavailable} unavailable →</a>` : ""}`;
 }
 function filingReport(d: Dashboard, rows: ReviewRow[]) {
   const active = rows.filter((r) => r.status && r.status !== "Unavailable");
   const parts = (items: ReviewRow[]) => [
     items.filter((r) => r.folder).length,
-    items.filter((r) => !r.folder && r.status === "Source only").length,
-    items.filter((r) => !r.folder && r.status === "Notice").length,
+    items.filter((r) => !r.folder && r.status === "Queued").length,
+    items.filter((r) => !r.folder && r.status === "Needs review").length,
   ];
   const counts = parts(active);
-  const names = ["Placed", "Source only", "Notices", "Other"];
+  const names = ["Placed", "Queued", "Needs review", "Awaiting filing"];
   const segments = (items: ReviewRow[]) => {
     const values = parts(items);
     values.push(items.length - values.reduce((n, v) => n + v, 0));
@@ -249,7 +283,7 @@ function filingReport(d: Dashboard, rows: ReviewRow[]) {
  <div class="layout distribution"><section class="panel"><div class="legend">${names.map((n, i) => `<span><i class="seg${i}"></i>${n} <b>${counts[i] ?? active.length - counts.reduce((a, b) => a + b, 0)}</b></span>`).join("")}</div>
  ${modules.map(([name, items]) => `<a class="module-share" href="/filing#module-${encodeURIComponent(name)}"><b>${text(name)}</b>${segments(items)}<span>${items.filter((r) => r.folder).length} / ${items.length} placed</span></a>`).join("") || "<small>No active source records available.</small>"}
  <div class="destinations">${folderCounts.map(([name, items]) => `<span>${text(name.replace(/^\\d+ /u, ""))} <b>${items.length}</b></span>`).join("")}</div>
- <small>Source-only items stay in the private collection. Notices do not need a file.</small></section>
+ <small>Placed includes files awaiting a change.</small></section>
  <section class="panel run-summary"><h3>Morning filing</h3><small>${show(d.filingAt)} SGT</small>
  ${
    morning
@@ -282,18 +316,20 @@ function outcomes(d: Dashboard, key: keyof Dashboard["periods"]) {
   const rate = resolved
     ? Math.round((1000 * s.successes) / resolved) / 10
     : null;
-  const series = Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(Date.parse(d.asOf) + 8 * 3600000 - (6 - i) * 86400000)
+  const series = Array.from({ length: 30 }, (_, i) => {
+    const day = new Date(Date.parse(d.asOf) + 8 * 3600000 - (29 - i) * 86400000)
       .toISOString()
       .slice(0, 10);
-    return {
-      day,
-      calls: d.activity
-        .filter((r) => r.date === day)
-        .reduce((a, r) => a + r.calls, 0),
-    };
+    const rows = d.activity.filter((r) => r.date === day);
+    const calls = rows.reduce((n, r) => n + r.calls, 0);
+    const filing = rows
+      .filter((r) => r.source === "Filing")
+      .reduce((n, r) => n + r.calls, 0);
+    return { day, calls, filing };
   });
   const peak = Math.max(1, ...series.map((r) => r.calls));
+  const volume = series.reduce((n, r) => n + r.calls, 0);
+  const activeDays = series.filter((r) => r.calls).length;
   const models = period.models
     .map(
       (m) =>
@@ -307,13 +343,13 @@ function outcomes(d: Dashboard, key: keyof Dashboard["periods"]) {
   return `<small class="asof">${period.since ? "Since " + period.since + " SGT" : "All saved records"} · ${s.calls} calls · ${period.filing.calls} filing · ${period.media.calls} media${d.incomplete.length ? " · Partial data" : ""}</small>
  <div class="scorecards">
  <section class="panel"><h3>Call success</h3><div class="rate"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${rate ?? 0} 100"/></svg><div><b>${rate === null ? "—" : rate + "%"}</b><small>${s.successes} of ${resolved} resolved</small></div></div><small>${s.failures} failed · ${s.retries} ${s.retries === 1 ? "retry" : "retries"} · ${s.calls - resolved - s.prior} pending${s.prior ? " · " + s.prior + " historical successes excluded" : ""}</small></section>
- <section class="panel"><h3>Estimated API cost</h3><b>${usd(s.estimatedUsd)}</b><small>USD · ${s.priced} of ${s.calls} priced</small><small>${s.measured ? number(s.input + s.output) + " measured tokens" : "No token readings"}${s.assumed ? " · " + s.assumed + " estimated without full cache data" : ""}</small></section>
- <section class="panel"><h3>Calls · last 7 days</h3><div class="histogram">${series.map((r) => `<div><span>${r.calls}</span><svg viewBox="0 0 24 48" preserveAspectRatio="none" aria-hidden="true"><rect x="1" width="22" y="${48 - (48 * r.calls) / peak}" height="${(48 * r.calls) / peak}" rx="2"/></svg><small>${r.day.slice(8)}/${r.day.slice(5, 7)}</small></div>`).join("")}</div></section>
+ <section class="panel"><h3>Estimated API cost</h3><b>${usd(s.estimatedUsd)}</b>${s.calls ? `<svg class="segments" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" fill="var(--line)"/><rect width="${(100 * s.priced) / s.calls}" height="6" fill="#689eff"/></svg>` : ""}<small>USD · ${s.priced} of ${s.calls} priced</small><small>${s.measured ? number(s.input + s.output) + " measured tokens" : "No token readings"}${s.assumed ? " · " + s.assumed + " estimated without full cache data" : ""}</small></section>
+ <section class="panel"><h3>Reader calls · last 30 days</h3><div class="histogram">${series.map((r) => `<svg viewBox="0 0 10 54" preserveAspectRatio="none" role="img"><title>${r.day} · ${r.filing} filing · ${r.calls - r.filing} media</title><rect width="10" height="54" rx="2" fill="var(--faint)"/><rect width="10" y="${54 - (r.calls ? Math.max(2, (54 * r.calls) / peak) : 0)}" height="${r.calls ? Math.max(2, (54 * r.calls) / peak) : 0}" fill="#a58af5" rx="1"/><rect width="10" y="${54 - (r.filing ? Math.max(2, (54 * r.filing) / peak) : 0)}" height="${r.filing ? Math.max(2, (54 * r.filing) / peak) : 0}" rx="1"/></svg>`).join("")}</div><small>${volume} calls · ${activeDays} active days · Peak ${volume ? peak : 0}/day</small><small class="key">Filing <span>Media</span> · ${series[0]?.day} – ${series.at(-1)?.day}</small></section>
  </div>
  <div class="panel efficiency">
  <a href="/stats"><small>Median time</small><b>${seconds(s.medianMs)}</b><small>95th percentile · ${seconds(s.p95Ms)}</small></a>
  <a href="/stats"><small>Mean tokens / call</small><b>${measured(s.meanTokens)}</b><small>${s.measured} measured · ${s.timed} timed</small></a>
- <a href="/usage"><small>Input / output</small><b>${s.measured ? number(s.input) + " / " + number(s.output) : "—"}</b><small>${mix === null ? "No split" : mix + "% input"} · ${s.cachedInput === null || !s.measured ? "Cache unknown" : number(s.cachedInput) + " cached"}</small></a>
+ <a href="/usage"><small>Input / output</small><b>${s.measured ? number(s.input) + " / " + number(s.output) : "—"}</b>${mix === null ? "" : `<svg class="segments" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" fill="#a58af5"/><rect width="${(100 * s.input) / tokens}" height="6" fill="#31be9f"/></svg>`}<small>${mix === null ? "No split" : mix + "% input"} · ${s.cachedInput === null || !s.measured ? "Cache unknown" : number(s.cachedInput) + " cached"}</small></a>
  <a href="/usage?metric=cost"><small>Est. cost / priced call</small><b>${cost}</b><small>${s.calls - s.priced} unpriced</small></a>
  </div><section class="panel models"><h3>Model usage</h3>${models || "<small>No reader calls recorded in this period.</small>"}</section>`;
 }
@@ -337,7 +373,9 @@ function editor(r: ReviewRow) {
  <label>Move to<select name="folder"><option value="">Keep current folder</option>${r.homes?.map((h) => `<option value="${text(h)}">${text(h.replaceAll("/", " › "))}</option>`).join("")}</select></label>
  <label>Or create a Resources folder<input name="category" maxlength="64" placeholder="e.g. Course Administration"></label>
  <small>${r.suggested === r.title ? "Leave the name blank to keep it." : r.suggested ? "Folder only uses " + text(r.suggested) + "." : "Enter a module-prefixed filename when choosing a folder."} Keep the original extension. Unplaced files default to Resources › Unclassified.</small>`
-     : "<small>Send guidance for review. This source cannot be renamed directly.</small>"
+     : /\.(png|jpe?g)$/iu.test(r.title)
+       ? "<small>Guidance only. Moving or renaming an image can break course page links.</small>"
+       : "<small>Send guidance for review. This source cannot be renamed directly.</small>"
  }
  <label class="wide">Filing guidance <small>${r.exact ? "Optional with exact changes. " : ""}Guidance alone goes to the filing reader. Keep personal details out.</small><textarea name="note" maxlength="600" rows="2" placeholder="File this with the lecture notes and keep the original topic.">${text(r.note ?? "")}</textarea></label>
  <div class="wide"><button>Queue for filing</button><small>Applies after verification. A new request replaces your previous instructions for this version.</small></div></form>`;
@@ -356,8 +394,8 @@ function reviewQueue(rows: ReviewRow[]) {
   const line = (r: ReviewRow) => {
     const wrapper = r.context && /ultraDocumentBody/iu.test(r.title);
     const status = r.status ?? "Unavailable";
-    return `<details data-title="${text(r.title)}" data-module="${text(r.module)}" data-status="${text(status)}"><summary><span class="code">${text(r.module)}</span><span><b>${text(wrapper ? (r.context ?? r.title) : r.title)}</b><small>${text(r.folder || (!wrapper && r.context) || r.reason || "Private collection")}</small></span>${fileStatus(status)}<small>${r.at ? show(r.at) : "—"}</small><span class="edit">${r.ticket ? "Edit" : "Details"} ${icon("arrow")}</span></summary>
- <div class="details">${wrapper ? `<small>${text(r.title)}</small>` : ""}${r.reason ? `<p>${text(r.reason)}</p>` : ""}${r.evidence ? `<p>${text(r.evidence)}</p>` : ""}${r.owner ? `<p>${r.status === "Queued" ? "Queued for filing" : "Owner choice"} · ${text(r.owner)}</p>` : ""}${r.model ? `<small>${text(r.model)}</small>` : ""}${r.versions && r.versions > 1 ? `<small>Latest of ${r.versions} versions</small>` : ""}${editor(r)}</div></details>`;
+    return `<details data-title="${text(r.title)}" data-module="${text(r.module)}" data-status="${text(status)}"><summary><span class="code">${text(r.module)}</span><span><b>${text(wrapper ? (r.context ?? r.title) : r.title)}</b><small>${text(r.folder || (!wrapper && r.context) || r.reason || "Private collection")}</small></span>${fileStatus(status)}<small>${r.at ? show(r.at) : "—"}</small><span class="edit">${r.ticket ? (r.exact ? "Edit" : "Guide") : "Details"} ${icon("arrow")}</span></summary>
+ <div ${r.anchor ? `id="${text(r.anchor)}"` : ""} class="details">${wrapper ? `<small>${text(r.title)}</small>` : ""}${r.reason ? `<p>${text(r.reason)}</p>` : ""}${r.evidence ? `<p>${text(r.evidence)}</p>` : ""}${r.owner ? `<p>${r.status === "Queued" ? "Queued for filing" : "Owner choice"} · ${text(r.owner)}</p>` : ""}${r.model ? `<small>${text(r.model)}</small>` : ""}${r.versions && r.versions > 1 ? `<small>Latest of ${r.versions} versions</small>` : ""}${editor(r)}</div></details>`;
   };
   const groups = Array.from(Map.groupBy(rows, (r) => r.module)).sort(
     ([a], [b]) => a.localeCompare(b),
@@ -559,6 +597,7 @@ export function page(
   filters = initial,
   access?: RunView["access"],
   reviews: ReviewRow[] = [],
+  gallery: Gallery = null,
 ) {
   const tabs = [
     ["/", "Overview"],
@@ -570,10 +609,7 @@ export function page(
   ] as const;
   const body =
     route === "/filing" || route === "/corrections"
-      ? reviewQueue(reviews) +
-        '<details class="panel extra"><summary>Recent register history · all semesters</summary>' +
-        feed(d, true) +
-        "</details>"
+      ? reviewQueue(reviews.filter(visible))
       : route === "/run"
         ? accessPanel(d, run) + runPanel(run)
         : route === "/schedule"
@@ -585,9 +621,9 @@ export function page(
               "</details>"
             : route === "/stats"
               ? performance(d, true) +
-                filingReport(d, reviews) +
+                filingReport(d, reviews.filter(visible)) +
                 statistics(d, host)
-              : `${operations(d, reviews)}${alerts(d)}${performance(d)}${filingReport(d, reviews)}${accessPanel(d, undefined, access)}${overview(d)}<div class="layout"><div>${courses(d)}</div>${services(d)}</div>`;
+              : `${operations(d, reviews)}${alerts(d)}${overview(d, reviews, gallery)}${performance(d)}${filingReport(d, reviews.filter(visible))}${accessPanel(d, undefined, access)}<div class="layout"><div>${courses(d)}</div>${services(d)}</div>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">${run?.last?.active ? '<meta http-equiv="refresh" content="4">' : ""}<meta name="viewport" content="width=device-width, initial-scale=1"><title>Academic OS · ${text(d.semester)}</title><link rel="stylesheet" href="/dashboard.css"><link rel="icon" href="data:,"></head>
  <body><header><div class="wrap"><h1><span class="mark">${icon("book")}</span>Academic OS <span class="semester">${text(d.semester)}</span></h1><small>${show(d.asOf)} SGT</small><a href="${route === "/usage" ? usageHref(filters) : route}">${icon("refresh")}Refresh</a></div></header>
  <main class="wrap"><nav>${tabs.map(([url, title]) => `<a href="${url}"${route === url ? ' aria-current="page"' : ""}>${title}</a>`).join("")}</nav>${body}

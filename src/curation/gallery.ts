@@ -192,7 +192,7 @@ function filenameKey(path: string) {
   return path.normalize("NFD").toLowerCase();
 }
 
-async function readState(path: string, code: string) {
+export async function readGalleryState(path: string, code: string) {
   const info = await optionalLstat(path);
   const rows = new Map<string, Reservation>();
   if (!info) return rows;
@@ -581,7 +581,7 @@ export async function verifiedFiling(
       join(siteRoot, "Recordings", check.videoSha256, `${check.textSha256}.txt`)
   )
     throw new Error("No unique matching lesson.");
-  const rows = await readState(
+  const rows = await readGalleryState(
     join(directory, sha256(binding.root), "recordings.json"),
     binding.code,
   );
@@ -677,7 +677,7 @@ async function collectGallery(input: GalleryInput, lessons: WeeklyLessons) {
       return result;
     const statePath = join(input.stateRoot, "recordings.json");
     await ordinaryDirectory(input.stateRoot, true, input.preview);
-    const rows = await readState(statePath, input.code);
+    const rows = await readGalleryState(statePath, input.code);
     const candidates = new Map<string, Recording>();
     const duplicates = new Set<string>();
     const manifestIds = new Set<string>();

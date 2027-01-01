@@ -5,6 +5,7 @@ import { planCohortAudit } from "../cohort/plan-cohort-audit.js";
 import { type AcademicConfig, resolveStateRoot } from "../config/index.js";
 import { writtenControlPaths } from "../conformance/control-paths.js";
 import { moduleDecisions } from "../conformance/validate-curation-register.js";
+import { readGalleryState } from "../curation/gallery.js";
 import { ledger } from "../curation/reader.js";
 import { curationEvent } from "../curation/records.js";
 import { digest } from "../imports/records.js";
@@ -135,17 +136,7 @@ export async function activity(config: AcademicConfig, now = new Date()) {
   const filingDecisions: ActivityRow[] = [];
   const before = now.toISOString();
   const modelFor = await optional(() => modelEvidence(config, before));
-  const semesters = [
-    config.activeSemester,
-    ...Object.keys(config.semesters)
-      .filter((semester) => config.semesters[semester]?.status === "past")
-      .sort()
-      .reverse(),
-  ];
-  const targets = semesters.flatMap(
-    (semester) => planCohortAudit(config, semester).targets,
-  );
-  for (const target of targets.slice(0, 64)) {
+  for (const target of collection(config).slice(0, 64)) {
     const rows = await optional(() => moduleActivity(target, before, modelFor));
     if (!rows) continue;
     recentReleases.push(...rows.latest);
@@ -154,4 +145,78 @@ export async function activity(config: AcademicConfig, now = new Date()) {
     filingDecisions.sort(byTime).splice(decisionCount);
   }
   return { recentReleases, filingDecisions };
+}
+
+function collection(config: AcademicConfig) {
+  const semesters = [
+    config.activeSemester,
+    ...Object.keys(config.semesters)
+      .filter((semester) => config.semesters[semester]?.status === "past")
+      .sort()
+      .reverse(),
+  ];
+  return semesters.flatMap(
+    (semester) => planCohortAudit(config, semester).targets,
+  );
+}
+export async function recordings(config: AcademicConfig) {
+  const root = await resolveStateRoot(config);
+  const targets = collection(config);
+  const latest: {
+    module: string;
+    title: string;
+    date: string;
+    week: number;
+    part: number;
+    purpose: string;
+    filed: boolean;
+  }[] = [];
+  const modules: { module: string; total: number; filed: number }[] = [];
+  let partial = targets.length > 64;
+  for (const target of targets.slice(0, 64)) {
+    const result = await optional(async () => {
+      const { module, moduleRoot } = await resolveTarget(target);
+      const rows = await readGalleryState(
+        join(root, "filing", sha256(moduleRoot), "recordings.json"),
+        module,
+      );
+      let filed = 0;
+      for (const row of rows.values()) {
+        const ready = !!row.digest && !row.pending;
+        if (ready) filed++;
+        latest.push({
+          module,
+          title: displayText(row.title, 160) ?? "Private recording",
+          purpose: displayText(row.purpose, 100) ?? "Lesson",
+          date: row.date,
+          week: row.week,
+          part: row.part,
+          filed: ready,
+        });
+      }
+      return { module, total: rows.size, filed };
+    });
+    if (!result) {
+      partial = true;
+      continue;
+    }
+    if (result.total) modules.push(result);
+    latest
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          a.module.localeCompare(b.module) ||
+          a.purpose.localeCompare(b.purpose) ||
+          a.part - b.part ||
+          a.title.localeCompare(b.title),
+      )
+      .splice(6);
+  }
+  return {
+    latest,
+    modules: modules.sort(
+      (a, b) => b.total - a.total || a.module.localeCompare(b.module),
+    ),
+    partial,
+  };
 }

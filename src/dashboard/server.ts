@@ -4,6 +4,7 @@ import { isIPv4 } from "node:net";
 import { networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import { resolveTailnetAddresses } from "../operations/tailnet-address.js";
+import { recordings } from "./activity.js";
 import { corrections } from "./corrections.js";
 import { optional, owned } from "./observation.js";
 import { page } from "./page.js";
@@ -205,6 +206,15 @@ export async function serve(
           }
           document.querySelector(".filters output").value=count+" results";
         });
+        function reveal(){
+          const file=document.getElementById(location.hash.slice(1))?.closest("details[data-module]");
+          if(!file?.matches("details[data-module]"))return;
+          for(let node=file;node;node=node.parentElement)if(node.matches("details"))node.open=true;
+          file.scrollIntoView({block:"center"});
+          file.querySelector("summary").focus({preventScroll:true});
+        }
+        reveal();
+        addEventListener("hashchange",reveal);
         if(location.hash.startsWith("#module-")){
           moduleFilter.value=decodeURIComponent(location.hash.slice(8));
           filters.dispatchEvent(new Event("input"));
@@ -283,6 +293,11 @@ export async function serve(
             req.url === "/filing" || editing || req.url === "/"
               ? await reviews.view(origin, editing, true)
               : [],
+            req.url === "/"
+              ? await optional(async () =>
+                  recordings(await configuration(path)),
+                )
+              : null,
           ),
         );
       } catch {

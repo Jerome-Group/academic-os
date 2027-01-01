@@ -439,11 +439,14 @@ provider, file content or change a Task. The same fields are available
 at `/status.json` and through `academic-os dashboard status --config "$config" --json`.
 Check the observation times before acting. All displayed times are in Singapore.
 
-- Overview lists the latest six curated files across active and past Modules.
-  Filing shows five recent items per Module with queued work and holds first.
-  Search includes collapsed results. Expand the register for up to 200 recent
-  decisions across semesters, including renames and refiles. A model appears only
-  when the retained ledger supports the attribution.
+- Overview links to six latest placements in the current filing board. Expand
+  videos for the original title, purpose and part. Gallery counts come from local
+  transcript reservations across active and past Modules. The six recent lessons
+  use teaching dates because reservations do not record processing time.
+  Filing shows five items per Module with queued work and holds first.
+  Search includes collapsed results. Source-only pages and notices remain in
+  register history outside this queue. Protected images accept guidance only.
+  A model appears only when the retained ledger supports the attribution.
 - The active roster uses scheduled IDs and bindings. The reader matches
   the producer's v1 daily and weekly summaries to their respective attempts,
   site identities and destinations. It follows the 05:00 daily and Saturday

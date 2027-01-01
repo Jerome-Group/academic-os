@@ -13,7 +13,7 @@
     ".agents/skills/manual-delivery/resume.cfg": "b10bf99f54760506a8058c40cc85dda973717ff22eb419d428168049df93297f",
     ".agents/skills/manual-delivery/trust.cfg": "2f70974625b11e03199c148d67cdeaa4f8bf50a69b3a202bce95a45414c713fb",
     ".agents/skills/manual-delivery/view.mjs": "bb9d2586f0c792dc041cd086dfc04f5cd09ec881120d12333025d7f933967423",
-    "docs/operator-guide.md": "f8771b67a5c7a154ab9bd19b0cee16dd97ecb988ef1808ab2acabc39d1ad5f68",
+    "docs/operator-guide.md": "9604b4b84d5931280dfafcc2af8b3db712a0f84563efb129fbe008d450b0dcd2",
     "scripts/approve-dashboard-runs.mjs": "fd4a3a28f738efd9ddc98681b5ddc212e9867eef6e884824d18cc54b1eefcbe1",
     "src/capabilities/catalog.ts": "52858f0318448a413d142977bae31461b2e87ed0bce0ed15b311d85ce714c022",
     "src/capabilities/checks.ts": "425011794772dd5676084536aba5b4b802d962c9279e1817cb2528660b00f02f",
@@ -24,7 +24,7 @@
     "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
     "src/curation/apply.ts": "4ed64acc4c6a6d247c431cda29732674ed0a16c7da8c0fc66a884eca0b1e6995",
     "src/curation/file.ts": "0f7c5ed5f4b60d5a11eac91db4c0cbd77e0a4fb9f9e7fc18fc0bc2335f943913",
-    "src/curation/gallery.ts": "39af9923482e0b27efd8ecce663af5bf4ff04a0dbaed9d1e11c9903c62a3a252",
+    "src/curation/gallery.ts": "f875e54e248422dba3fedf00f0b42f77090c7611508f8b3f0d073e6ab3722bb6",
     "src/curation/profile.ts": "312c89d710d6d9704e6c72dceacc94533ba004d607aca9887a2d75b663f1f0e4",
     "src/curation/research-filing.ts": "0202a3bcda80b0084e557314c9610089b3e31cafa82e56d92e1c392b21b60caa",
     "src/curation/research.ts": "272f5a11c934c7ac59a87906247c730d49825a363e48baa53ab8a20e0217b49c",
@@ -32,13 +32,13 @@
     "src/dashboard/delivery.ts": "5d8e75fb3ca8a8a1937c3e49a6a381829efdce897f8ae3faaa81ecef049f6b76",
     "src/dashboard/launchd-runner.ts": "888c8e06bc78d356338a162b4b9e904c983823159ad33081e19f72549edefeaf",
     "src/dashboard/observation.ts": "f872a0198144890be7aa6ec67dec9a1485f70970d800883d454a368509b5b8a8",
-    "src/dashboard/page.ts": "c178923c1f6468c6c17e7c34d5cec5ec3a62d904e45f6301d125f3777392c202",
+    "src/dashboard/page.ts": "d63185c96bed5ef1f94fb3da6a30a5d828fe4eae517a71e6c0b6fcd014afd5fd",
     "src/dashboard/runs.ts": "6a152933c691dae35c88df7238d722657df82394214abe87878b6e481ecd05b4",
     "src/dashboard/schedule.ts": "c8c829d7f5e6b93fa656b592ebd92c93747591515aee94d53dd0471c8da83e87",
     "src/dashboard/selection.ts": "d2cbdbf527a4f8a9bacf7450e3fab1f5a612c56363d75e51334671f8d02f86ca",
-    "src/dashboard/server.ts": "f4bdc2040011ce840eee66dcc79ece883fee4a30d7a8c660495fcb7d35cc4b6a",
+    "src/dashboard/server.ts": "4e01c43c5176e303137a33ce9c85a0825cb903e8e4113542f79342719c880f4e",
     "src/dashboard/snapshot.ts": "fcdd9c9e218a55f0851daee3e5fa3a08deca000b680099967db39d44f651f06c",
-    "src/dashboard/theme.ts": "c88f93cf393ffa1f3d14c6d731c6e3666ac983f079d40432044f18def4f5179b",
+    "src/dashboard/theme.ts": "44dda24afa0b2a6c4760cf07e5691ae97d6038a8cf74be93703dcff6b3cca9bc",
     "src/imports/attempts.ts": "1f1edf2b56357757f36021845474bcfdebc5a10bb7bc6bede8802d0f9128baed",
     "src/imports/observe.ts": "b5038dc4b5a96475bf7befafa633078e7d5a283bf05166faf4fbb54c0d2da465",
     "src/imports/records.ts": "b6f912fb9b52f74490adffc91e0507f68298675ea66275b5e0e18be57bc27717",
@@ -51,6 +51,6 @@
     "test/fixtures/morning.ts": "a772a2c5d5ea6f5e647aa2605031f85f182b480b0c5cf3acffa1e7158fea187d",
     "scripts/ntulearn-login.command": "33467a441e1131c56704c605a43abbba226f56a24c07f12dfbf61ca876116352",
     "src/curation/owner.ts": "9cfed58986431e14b85489c29acb27e2286343a62cab50976b3c1526e6c2dd9e",
-    "src/dashboard/corrections.ts": "b3b2ec0d4fa6d8718b37456d297005186d83cbb32f7ed97a5bd3d7c164e2f403"
+    "src/dashboard/corrections.ts": "54e5111f503641e71f7d962015e47141569ddc56be79a9bb28476258923f8be5"
   }
 }

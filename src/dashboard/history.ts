@@ -17,6 +17,8 @@ const sync = z.object({
         indexed: count.optional(),
         legacyMessages: count.optional(),
         omittedMessages: count.optional(),
+        injected: count.optional(),
+        stoppedMessages: count.optional(),
         incompleteMessages: count.optional(),
         unindexedRolloutIds: count.optional(),
         unsupportedFiles: count.optional(),
@@ -62,6 +64,10 @@ export async function historyStatus(
       (n, s) => n + (s.incompleteMessages ?? 0),
       0,
     );
+    const excluded = result.sources.reduce(
+      (n, s) => n + (s.injected ?? 0) + (s.stoppedMessages ?? 0),
+      0,
+    );
     const state = !complete
       ? "failed"
       : now.getTime() - at.getTime() > 169 * hour
@@ -77,7 +83,7 @@ export async function historyStatus(
       state,
       at.toISOString(),
       complete ? at.toISOString() : null,
-      `${result.sources.length - failed.length}/${result.sources.length} sources · ${total} new or updated chats.${omitted ? ` ${omitted} omitted or legacy items. Check source coverage.` : ""}${pending ? ` ${pending} unfinished messages skipped.` : ""}${failed.length ? ` Unavailable: ${failed.join(", ")}.` : ""}${state === "overdue" ? " Check the Thursday collector." : ""}`,
+      `${result.sources.length - failed.length}/${result.sources.length} sources · ${total} new or updated chats.${omitted ? ` ${omitted} omitted or legacy items. Check source coverage.` : ""}${excluded ? ` ${excluded} automatic context or stopped messages excluded.` : ""}${pending ? ` ${pending} unfinished messages skipped.` : ""}${failed.length ? ` Unavailable: ${failed.join(", ")}.` : ""}${state === "overdue" ? " Check the Thursday collector." : ""}`,
     );
   } catch (error) {
     if (

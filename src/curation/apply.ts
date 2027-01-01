@@ -495,7 +495,24 @@ export async function reconcile(
   const before = await controls(root, paths.curationRegister);
   const prior = moduleDecisions(before);
   const board = await readBoard(directory, course.siteId, route.target);
-  const overrides = ownerChoices(board, prior, submitted);
+  const additions = new Map<string, string>();
+  const overrides = ownerChoices(
+    board,
+    prior,
+    submitted,
+    definition,
+    additions,
+  );
+  const guidance = new Map<string, string>();
+  for (const row of board.rows)
+    if (
+      row.available &&
+      row.pending &&
+      row.note &&
+      !row.requested &&
+      !overrides.has(row.edition)
+    )
+      guidance.set(row.edition, row.note);
   const original = await controls(root, paths.sourceMap);
   let map = studyMap(original);
   const normalized = JSON.stringify(map);
@@ -644,6 +661,7 @@ export async function reconcile(
       else if (monday(filed) < week) audits.set(row.edition, "weekly");
     }
   }
+  for (const id of guidance.keys()) audits.set(id, "weekly");
   async function verifyReorganization(
     entry: Edition,
     row: NonNullable<ReturnType<typeof prior.get>>,
@@ -703,6 +721,8 @@ export async function reconcile(
     overrides,
     directory,
     reader,
+    guidance,
+    additions,
     scheduled && !preview
       ? { audits, correctionDue, verifyReorganization }
       : undefined,
@@ -1118,6 +1138,26 @@ export async function reconcile(
       }
     }
     refreshBoard(board, inspected, stages, entries, current, issues);
+    for (const row of board.rows) {
+      if (
+        !guidance.has(row.edition) ||
+        !row.available ||
+        blocked.has(row.edition)
+      )
+        continue;
+      if (!completed.has(row.edition) || !current.get(row.edition)?.placement) {
+        row.issue = "Guidance needs a manual review or another reader pass.";
+        continue;
+      }
+      const placed = current.get(row.edition)?.placement;
+      if (placed) {
+        row.requested = basename(placed.destination);
+        row.folder = dirname(placed.destination);
+      }
+      row.pending = false;
+      row.confirmed = true;
+      row.issue = "";
+    }
     await saveBoard(directory, board);
   }
   const overview = page && { name: page.name, changed: page.changed };

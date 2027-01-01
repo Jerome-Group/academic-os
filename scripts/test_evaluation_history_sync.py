@@ -60,6 +60,8 @@ class HistorySync(unittest.TestCase):
         self.assertEqual([item["indexed"] for item in result["sources"]], [1, 1])
         self.assertEqual([item["archived"] for item in result["sources"]], [1, 1])
         self.assertEqual(result["sources"][1]["omittedMessages"], 1)
+        self.assertEqual(result["sources"][1]["injected"], 1)
+        self.assertEqual(result["sources"][1]["stoppedMessages"], 1)
         with sqlite3.connect(corpus / "conversations.sqlite") as db:
             self.assertEqual(self.conversations(db), [
                 ("test.codex", "Synthetic archived question"),
@@ -188,13 +190,15 @@ class HistorySync(unittest.TestCase):
                 ("a", "assistant", "Synthetic T3 answer", "agent"),
                 ("g", "user", "Synthetic delegated input", "agent"),
                 ("tool", "command_execution", "Synthetic tool output", "agent"),
+                ("context", "user", "<environment_context>fixture", "user"),
+                ("stop", "assistant", "Synthetic partial", "agent"),
                 ("large", "assistant", "x" * 262145, "agent"),
             ]
             for ordinal, (key, role, body, author) in enumerate(messages):
                 kind = role + "_message" if role in ("user", "assistant") else role
                 message = json.dumps({"messageId": key, "text": body, "createdBy": author})
                 db.execute("INSERT INTO orchestration_v2_projection_turn_items VALUES(?,?,?,?,?,?,?,?)",
-                           (T3_ID, ordinal, key, kind, "completed", STAMP, T3_ID, message))
+                           (T3_ID, ordinal, key, kind, "interrupted" if key == "stop" else "completed", STAMP, T3_ID, message))
 
 
 if __name__ == "__main__":

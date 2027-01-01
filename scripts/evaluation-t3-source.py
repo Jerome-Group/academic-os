@@ -26,8 +26,14 @@ def t3_messages(connection, thread, gaps):
         if role == "user" and (row["author"] != "user" or row["forwarded"]):
             gaps["nonHumanInputs"] += 1
             continue
+        if row["status"] in ("interrupted", "cancelled", "canceled"):
+            gaps["stoppedMessages"] += 1
+            continue
         if row["status"] != "completed" or row["streaming"]:
             gaps["incompleteMessages"] += 1
+            continue
+        if role == "user" and isinstance(row["body"], str) and row["body"].lstrip().startswith(INJECTED_PREFIXES):
+            gaps["injected"] += 1
             continue
         body = visible(row["body"], role, [])
         key = field_text(row["id"], 1024)

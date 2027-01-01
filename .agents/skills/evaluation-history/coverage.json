@@ -11,9 +11,9 @@
     "scripts/evaluation-history.py": "54b63b991746fb62025baec90dd8df54f7acc020",
     "scripts/evaluation-source.py": "a1f4cacc3b902dde4506efdef6cf8c66c294f8a4",
     "test/verification/evaluation-history.test.ts": "bafd9898027b74c6f1c2a1cd97ba263859a57bed",
-    "scripts/test_evaluation_history_sync.py": "9395d8b111156791e48551f9fcf7b602d4cdd024",
+    "scripts/test_evaluation_history_sync.py": "5e0f59c5498ea0c0b4c50b4d4a81f8cbcae55a4c",
     "scripts/install-evaluation-history-launchd.py": "892345284602f6e6a88105954605c06c9b61b0e9",
-    "scripts/sync-evaluation-history.py": "3dbc8bf49c21d1d77d9df29d2ed393ea2b9515d3",
-    "scripts/evaluation-t3-source.py": "9db769568827170ea66d5025a0ed1a53fa92b812"
+    "scripts/sync-evaluation-history.py": "7c924bbfab343f929fe58371289560632b450573",
+    "scripts/evaluation-t3-source.py": "1c0330a8849ae1c01d000b9c444eead948de4356"
   }
 }

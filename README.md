@@ -257,7 +257,11 @@ when the exact original state still holds. See [Calendar promotion](docs/operato
 Open the [local dashboard](docs/operator-guide.md#local-dashboard) on the
 machine that holds the receipts. Overview shows recent Module files under
 their final names, upcoming jobs, weekly usage and the latest sign-in evidence.
-Filing refreshes every minute and shows recorded decisions. Run now lets
+Overview and Stats show reader success among resolved calls, measured tokens,
+estimated USD cost and pricing coverage by period. Filing groups current
+decisions by source, with five recent items per Module and outstanding reviews first. Search by topic, filter by module or status, then expand
+a file to change its name or folder or give the reader guidance over private
+HTTPS. Refresh to check the result. Run now lets
 you start NTULearn sign-in on the Mini over approved HTTPS. Complete it
 there with Jump Desktop. Expand a site to compare daily materials,
 morning filing and weekly videos. The dashboard reads local reports on

@@ -78,7 +78,14 @@ export async function materialDemand(
     const current = keys(site);
     if (site.route.kind === "module") {
       const board = await readBoard(directory, id, site.route.target);
-      if (board.rows.some((row) => row.pending && row.requested))
+      if (
+        board.rows.some(
+          (row) =>
+            row.pending &&
+            row.available &&
+            (row.requested || (row.note && !row.issue)),
+        )
+      )
         corrections = true;
     }
     const known = new Set(prior);

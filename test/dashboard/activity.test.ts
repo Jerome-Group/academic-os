@@ -218,3 +218,25 @@ it("keeps good modules when a register is missing or invalid and bounds both lis
   assert.equal(filingDecisions[0]?.title, "CD1234_Notes249.pdf");
   assert.equal(filingDecisions.at(-1)?.title, "CD1234_Notes50.pdf");
 });
+
+it("collapses editions of a source while keeping unrelated identical filenames", async (t) => {
+  const { config, active } = await fixture(t);
+  const first = record("first.pdf", {
+    placement: placement(folder + "/CD1234_Old.pdf"),
+  });
+  const next = record("second.pdf", {
+    sourceIdentity: first.sourceIdentity,
+    placement: placement(folder + "/CD1234_New.pdf"),
+  });
+  next.edition = editionKey(first.siteId, next);
+  const other = record("third.pdf", {
+    relativePath: "other/second.pdf",
+    placement: placement(folder + "/CD1234_Other.pdf"),
+  });
+  await writeFile(active, jsonl(first, next, other));
+  assert.equal((await activity(config, now)).filingDecisions.length, 3);
+  assert.deepEqual(
+    (await activity(config, now)).recentReleases.map((r) => r.title),
+    ["CD1234_New.pdf", "CD1234_Other.pdf"],
+  );
+});

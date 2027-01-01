@@ -81,12 +81,12 @@ export async function serve(
   const server = createServer(
     { requestTimeout: 10000, headersTimeout: 10000 },
     async (req, res) => {
-      const editing = req.url === "/corrections";
+      const editing = req.url === "/corrections" || req.url === "/filing";
       const runPage = req.url === "/run";
       res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Security-Policy",
-        `default-src 'none'; style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action '${runPage || editing ? "self" : "none"}'`,
+        `default-src 'none'; ${editing ? "script-src 'self';" : ""} style-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action '${runPage || editing ? "self" : "none"}'`,
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader(
@@ -101,13 +101,13 @@ export async function serve(
       const origin = await requestOrigin(path, req, matches);
       if (!origin || !sameOriginOrLink(req, origin))
         return reply(403, "text/plain", "Local access only.");
-      if (editing && req.method === "POST") {
+      if (req.url === "/corrections" && req.method === "POST") {
         if (
           !origin.startsWith("https://") ||
           req.headers.origin !== origin ||
           req.headers["content-type"] !== "application/x-www-form-urlencoded" ||
           !/^\d{1,4}$/u.test(req.headers["content-length"] ?? "") ||
-          Number(req.headers["content-length"]) > 1500 ||
+          Number(req.headers["content-length"]) > 9600 ||
           req.headers["transfer-encoding"]
         )
           return reply(403, "text/plain", "Use the private HTTPS dashboard.");
@@ -115,19 +115,29 @@ export async function serve(
           let body = "";
           for await (const part of req) body += part;
           const form = new URLSearchParams(body);
-          if (form.size !== 2)
+          if (
+            !form.has("ticket") ||
+            [...form.keys()].some(
+              (k) =>
+                !["ticket", "name", "category", "folder", "note"].includes(k) ||
+                form.getAll(k).length !== 1,
+            )
+          )
             return reply(400, "text/plain", "Invalid correction.");
           const code = await reviews.submit(
             origin,
             form.get("ticket") ?? "",
             form.get("name") ?? "",
+            form.get("folder") ?? "",
+            form.get("category") ?? "",
+            form.get("note") ?? "",
           );
           if (code !== 303)
             return reply(
               code,
               "text/plain",
               code === 400
-                ? "Use the Module code, capitalized words separated by underscores and the original extension. Go back and retry."
+                ? "Enter guidance or a valid change. Use a Module-prefixed filename with the original extension. Choose an existing folder or a new Resources category in Title Case. Reopen Filing to retry."
                 : "Review changed or expired. Reopen Filing.",
             );
           res.writeHead(303, { Location: "/filing" });
@@ -169,6 +179,38 @@ export async function serve(
         }
       }
       if (req.method !== "GET") return reply(405, "text/plain", "Read only.");
+      if (req.url === "/filing.js")
+        return reply(
+          200,
+          "text/javascript",
+          `
+        const [search,moduleFilter,statusFilter]=document.querySelectorAll(".filters input,.filters select");
+        const filters=document.querySelector(".filters");
+        filters.addEventListener("input",()=>{
+          let count=0;
+          for(const row of document.querySelectorAll(".files [data-module]")){
+            row.hidden=!!((moduleFilter.value && row.dataset.module!==moduleFilter.value)||(statusFilter.value && row.dataset.status!==statusFilter.value)||!(row.dataset.title+" "+row.querySelector("summary").textContent).toLowerCase().includes(search.value.trim().toLowerCase()));
+            if(!row.hidden)count++;
+          }
+          for(const group of document.querySelectorAll(".file-group")){
+            const visible=group.querySelectorAll("[data-module]:not([hidden])").length;
+            group.hidden=!visible;
+            group.open=!!visible;
+            const more=group.querySelector(".more-files");
+            if(!more)continue;
+            const n=more.querySelectorAll("[data-module]:not([hidden])").length;
+            more.hidden=!n;
+            more.open=!!(search.value||statusFilter.value||moduleFilter.value);
+            more.querySelector("summary").firstChild.textContent=n+" more · "+group.querySelector("b").textContent+" ";
+          }
+          document.querySelector(".filters output").value=count+" results";
+        });
+        if(location.hash.startsWith("#module-")){
+          moduleFilter.value=decodeURIComponent(location.hash.slice(8));
+          filters.dispatchEvent(new Event("input"));
+        }
+      `,
+        );
       if (req.url === "/dashboard.css") return reply(200, "text/css", theme);
       const filters = req.url?.startsWith("/usage?")
         ? usageOptions(req.url.slice(7))
@@ -211,7 +253,15 @@ export async function serve(
           return reply(
             200,
             "text/html",
-            page(current, req.url, await sampling),
+            page(
+              current,
+              req.url,
+              await sampling,
+              undefined,
+              undefined,
+              undefined,
+              await reviews.view(origin, false, true),
+            ),
           );
         }
         reply(
@@ -231,7 +281,7 @@ export async function serve(
             undefined,
             runs.access(),
             req.url === "/filing" || editing || req.url === "/"
-              ? await reviews.view(origin, editing)
+              ? await reviews.view(origin, editing, true)
               : [],
           ),
         );

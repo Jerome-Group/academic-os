@@ -11,7 +11,8 @@ import {
 import { readNoFollow } from "../mounted/read-safe-file.js";
 import { optionalLstat } from "../mounted/seed-file.js";
 import { writeFileAtomically } from "../write-file-atomically.js";
-import type { RecordRow, Resolution } from "./records.js";
+import { allowedHomes, type RecordRow, type Resolution } from "./records.js";
+import { resourceCategory } from "./resource-categories.js";
 
 const item = z.strictObject({
   edition: digest,
@@ -23,6 +24,15 @@ const item = z.strictObject({
   audit: z.enum(["daily", "weekly", "done"]).optional(),
   confirmed: z.boolean(),
   available: z.boolean(),
+  folder: z.string().optional(),
+  category: z.string().optional(),
+  note: z.string().max(600).optional(),
+  source: digest.optional(),
+  currentFolder: z.string().optional(),
+  context: z.string().optional(),
+  decision: z.string().optional(),
+  evidence: z.string().optional(),
+  at: z.string().optional(),
 });
 const board = z.strictObject({
   site: digest,
@@ -78,22 +88,87 @@ export function requestName(
   row.confirmed = false;
   return true;
 }
+export function defaultName(title: string, code: string) {
+  if (isCuratedFileName(title, code)) return title;
+  const extension = extname(title);
+  const words =
+    basename(title, extension)
+      .replace(/^([A-Z]{2,4}\d{4}[A-Z]?)_/u, "")
+      .match(/[A-Za-z0-9]+/gu) ?? [];
+  const stem = words
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join("_");
+  const proposed = code + "_" + stem + extension.toLowerCase();
+  return isCuratedFileName(proposed, code) && Buffer.byteLength(proposed) <= 255
+    ? proposed
+    : "";
+}
+export function requestChange(
+  data: Board,
+  row: Board["rows"][number],
+  name: string,
+  folder: string,
+  category: string,
+  note: string,
+  definition: string,
+) {
+  if (
+    !row.available ||
+    note.length > 600 ||
+    /[\p{Cc}]/u.test(note) ||
+    (folder && category)
+  )
+    return false;
+  if (folder && !allowedHomes(definition).includes(folder)) return false;
+  if (category) {
+    try {
+      resourceCategory(category, definition, []);
+    } catch {
+      return false;
+    }
+  }
+  if (!name && !folder && !category) {
+    if (!note) return false;
+    row.requested = undefined;
+    row.pending = true;
+    row.confirmed = false;
+  } else if (
+    !requestName(
+      data,
+      row,
+      name || defaultName(row.title, basename(data.target)),
+    )
+  )
+    return false;
+  row.issue = "";
+  row.note = note || undefined;
+  row.folder = folder || undefined;
+  row.category = category || undefined;
+  return true;
+}
 const fallback = "90 Resources/00 Unclassified";
 export function ownerChoices(
   data: Board,
   prior: Map<string, RecordRow>,
   input: Map<string, Resolution>,
+  definition: string,
+  additions: Map<string, string>,
 ) {
   const choices = new Map(input);
-  for (const { edition, requested } of data.rows) {
+  for (const { edition, requested, folder, category } of data.rows) {
     if (!requested) continue;
     const previous = prior.get(edition);
     const from = previous?.placement?.destination;
-    const destination = join(from ? dirname(from) : fallback, requested);
+    const resource = category
+      ? resourceCategory(category, definition, additions.values())
+      : undefined;
+    if (resource?.addition) additions.set(edition, resource.addition);
+    const home = resource?.home ?? folder ?? (from ? dirname(from) : fallback);
+    const destination = join(home, requested);
     choices.set(edition, {
       edition,
       decision: "curated",
-      evidence: "Filename confirmed by the owner in Academic OS.",
+      evidence: "Placement confirmed by the owner in Academic OS.",
       ...(previous?.archive ? { archive: previous.archive } : {}),
       ...(from && from !== destination ? { replaces: from } : {}),
       placement: {
@@ -127,7 +202,15 @@ export function refreshBoard(
     const old = rows.get(edition);
     const placed = current.get(edition)?.placement?.destination;
     const title = basename(placed ?? entry.relativePath);
-    const confirmed = !!placed && old?.requested === title;
+    const record = current.get(edition);
+    const confirmed = old?.requested
+      ? !!placed &&
+        old.requested === title &&
+        (!old.folder || dirname(placed) === old.folder) &&
+        (!old.category ||
+          basename(dirname(placed)).slice(3).toLowerCase() ===
+            old.category.toLowerCase())
+      : !!old?.confirmed;
     const issue =
       problems.get(edition)?.reason ??
       (old?.audit === "done" &&
@@ -139,10 +222,7 @@ export function refreshBoard(
       (!confirmed && placed?.startsWith(fallback + "/")
         ? "Unclassified attachment"
         : "");
-    if (!issue && !placed && !old?.requested) {
-      rows.delete(edition);
-      continue;
-    }
+
     rows.set(edition, {
       edition,
       title,
@@ -150,7 +230,16 @@ export function refreshBoard(
       issue,
       confirmed,
       requested: old?.requested,
-      pending: !!old?.requested && !confirmed,
+      folder: old?.folder,
+      category: old?.category,
+      note: old?.note,
+      source: entry.sourceIdentity,
+      currentFolder: placed ? dirname(placed) : undefined,
+      context: basename(dirname(entry.relativePath)),
+      decision: record?.decision,
+      evidence: record?.evidence,
+      at: record?.timestamp,
+      pending: (!!old?.requested || !!old?.note) && !confirmed,
       available: true,
       editable:
         (!!placed || inspected.has(edition) || !!old?.requested) &&
@@ -170,6 +259,6 @@ export function refreshBoard(
       });
   }
   data.rows = [...rows.values()].filter(
-    (r) => r.available || r.requested || r.issue,
+    (r) => r.available || r.requested || r.note || r.issue,
   );
 }

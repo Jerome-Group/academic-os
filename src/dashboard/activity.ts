@@ -39,7 +39,7 @@ export function displayText(value: string, max: number) {
   return value.trim().slice(0, max) || undefined;
 }
 
-async function modelEvidence(config: AcademicConfig, before: string) {
+export async function modelEvidence(config: AcademicConfig, before: string) {
   const root = await resolveStateRoot(config);
   const { data, digest: hash } = await receipt(
     join(root, "filing", "filing-reader.json"),
@@ -100,7 +100,9 @@ async function moduleActivity(
       });
     }
   }
-  const rows: ActivityRow[] = [];
+
+  const latest = new Map<string, ActivityRow>();
+  const history: ActivityRow[] = [];
   for (const [edition, row] of decisions) {
     const change = changes.get(edition);
     const at = new Date(change?.at ?? row.timestamp).toISOString();
@@ -111,7 +113,7 @@ async function moduleActivity(
     if (!title || at > before) continue;
     const reason = displayText(row.evidence, 240);
     const model = modelFor?.(edition, row.evidence);
-    rows.push({
+    const item: ActivityRow = {
       at,
       module,
       title,
@@ -119,9 +121,13 @@ async function moduleActivity(
       status: change?.status ?? (row.placement ? "Filed" : "Recorded"),
       ...(reason ? { reason } : {}),
       ...(model ? { model } : {}),
-    });
+    };
+    history.push(item);
+    const key = row.siteId + row.sourceIdentity;
+    if (row.placement && at >= (latest.get(key)?.at ?? ""))
+      latest.set(key, item);
   }
-  return rows;
+  return { history, latest: [...latest.values()] };
 }
 
 export async function activity(config: AcademicConfig, now = new Date()) {
@@ -142,9 +148,9 @@ export async function activity(config: AcademicConfig, now = new Date()) {
   for (const target of targets.slice(0, 64)) {
     const rows = await optional(() => moduleActivity(target, before, modelFor));
     if (!rows) continue;
-    recentReleases.push(...rows.filter((row) => row.decision === "curated"));
+    recentReleases.push(...rows.latest);
     recentReleases.sort(byTime).splice(releaseCount);
-    filingDecisions.push(...rows);
+    filingDecisions.push(...rows.history);
     filingDecisions.sort(byTime).splice(decisionCount);
   }
   return { recentReleases, filingDecisions };

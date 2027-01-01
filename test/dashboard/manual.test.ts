@@ -327,6 +327,29 @@ it("binds Run now to the approved HTTPS origin through filing", async (t) => {
     (await send(invalid + "MH2100_Invalid.pdf", origin, "corrections")).status,
     400,
   );
+  const filingPage = (await send(undefined, origin, "filing")).html;
+  assert.match(filingPage, /Filing guidance/u);
+  assert.match(filingPage, /name="folder"/u);
+  assert.equal(
+    (await send((await edit()) + "&folder=..%2Fprivate", origin, "corrections"))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await send(
+        (await edit()) + "&note=Check+this+topic",
+        origin,
+        "corrections",
+      )
+    ).status,
+    303,
+  );
+  assert.match(
+    (await send(undefined, origin, "filing")).html,
+    /Check this topic/u,
+  );
+  const stale = await edit();
   const correction = (await edit()) + "MH2100_Tutorial_06_Extra_Hints.txt";
   assert.equal(
     (await send(correction, "https://elsewhere.invalid", "corrections")).status,
@@ -334,6 +357,10 @@ it("binds Run now to the approved HTTPS origin through filing", async (t) => {
   );
   assert.equal((await send(correction, origin, "corrections")).status, 303);
   assert.equal((await send(correction, origin, "corrections")).status, 403);
+  assert.equal(
+    (await send(stale + "MH2100_Stale.txt", origin, "corrections")).status,
+    409,
+  );
   assert.match(
     (await send(undefined, origin, "filing")).html,
     /Queued for filing/u,

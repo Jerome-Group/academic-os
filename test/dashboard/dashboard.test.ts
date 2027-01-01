@@ -452,7 +452,36 @@ it("validates current-week totals without adding note checks twice or charging m
   assert.equal(d.periods.all.total.estimatedUsd, null);
   assert.equal(d.periods.all.total.meanTokens, 23);
   assert.equal(d.periods.all.total.meanMs, 8);
+  assert.equal(d.periods.all.total.medianMs, 8);
+  assert.equal(d.periods.all.total.p95Ms, 8);
+  const files = Array.from({ length: 7 }, (_, i) => ({
+    module: "MH2100",
+    title: "File " + i,
+    reason: "",
+    owner: "",
+    status: i === 0 ? "Queued" : "Filed",
+    at: new Date(Date.parse(at) + 1000 * i).toISOString(),
+  }));
+  const list = page(
+    d,
+    "/filing",
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    files,
+  );
+  const [first, more] = list.split('class="more-files"');
+  assert.equal(first?.match(/data-module=/gu)?.length, 5);
+  assert.ok(first?.includes("File 0") && first.includes("File 6"));
+  assert.equal(more?.match(/data-module=/gu)?.length, 2);
+  assert.match(more ?? "", /Show 2 more/u);
   assert.equal(d.periods.all.total.failures, 1);
+  assert.equal(d.periods.all.total.successes, 2);
+  assert.match(page(d), /66.7%/u);
+  assert.match(page(d, "/stats"), /2 of 3 resolved/u);
+  assert.match(page(d), /0 of 3 priced/u);
+  assert.match(page(d), /Other \/ unknown/u);
   assert.equal(d.periods.all.total.notes, 1);
   const later = (await f.view(new Date("2026-12-13T16:00Z"))).periods;
   assert.equal(later.all.total.calls, 3);
@@ -1113,7 +1142,12 @@ it("shows partial weekly history failures without chat data and recovers on repl
   await save(path, {
     ...sync,
     outcome: "completed",
-    sources: sync.sources.map((s) => ({ ...s, outcome: "completed" })),
+    sources: sync.sources.map((s) => ({
+      ...s,
+      outcome: "completed",
+      injected: 45,
+      stoppedMessages: 14,
+    })),
   });
   assert.equal(
     (await f.view()).schedule.find((s) => s.title === "Chat history")?.state,
@@ -1124,5 +1158,15 @@ it("shows partial weekly history failures without chat data and recovers on repl
       (s) => s.title === "Chat history",
     )?.state,
     "overdue",
+  );
+  await save(path, {
+    ...sync,
+    outcome: "completed",
+    sources: [{ ...sync.sources[0], omittedMessages: 1 }],
+  });
+  assert.equal(
+    (await f.view()).services.find((s) => s.name === "Chat history")?.status
+      .state,
+    "review",
   );
 });

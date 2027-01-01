@@ -25,7 +25,7 @@
     "src/conformance/validate-curation-register.ts": "900235b6a3d3e67b2c770de37d4213da16995f5fb25087a3d329ecd3875ff868",
     "src/contract/academic-name.ts": "903c206eb0e905c9040525aa9698c2d780ca99a80705a1c28419250ef561faef",
     "src/contract/artifact-homes.ts": "e33b67716eec2172dd3224b8969f3e83a7409b226933054bc5da22e7d37cc518",
-    "src/curation/apply.ts": "c5704c6bf6d4c00b0eb97d20cb57b0f9a53f9cb7f04551ac0e33c1a0ba0dfb2b",
+    "src/curation/apply.ts": "4ed64acc4c6a6d247c431cda29732674ed0a16c7da8c0fc66a884eca0b1e6995",
     "src/curation/evidence.ts": "ac3abe4282235d3ac77524192d29165d11221ce9a0c32b5d358458235a82c07c",
     "src/curation/publication.ts": "e8080b82663ce20c8c35e8cdcb7125a4db2054af75d07c23a084392fe2d1009f",
     "src/curation/records.ts": "66b79f7d4c3adedd0841ee20cac5f6ee320d9945c95f6e189b2748d960690c8e",
